@@ -39,3 +39,7 @@ Tests default to in-memory SQLite. To verify against MySQL, create a dedicated `
 This first vertical slice uses Laravel 13, Filament 5, and server-rendered Blade with progressive search. Restaurant memberships scope management queries. Public media is served from private storage only when it belongs to a visible dish on a published menu. Publishing makes the menu public and applies the current theme draft. Subsequent dish edits are live, while later theme drafts require a new publication.
 
 Multi-menu scheduling, price history, richer restaurant pages, React/Inertia integration, analytics, billing, and production deployment are later milestones.
+
+## Engineering documentation
+
+See the [release roadmap](docs/roadmap.md), [architecture blueprint](docs/Project_Architecture_Blueprint.md), and [sprint journal](docs/journals/README.md).

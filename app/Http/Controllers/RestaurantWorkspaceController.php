@@ -34,7 +34,7 @@ class RestaurantWorkspaceController extends Controller
         $restaurant = $this->restaurant($request, $slug);
         $record = $item === null ? null : $restaurant->items()->findOrFail($item);
         $data = $request->validate([
-            'menu_category_id' => ['required', Rule::exists('menu_categories', 'id')
+            'menu_category_id' => ['required', 'integer', Rule::exists('menu_categories', 'id')
                 ->where('restaurant_id', $restaurant->id)->whereNull('deleted_at')],
             'name' => 'required|string|max:120',
             'description' => 'nullable|string|max:1000',

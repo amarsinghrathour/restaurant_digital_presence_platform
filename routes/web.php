@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 Route::view('/', 'home')->name('home');
 
-Route::middleware('auth')->prefix('app/manage/{slug}')->controller(RestaurantWorkspaceController::class)->group(function () {
+Route::middleware('auth:web')->prefix('app/manage/{slug}')->controller(RestaurantWorkspaceController::class)->group(function () {
     Route::post('categories/{category?}', 'category')->whereNumber('category')->name('workspace.category');
     Route::post('dishes/{item?}', 'item')->whereNumber('item')->name('workspace.item');
     Route::delete('dishes/{item}', 'archiveItem')->whereNumber('item')->name('workspace.archive');

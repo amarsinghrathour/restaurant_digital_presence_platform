@@ -75,6 +75,38 @@ class RestaurantFlowTest extends TestCase
         $this->get($scanUrl)->assertRedirect('/r/green-room-new/menu');
     }
 
+    public function test_platform_session_cannot_write_to_the_restaurant_workspace(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_platform_admin' => true])->save();
+        $admin->saveAppAuthenticationSecret('testing-secret');
+        $admin->saveAppAuthenticationRecoveryCodes(['testing-code']);
+        $restaurant = Restaurant::create(['name' => 'Green Room', 'slug' => 'green-room']);
+        $restaurant->users()->attach($admin);
+        $this->actingAs($admin, 'platform');
+
+        $this->post('/app/manage/green-room/categories', ['name' => 'Mains', 'position' => 0, 'enabled' => 1])
+            ->assertRedirect('/app/login');
+
+        $this->assertSame(0, $restaurant->categories()->count());
+        $this->assertArrayNotHasKey('app_authentication_secret', $admin->toArray());
+        $this->assertArrayNotHasKey('app_authentication_recovery_codes', $admin->toArray());
+    }
+
+    public function test_dish_category_must_be_a_single_id(): void
+    {
+        $owner = User::factory()->create();
+        $restaurant = Restaurant::create(['name' => 'Green Room', 'slug' => 'green-room']);
+        $restaurant->users()->attach($owner);
+        $category = $restaurant->categories()->create(['name' => 'Mains']);
+
+        $this->actingAs($owner)->post('/app/manage/green-room/dishes', [
+            'name' => 'Toast', 'menu_category_id' => [$category->id], 'price' => '10', 'available' => 1,
+        ])->assertSessionHasErrors('menu_category_id');
+
+        $this->assertSame(0, $restaurant->items()->count());
+    }
+
     public function test_restaurant_membership_scopes_record_and_media_access(): void
     {
         $owner = User::factory()->create();

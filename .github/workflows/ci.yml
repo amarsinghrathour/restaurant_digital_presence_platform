@@ -1,0 +1,72 @@
+name: Continuous integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  mysql-tests:
+    name: PHP 8.5 / MySQL 8.4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: tableleaf_test
+          MYSQL_USER: tableleaf_test
+          MYSQL_PASSWORD: tableleaf_ci_only
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=12
+          --health-start-period=30s
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: "8.5"
+          extensions: gd, intl, mbstring, pdo_mysql, zip
+          tools: composer:v2
+          coverage: none
+        env:
+          fail-fast: true
+
+      - name: Validate and install locked dependencies
+        run: |
+          composer validate --strict --no-check-publish
+          composer install --prefer-dist --no-interaction --no-progress
+          composer check-platform-reqs --no-interaction
+
+      - name: Check PHP formatting
+        run: vendor/bin/pint --test --no-interaction
+
+      - name: Generate an application key for tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+
+      - name: Run Laravel tests against MySQL
+        run: php artisan test
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          DB_DATABASE: tableleaf_test
+          DB_USERNAME: tableleaf_test
+          DB_PASSWORD: tableleaf_ci_only

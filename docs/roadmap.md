@@ -1,0 +1,30 @@
+# Tableleaf release roadmap
+
+Tableleaf serves a platform administrator, restaurant staff with scoped permissions, and unauthenticated guests scanning a menu QR code. Keep the Laravel monolith, Filament administration, and a shared MySQL 8.4 database. Keep printed QR destinations stable across slug changes and deployments.
+
+| Stage | Deliverables | Evidence required before push |
+| --- | --- | --- |
+| 0. Engineering foundation | Architecture blueprint, release journal, repeatable local setup, MySQL CI, baseline risk review | Clean install and migrations on MySQL, existing flow and tenant tests pass, workflow syntax and repository checks pass |
+| 1. Identity and tenancy | Verified restaurant registration and invitations, scoped staff memberships and role capabilities, password reset, platform MFA and lifecycle, audit attribution | Per-role checks at HTTP and Livewire entry points, revocation takes effect in an existing session, cross-restaurant IDs and uploads fail closed, upgrade tests preserve existing owners |
+| 2. Menu and pricing | Multiple reusable menus, category/item ordering and archive, variants, taxes or currency display as configured, minor-unit prices and history, transactional bulk updates, time-zone-aware schedule and overrides | Import existing dishes into each restaurant’s default menu, clock-bound tests cover overnight and DST windows, concurrent price changes preserve history and failed batches roll back |
+| 3. Public restaurant site | React/TypeScript/Inertia, server-rendered restaurant homepage and menu, editable about/contact/gallery/hours/offers/legal pages, dietary filters and dish detail, SEO metadata and sitemap, image delivery | Old menu and QR URLs still resolve, HTML is useful before hydration, mobile and keyboard flows pass browser tests, metadata and visibility respect each tenant, images have a measured transfer budget |
+| 4. Theme studio | Six complete presets, colors, typography, layouts, responsive preview, versioned drafts/publications, rollback and authorized preview | Old configurations render with defaults, drafts stay private, preview and live renderers match, stale concurrent publish is rejected, invalid CSS tokens fail validation |
+| 5. QR and analytics | Stable full-menu, table, and category links, destination management, SVG and printable PDF, privacy-minded scan events and tenant reports | Scan a printed code on a phone against staging, old links survive slug changes, invalid targets and rate-limited events behave predictably, retention cleanup and aggregation are tested |
+| 6. Billing and domains | Plans and limits, server-side entitlements, billing checkout and portal, subscription lifecycle and idempotent webhooks, verified custom domains with health and certificate lifecycle | Payment sandbox lifecycle and webhook replay tests pass, downgrade policies preserve data, spoofed or unverified domains cannot resolve a tenant, DNS and HTTPS pass on staging |
+| 7. Production readiness | Deployable image, managed MySQL, optional Redis and object storage, worker and scheduler, secrets, TLS, CI/CD, logs and alerts, backup and restore, rollback, load and accessibility testing | Staging soak and performance targets met, restore rehearsed, rollback exercised, security checklist signed off, production smoke test and incident ownership recorded |
+
+## Order and compatibility
+
+Each stage starts from the last verified main commit. Begin the next stage after the current stage is integrated and pushed. Agents can investigate later stages in parallel if they leave implementation files outside their assignment untouched. Changes that introduce production infrastructure, DNS records, or billing credentials require a real environment before those milestones can be accepted. Local work uses fakes and disposable databases.
+
+- Apply additive schema changes first. Backfill in bounded batches where needed and prove the previous data shape still loads during rollout.
+- Resolve restaurant context through a trusted membership or public restaurant identity. Store tenant ownership in database keys wherever records can be associated across tables.
+- Preserve opaque QR keys and existing path URLs. Redirects may evolve independently of the physical code.
+- Store monetary values as integer minor units with an explicit currency. Define pricing and availability decisions in domain code shared by admin and public entry points.
+- Give each feature one accountable engineer and a principal reviewer. Update the architecture blueprint when a boundary, dependency, or operational requirement changes.
+
+## Sprint journal and release gate
+
+Use [the sprint journal](journals/README.md) as the release record. Record implementer, scope, migration behavior, verification, open risks, and commit URL for each stage. Before pushing, review the diff, run the full suite on MySQL, run stage-specific checks, and confirm the working tree excludes credentials and runtime data. Record remote CI separately from local checks. Reopen a stage if its gate fails.
+
+Before declaring production readiness, validate identity and billing against the actual providers, run tenant-isolation and mobile browser checks, and exercise the production backup and rollback procedure. Production operation also requires the deployment target, service credentials, DNS access, and an identified incident owner.
