@@ -34,6 +34,11 @@ class RestaurantFlowTest extends TestCase
 
         $restaurant = Restaurant::where('slug', 'green-room')->firstOrFail();
         $owner = $restaurant->users()->sole();
+        $this->assertDatabaseHas('restaurant_audit_entries', [
+            'restaurant_id' => $restaurant->id,
+            'actor_id' => $admin->id,
+            'action' => 'restaurant.onboarded',
+        ]);
         $this->actingAs($owner, 'web')->get('/app')->assertOk()->assertSee('Green Room');
         $this->get('/r/green-room/menu')->assertNotFound();
 
@@ -104,6 +109,7 @@ class RestaurantFlowTest extends TestCase
             'name' => 'Toast', 'menu_category_id' => [$category->id], 'price' => '10', 'available' => 1,
         ])->assertSessionHasErrors('menu_category_id');
 
+        $this->post('/app/manage/green-room/dishes/18446744073709551616')->assertNotFound();
         $this->assertSame(0, $restaurant->items()->count());
     }
 

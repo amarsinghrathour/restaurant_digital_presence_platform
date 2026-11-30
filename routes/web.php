@@ -8,10 +8,13 @@ use Illuminate\Support\Facades\Storage;
 
 Route::view('/', 'home')->name('home');
 
+require __DIR__.'/registration.php';
+require __DIR__.'/identity.php';
+
 Route::middleware('auth:web')->prefix('app/manage/{slug}')->controller(RestaurantWorkspaceController::class)->group(function () {
-    Route::post('categories/{category?}', 'category')->whereNumber('category')->name('workspace.category');
-    Route::post('dishes/{item?}', 'item')->whereNumber('item')->name('workspace.item');
-    Route::delete('dishes/{item}', 'archiveItem')->whereNumber('item')->name('workspace.archive');
+    Route::post('categories/{category?}', 'category')->where('category', '[0-9]{1,18}')->name('workspace.category');
+    Route::post('dishes/{item?}', 'item')->where('item', '[0-9]{1,18}')->name('workspace.item');
+    Route::delete('dishes/{item}', 'archiveItem')->where('item', '[0-9]{1,18}')->name('workspace.archive');
     Route::post('theme', 'theme')->name('workspace.theme');
     Route::get('qr.svg', 'qr')->name('workspace.qr');
 });

@@ -6,7 +6,9 @@
             <option value="{{ $option->id }}" @selected($item?->menu_category_id === $option->id)>{{ $option->name }}</option>
         @endforeach
     </select></label>
-    <label>Price ({{ $restaurant->currency }})<input name="price" inputmode="decimal" pattern="[0-9]{1,7}(\.[0-9]{1,2})?" required value="{{ $item ? number_format($item->price_minor / 100, 2, '.', '') : '' }}"></label>
+    @if (! $item || $role?->canEditPrices())
+        <label>Price ({{ $restaurant->currency }})<input name="price" inputmode="decimal" pattern="[0-9]{1,7}(\.[0-9]{1,2})?" required value="{{ $item ? number_format($item->price_minor / 100, 2, '.', '') : '' }}"></label>
+    @endif
     <label>Availability<select name="available">
         <option value="1" @selected($item?->available ?? true)>Available</option>
         <option value="0" @selected($item && ! $item->available)>Unavailable</option>

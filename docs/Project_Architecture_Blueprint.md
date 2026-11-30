@@ -37,9 +37,15 @@ The locked dependencies include Laravel 13, Filament 5, Livewire through Filamen
 
 Source anchors include [routing](../routes/web.php), [platform panel](../app/Providers/Filament/PlatformPanelProvider.php), [restaurant panel](../app/Providers/Filament/RestaurantPanelProvider.php), [onboarding](../app/Domain/Restaurants/OnboardRestaurant.php), and [workspace management](../app/Http/Controllers/RestaurantWorkspaceController.php).
 
+## Identity and audit
+
+Verified signup starts at `/app/register`, sends a short-lived email link, and creates an owner membership only after the recipient confirms it. Staff invitations are managed under `/app/staff/{slug}`. The stored invitation uses a token digest and acceptance runs under a database transaction. Owner and manager capabilities determine which roles can be assigned, and staff revocation takes effect on the next request. Restaurant password recovery uses the configured application origin.
+
+Platform onboarding and membership mutations write tenant-scoped audit entries in the same transaction as the underlying change. Audit details contain record identifiers and roles. Encrypted sessions protect sensitive link references at rest. Run the Laravel scheduler for expired-registration cleanup and configure request logging to redact verification and invitation URLs. See the [identity sprint journal](journals/sprint-01.md) for evidence and remaining environment checks.
+
 ## Data and tenant isolation
 
-A single MySQL schema stores all restaurants. `restaurant_user` links users to restaurants and its composite primary key prevents duplicate memberships. At the baseline, membership grants restaurant workspace access. Per-membership roles and invitations are planned for Stage 1.
+A single MySQL schema stores all restaurants. `restaurant_user` links users to restaurants and its composite primary key prevents duplicate memberships. The identity sprint adds an explicit role to each membership. Legacy memberships keep owner access. Restaurant writes resolve the current role per request and distinguish menu edits, existing price changes, appearance, and staff management.
 
 ```mermaid
 erDiagram

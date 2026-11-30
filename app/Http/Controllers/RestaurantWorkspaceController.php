@@ -14,9 +14,12 @@ use Illuminate\Validation\Rule;
 
 class RestaurantWorkspaceController extends Controller
 {
+    private const PRICE_PATTERN = 'regex:/^\d{1,7}(?:\.\d{1,2})?$/';
+
     public function category(Request $request, string $slug, ?int $category = null): RedirectResponse
     {
         $restaurant = $this->restaurant($request, $slug);
+        abort_unless($request->user()->restaurantRole($restaurant)?->canEditMenu(), 403);
         $record = $category === null ? null : $restaurant->categories()->findOrFail($category);
         $data = $request->validate([
             'name' => 'required|string|max:100',
@@ -32,18 +35,31 @@ class RestaurantWorkspaceController extends Controller
     public function item(Request $request, string $slug, ?int $item = null): RedirectResponse
     {
         $restaurant = $this->restaurant($request, $slug);
+        $role = $request->user()->restaurantRole($restaurant);
+        $canEditMenu = $role?->canEditMenu();
+        $canSetPrice = $item === null ? $canEditMenu : $role?->canEditPrices();
+        abort_unless($canEditMenu || $canSetPrice, 403);
+
         $record = $item === null ? null : $restaurant->items()->findOrFail($item);
+
+        if (! $canEditMenu) {
+            $data = $request->validate(['price' => ['required', self::PRICE_PATTERN]]);
+            $record->update(['price_minor' => $this->parsePrice($data['price'])]);
+
+            return $this->back($restaurant, 'Price saved.');
+        }
         $data = $request->validate([
             'menu_category_id' => ['required', 'integer', Rule::exists('menu_categories', 'id')
                 ->where('restaurant_id', $restaurant->id)->whereNull('deleted_at')],
             'name' => 'required|string|max:120',
             'description' => 'nullable|string|max:1000',
-            'price' => ['required', 'regex:/^\d{1,7}(?:\.\d{1,2})?$/'],
+            'price' => $canSetPrice ? ['required', self::PRICE_PATTERN] : 'missing',
             'available' => 'required|boolean',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096|dimensions:max_width=4000,max_height=4000',
         ]);
-        [$whole, $fraction] = array_pad(explode('.', $data['price'], 2), 2, '');
-        $data['price_minor'] = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+        if ($canSetPrice) {
+            $data['price_minor'] = $this->parsePrice($data['price']);
+        }
         unset($data['price'], $data['image']);
 
         $previousImage = $record?->image;
@@ -71,6 +87,7 @@ class RestaurantWorkspaceController extends Controller
     public function archiveItem(Request $request, string $slug, int $item): RedirectResponse
     {
         $restaurant = $this->restaurant($request, $slug);
+        abort_unless($request->user()->restaurantRole($restaurant)?->canEditMenu(), 403);
         $restaurant->items()->findOrFail($item)->delete();
 
         return $this->back($restaurant, 'Dish archived.');
@@ -79,6 +96,7 @@ class RestaurantWorkspaceController extends Controller
     public function theme(Request $request, string $slug): RedirectResponse
     {
         $restaurant = $this->restaurant($request, $slug);
+        abort_unless($request->user()->restaurantRole($restaurant)?->canEditAppearance(), 403);
         $data = $request->validate([
             'description' => 'nullable|string|max:1000',
             'preset' => ['required', Rule::in(array_keys(MenuTheme::PRESETS))],
@@ -106,6 +124,13 @@ class RestaurantWorkspaceController extends Controller
             'Content-Type' => $result->getMimeType(),
             'Content-Disposition' => 'attachment; filename="'.$restaurant->slug.'-menu.svg"',
         ]);
+    }
+
+    private function parsePrice(string $price): int
+    {
+        [$whole, $fraction] = array_pad(explode('.', $price, 2), 2, '');
+
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
     }
 
     private function restaurant(Request $request, string $slug): Restaurant

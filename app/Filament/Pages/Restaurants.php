@@ -3,9 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Domain\Restaurants\OnboardRestaurant;
+use App\Domain\Restaurants\RecordRestaurantAudit;
 use App\Models\Restaurant;
+use App\Models\User;
 use Filament\Pages\Page;
 use Filament\Panel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Restaurants extends Page
@@ -24,9 +27,9 @@ class Restaurants extends Page
 
     public string $password = '';
 
-    public function onboard(OnboardRestaurant $onboard): void
+    public function onboard(OnboardRestaurant $onboard, RecordRestaurantAudit $recordAudit): void
     {
-        abort_unless(auth()->user()?->is_platform_admin, 403);
+        $admin = $this->requirePlatformAdmin();
 
         $this->slugInput = Str::slug($this->slugInput ?: $this->name);
         $this->ownerEmail = Str::lower(trim($this->ownerEmail));
@@ -42,13 +45,16 @@ class Restaurants extends Page
             $this->reset('password');
         }
 
-        $onboard([
-            'name' => $data['name'],
-            'slug' => $data['slugInput'],
-            'owner_name' => $data['ownerName'],
-            'owner_email' => $data['ownerEmail'],
-            'password' => $data['password'],
-        ]);
+        DB::transaction(function () use ($onboard, $recordAudit, $admin, $data): void {
+            $restaurant = $onboard([
+                'name' => $data['name'],
+                'slug' => $data['slugInput'],
+                'owner_name' => $data['ownerName'],
+                'owner_email' => $data['ownerEmail'],
+                'password' => $data['password'],
+            ]);
+            $recordAudit($restaurant, $admin, 'restaurant.onboarded');
+        });
         $this->reset('name', 'slugInput', 'ownerName', 'ownerEmail');
         session()->flash('status', 'Restaurant and owner account created.');
     }
@@ -60,8 +66,16 @@ class Restaurants extends Page
 
     protected function getViewData(): array
     {
-        abort_unless(auth()->user()?->is_platform_admin, 403);
+        $this->requirePlatformAdmin();
 
         return ['restaurants' => Restaurant::with('users')->latest()->limit(100)->get()];
+    }
+
+    private function requirePlatformAdmin(): User
+    {
+        $user = auth('platform')->user();
+        abort_unless($user instanceof User && $user->is_platform_admin && filled($user->getAppAuthenticationSecret()), 403);
+
+        return $user;
     }
 }

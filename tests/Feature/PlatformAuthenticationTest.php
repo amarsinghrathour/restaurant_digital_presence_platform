@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\Restaurants;
+use App\Models\User;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\Auth\Pages\Login;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Livewire;
+use PragmaRX\Google2FA\Google2FA;
+use Tests\TestCase;
+
+class PlatformAuthenticationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_platform_admin_must_enroll_in_mfa_before_accessing_onboarding(): void
+    {
+        $admin = User::factory()->create(['is_platform_admin' => true]);
+
+        $this->actingAs($admin, 'platform')->get('/platform')
+            ->assertRedirect('/platform/multi-factor-authentication/set-up');
+    }
+
+    public function test_platform_login_requires_a_valid_authenticator_code(): void
+    {
+        $admin = User::factory()->create([
+            'is_platform_admin' => true,
+            'password' => 'testing-admin-password',
+        ]);
+        $secret = AppAuthentication::make()->generateSecret();
+        $admin->saveAppAuthenticationSecret($secret);
+        Filament::setCurrentPanel(Filament::getPanel('platform'));
+
+        $login = Livewire::test(Login::class)
+            ->set('data.email', $admin->email)
+            ->set('data.password', 'testing-admin-password')
+            ->call('authenticate')
+            ->assertHasNoErrors();
+
+        $this->assertGuest('platform');
+        $login->set('data.multiFactor.app.code', 'invalid')
+            ->call('authenticate')
+            ->assertHasErrors('data.multiFactor.app.code');
+        $this->assertGuest('platform');
+
+        $login->set('data.multiFactor.app.code', (new Google2FA)->getCurrentOtp($secret))
+            ->call('authenticate')
+            ->assertHasNoErrors();
+        $this->assertAuthenticatedAs($admin, 'platform');
+        $this->assertGuest('web');
+    }
+
+    public function test_platform_recovery_codes_are_single_use(): void
+    {
+        $admin = User::factory()->create(['is_platform_admin' => true]);
+        $unusedCode = Hash::make('unused-recovery-code');
+        $admin->saveAppAuthenticationRecoveryCodes([Hash::make('test-recovery-code'), $unusedCode]);
+        $provider = AppAuthentication::make()->recoverable();
+
+        $this->assertTrue($provider->verifyRecoveryCode('test-recovery-code', $admin));
+        $this->assertFalse($provider->verifyRecoveryCode('test-recovery-code', $admin));
+        $this->assertSame([$unusedCode], $admin->fresh()->getAppAuthenticationRecoveryCodes());
+    }
+
+    public function test_revoked_platform_admin_cannot_use_a_previous_onboarding_component(): void
+    {
+        $admin = User::factory()->create(['is_platform_admin' => true]);
+        $admin->saveAppAuthenticationSecret('testing-secret');
+        $this->actingAs($admin, 'platform');
+        $form = Livewire::test(Restaurants::class);
+
+        $admin->forceFill(['is_platform_admin' => false])->save();
+        $this->actingAs($admin->fresh(), 'platform');
+        $form->call('onboard')->assertForbidden();
+
+        $this->assertDatabaseCount('restaurants', 0);
+        $this->assertDatabaseCount('restaurant_audit_entries', 0);
+    }
+}

@@ -17,6 +17,7 @@
         <h1>Your menu,<br>ready to scan.</h1>
         <p>Update dishes, prices and availability in one place. Give guests a menu that feels like your restaurant, right on their phones.</p>
         <a class="landing-cta" href="{{ url('/app/login') }}">Open restaurant workspace</a>
+        <a class="landing-signup" href="{{ route('restaurant.registration.create') }}">Register your restaurant</a>
     </div>
     <div class="sample-menu" aria-hidden="true">
         <span>THE GREEN ROOM</span>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Domain\Restaurants\RestaurantRole;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
@@ -39,7 +40,14 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function restaurants(): BelongsToMany
     {
-        return $this->belongsToMany(Restaurant::class);
+        return $this->belongsToMany(Restaurant::class)->withPivot('role');
+    }
+
+    public function restaurantRole(Restaurant $restaurant): ?RestaurantRole
+    {
+        $role = $this->restaurants()->whereKey($restaurant->getKey())->value('restaurant_user.role');
+
+        return $role === null ? null : RestaurantRole::tryFrom($role);
     }
 
     public function canAccessPanel(Panel $panel): bool

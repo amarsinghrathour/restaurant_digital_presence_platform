@@ -21,4 +21,4 @@ The integrated foundation includes the [architecture blueprint](../Project_Archi
 
 ## Open release risks
 
-Carry operation-level authorization, revocation and the full MFA challenge and Livewire lifecycle coverage into Stage 1. Track request bounds, public traffic budgets, media replacement consistency and staging TLS against the later menu and production gates. The first remote CI run is recorded by GitHub Actions.
+Carry operation-level authorization, revocation and the full MFA challenge and Livewire lifecycle coverage into Stage 1. Track request bounds, public traffic budgets, media replacement consistency and staging TLS against the later menu and production gates. The [first GitHub Actions run](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/actions/runs/46481235029) completed successfully on the foundation commit.

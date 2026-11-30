@@ -20,11 +20,13 @@ php artisan serve
 On an existing checkout, keep the current `.env` and application key. If you already run MySQL, create the database and application user, set the connection values in `.env`, and skip the Docker Compose command. The platform administrator command prompts for a password without echoing it.
 
 1. Open [the platform panel](http://localhost:8000/platform) and sign in. Set up an authenticator app when prompted and store the recovery codes securely.
-2. Create a restaurant and its owner account.
+2. Create a restaurant and its owner account. Restaurants can also sign up at [the registration page](http://localhost:8000/app/register) and verify their email before creating an account.
 3. Sign in to [the restaurant workspace](http://localhost:8000/app) as the owner. Add categories and dishes, then preview and publish a theme.
 4. Open the published menu or download its SVG QR code. The QR points to a permanent redirect that follows the restaurant's current slug.
 
-Set `APP_URL` to a URL reachable by the scanning device before downloading a QR code. A phone cannot reach the development machine using `localhost`.
+Set `APP_URL` to the exact origin used for sign-in and links. For phone testing, use a URL the device can reach. In local development, Laravel’s log mailer writes signup, invitation, and password reset links to the application log. Use an actual mail transport and protect logs in shared environments. Run Laravel’s scheduler in deployed environments to prune expired links.
+
+Owners and managers can invite staff from the restaurant workspace. Managers can assign menu editor, pricing manager, and viewer roles. Owners can also assign managers. Staff access is evaluated from the current membership on each request.
 
 ## Verify
 
