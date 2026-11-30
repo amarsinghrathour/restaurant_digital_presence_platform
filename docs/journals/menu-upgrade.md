@@ -1,6 +1,14 @@
 # Stage 2 upgrade and compatibility journal
 
-This is an implementation and verification design. Stage 1 adds per-restaurant roles and retains the original menu, category, dish and QR contracts. Use the [menu and pricing sprint design](menu-design.md) and [restaurant role matrix](identity-roles.md) alongside this checklist.
+Stage 1 adds per-restaurant roles and retains the original menu, category, dish and QR contracts. The Stage 2 catalog changes below carry those contracts forward. The remaining sections record the design and verification sequence. Use the [menu and pricing sprint design](menu-design.md) and [restaurant role matrix](identity-roles.md) alongside this checklist.
+
+## Catalog implementation handoff
+
+- Migration `000007` adds `menus`, nullable `menu_categories.menu_id` and `menu_category_item`. Tenant-aware foreign keys protect category/placement links. A unique indexed generated column permits one default per restaurant. The catalog service locks the restaurant when creating or switching its default.
+- The migration creates one default menu per pre-existing restaurant, including restaurants with no categories. It assigns existing categories to those menus and backfills primary dish placements without changing identifiers, archives, images, prices or QR keys. The backfill runs in one transaction after the MySQL DDL. Running the migrator again skips the recorded migration. Recovering from a failure during MySQL DDL requires checking which statements committed before retrying.
+- `Restaurant::defaultMenu` is a `HasOne` relationship. Restaurant creation provisions the default, creating a category without a menu uses the default, and Eloquent dish creation writes its primary placement automatically. A restaurant-wide data importer using raw SQL must create its matching default, category and placement rows explicitly.
+- Workspace primary moves save the legacy category and synchronize the placement inside a transaction. Removing a secondary placement re-reads the item under a row lock and refuses to remove its current primary placement. Archives retain all links for historical reference.
+- `RestaurantCatalogUpgradeTest` starts from Stage 1 migration paths, inserts the legacy fixture, then applies the catalog migration through Laravel. It verifies retained public menu, image and QR behavior, relational ordering, immutable identifiers, tenant-aware constraints, and the stale-primary removal guard.
 
 ## Implementation sequence
 

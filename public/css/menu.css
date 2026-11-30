@@ -42,3 +42,15 @@ h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06; }
 .sample-menu > span { font-size: .9rem; letter-spacing: .13em; }
 .sample-menu > strong { display: block; font: 2.8rem/1.15 Georgia, serif; margin: .8rem 0 1.5rem; }
 .sample-menu > div { display: flex; justify-content: space-between; gap: .75rem; border-top: 1px solid #ffffff60; padding: .65rem 0; }
+
+.menu-options { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem 1.2rem; padding: 0 1rem 1.25rem; }
+.menu-options [aria-current="page"] { font-weight: 700; }
+.category-intro { margin-bottom: 1rem; }
+.dish-price { display: flex; flex-wrap: wrap; justify-content: end; gap: .4rem; }
+.dish-price del { opacity: .75; }
+.dish-labels { padding: 0; margin: .5rem 0; display: flex; flex-wrap: wrap; list-style: none; gap: .35rem; }
+.dish-labels li { border: 1px solid currentColor; border-radius: 1rem; padding: 0 .45rem; font-size: .85rem; }
+.dish-variants { margin: .75rem 0; padding: 0; }
+.dish-variants div { display: flex; justify-content: space-between; gap: .75rem; }
+.dish-variants dd { margin: 0; }
+.dish-meta { font-size: .9rem; }

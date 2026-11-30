@@ -28,3 +28,5 @@ The [identity design](identity-design.md) defines the initial role and invitatio
 - Session payload encryption is now enabled in local and example configurations. Existing unencrypted sessions may require signing in again.
 
 The full suite passed on MySQL 8.4 with 29 tests and 318 assertions. External mail delivery, trusted proxy behavior, concurrent workflows and production log redaction remain staging acceptance checks.
+
+The [hosted MySQL workflow](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/actions/runs/46482375387) passed on the pushed identity commit.

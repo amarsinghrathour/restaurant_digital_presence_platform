@@ -6,8 +6,8 @@ The [release roadmap](../roadmap.md) defines scope and release gates. Every spri
 | --- | --- | --- |
 | Pre-sprint vertical slice | Pushed | [37b189d](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/37b189d798d1533958cd23791ddb01acc2245b25) |
 | 0. Engineering foundation | Pushed | [Sprint 0](sprint-00.md) · [8c81605](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/8c81605) |
-| 1. Identity and tenancy | Locally verified | [Sprint 1](sprint-01.md) |
-| 2. Menu and pricing | Designed | [Menu design](menu-design.md) · [Upgrade plan](menu-upgrade.md) |
+| 1. Identity and tenancy | Pushed | [Sprint 1](sprint-01.md) · [6ac6d3e](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/6ac6d3e) |
+| 2. Menu and pricing | Locally verified | [Sprint 2](sprint-02.md) |
 | 3. Public restaurant site | Planned | Roadmap stage 3 |
 | 4. Theme studio | Planned | Roadmap stage 4 |
 | 5. QR and analytics | Planned | Roadmap stage 5 |

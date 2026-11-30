@@ -21,7 +21,7 @@ On an existing checkout, keep the current `.env` and application key. If you alr
 
 1. Open [the platform panel](http://localhost:8000/platform) and sign in. Set up an authenticator app when prompted and store the recovery codes securely.
 2. Create a restaurant and its owner account. Restaurants can also sign up at [the registration page](http://localhost:8000/app/register) and verify their email before creating an account.
-3. Sign in to [the restaurant workspace](http://localhost:8000/app) as the owner. Add categories and dishes, then preview and publish a theme.
+3. Sign in to [the restaurant workspace](http://localhost:8000/app) as the owner. Add menus, categories and dishes, define availability, and preview and publish a theme. Menus can share dishes through placements.
 4. Open the published menu or download its SVG QR code. The QR points to a permanent redirect that follows the restaurant's current slug.
 
 Set `APP_URL` to the exact origin used for sign-in and links. For phone testing, use a URL the device can reach. In local development, Laravel’s log mailer writes signup, invitation, and password reset links to the application log. Use an actual mail transport and protect logs in shared environments. Run Laravel’s scheduler in deployed environments to prune expired links.
@@ -40,7 +40,7 @@ Tests default to in-memory SQLite. To verify against MySQL, create a dedicated `
 
 This first vertical slice uses Laravel 13, Filament 5, and server-rendered Blade with progressive search. Restaurant memberships scope management queries. Public media is served from private storage only when it belongs to a visible dish on a published menu. Publishing makes the menu public and applies the current theme draft. Subsequent dish edits are live, while later theme drafts require a new publication.
 
-Multi-menu scheduling, price history, richer restaurant pages, React/Inertia integration, analytics, billing, and production deployment are later milestones.
+Other milestones cover richer Blade restaurant pages, analytics, billing, and production deployment to Hostinger shared hosting. Pricing includes variants, discounts, change history, bulk adjustments, and scheduled activation. Run the Laravel scheduler in production so scheduled amounts take effect.
 
 ## Engineering documentation
 

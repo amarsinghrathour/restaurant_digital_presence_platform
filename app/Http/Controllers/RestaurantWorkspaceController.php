@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Pricing\UpdateRestaurantPrices;
+use App\Domain\Restaurants\ManageRestaurantCatalog;
+use App\Domain\Restaurants\RecordRestaurantAudit;
 use App\Domain\Themes\MenuTheme;
 use App\Models\Restaurant;
 use Endroid\QrCode\QrCode;
@@ -9,6 +12,7 @@ use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -23,13 +27,28 @@ class RestaurantWorkspaceController extends Controller
         $record = $category === null ? null : $restaurant->categories()->findOrFail($category);
         $data = $request->validate([
             'name' => 'required|string|max:100',
+            'description' => 'sometimes|nullable|string|max:1000',
+            'menu_id' => ['sometimes', 'required', 'integer', Rule::exists('menus', 'id')->where('restaurant_id', $restaurant->id)],
             'position' => 'required|integer|min:0|max:100000',
             'enabled' => 'required|boolean',
         ]);
 
         $record ? $record->update($data) : $restaurant->categories()->create($data);
 
+        if ($request->input('return_to') === 'catalog') {
+            return redirect()->route('workspace.catalog.index', $restaurant->slug)->with('status', 'Category saved.');
+        }
+
         return $this->back($restaurant, 'Category saved.');
+    }
+
+    public function archiveCategory(Request $request, string $slug, int $category): RedirectResponse
+    {
+        $restaurant = $this->restaurant($request, $slug);
+        abort_unless($request->user()->restaurantRole($restaurant)?->canEditMenu(), 403);
+        $restaurant->categories()->findOrFail($category)->delete();
+
+        return $this->back($restaurant, 'Category archived.');
     }
 
     public function item(Request $request, string $slug, ?int $item = null): RedirectResponse
@@ -44,7 +63,7 @@ class RestaurantWorkspaceController extends Controller
 
         if (! $canEditMenu) {
             $data = $request->validate(['price' => ['required', self::PRICE_PATTERN]]);
-            $record->update(['price_minor' => $this->parsePrice($data['price'])]);
+            app(UpdateRestaurantPrices::class)->updateBase($restaurant, $request->user(), $record->getKey(), $this->parsePrice($data['price']));
 
             return $this->back($restaurant, 'Price saved.');
         }
@@ -55,29 +74,63 @@ class RestaurantWorkspaceController extends Controller
             'description' => 'nullable|string|max:1000',
             'price' => $canSetPrice ? ['required', self::PRICE_PATTERN] : 'missing',
             'available' => 'required|boolean',
+            'food_type' => 'sometimes|nullable|in:vegetarian,non_vegetarian,vegan',
+            'preparation_minutes' => 'sometimes|nullable|integer|min:1|max:1440',
+            'bestseller' => 'sometimes|boolean',
+            'featured' => 'sometimes|boolean',
+            'allergens' => 'sometimes|nullable|string|max:400',
+            'dietary_labels' => 'sometimes|nullable|string|max:400',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096|dimensions:max_width=4000,max_height=4000',
         ]);
-        if ($canSetPrice) {
-            $data['price_minor'] = $this->parsePrice($data['price']);
-        }
+        $priceMinor = $canSetPrice ? $this->parsePrice($data['price']) : null;
         unset($data['price'], $data['image']);
+        foreach (['allergens', 'dietary_labels'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $data[$field] = array_values(array_unique(array_filter(array_map('trim', explode(',', $data[$field] ?? '')))));
+            }
+        }
 
-        $previousImage = $record?->image;
         $newImage = $request->file('image')?->store('restaurants/'.$restaurant->id, 'local');
         abort_if($newImage === false, 503, 'Image storage is temporarily unavailable.');
-
         if ($newImage !== null) {
             $data['image'] = $newImage;
         }
+
         try {
-            $record ? $record->update($data) : $restaurant->items()->create($data);
+            $previousImage = DB::transaction(function () use ($restaurant, $request, $data, $priceMinor, $record, $newImage): ?string {
+                $prices = app(UpdateRestaurantPrices::class);
+                if ($record === null) {
+                    $created = $restaurant->items()->create($data + ['price_minor' => $priceMinor]);
+                    $prices->recordInitialBase($restaurant, $request->user(), $created);
+
+                    return null;
+                }
+
+                $locked = $restaurant->items()->lockForUpdate()->findOrFail($record->id);
+                $previousImage = $locked->image;
+                $previousCategory = $locked->menu_category_id;
+                $previousAvailability = $locked->available;
+                $locked->update($data);
+                app(ManageRestaurantCatalog::class)->syncPrimaryPlacement($locked, $previousCategory);
+                if ($priceMinor !== null) {
+                    $prices->updateBase($restaurant, $request->user(), $locked->id, $priceMinor);
+                }
+                if ($previousAvailability !== $locked->available) {
+                    app(RecordRestaurantAudit::class)($restaurant, $request->user(), 'dish.availability_changed', [
+                        'dish_id' => $locked->id,
+                        'available' => $locked->available,
+                    ]);
+                }
+
+                return $newImage !== null ? $previousImage : null;
+            });
         } catch (\Throwable $exception) {
             if ($newImage !== null) {
                 Storage::disk('local')->delete($newImage);
             }
             throw $exception;
         }
-        if ($newImage !== null && $previousImage !== null) {
+        if ($previousImage !== null) {
             Storage::disk('local')->delete($previousImage);
         }
 

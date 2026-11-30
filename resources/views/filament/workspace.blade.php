@@ -24,13 +24,29 @@
             @if ($role?->canManageStaff() && Route::has('staff.index'))
                 <x-filament::button tag="a" color="gray" :href="route('staff.index', $restaurant->slug)">Manage staff</x-filament::button>
             @endif
-            <span>{{ $restaurant->categories->count() }} categories · {{ $restaurant->categories->sum(fn ($category) => $category->items->count()) }} dishes</span>
+            @if ($role?->canEditMenu())
+                <x-filament::button tag="a" color="gray" :href="route('workspace.catalog.index', $restaurant->slug)">Manage menus</x-filament::button>
+                @if (Route::has('availability.index'))
+                    <x-filament::button tag="a" color="gray" :href="route('availability.index', $restaurant->slug)">Availability schedules</x-filament::button>
+                @endif
+            @endif
+            @if ($role?->canEditPrices() && Route::has('workspace.pricing.index'))
+                <x-filament::button tag="a" color="gray" :href="route('workspace.pricing.index', $restaurant->slug)">Pricing and variants</x-filament::button>
+            @endif
+            <span>{{ $restaurant->categories->count() }} categories · {{ $restaurant->items->count() }} dishes</span>
         </div>
     </x-filament::section>
     <x-filament::section heading="Categories">
         @if ($role?->canEditMenu())
             @foreach ($restaurant->categories as $category)
-                @include('filament.category-form', ['category' => $category])
+                <details class="record-list">
+                    <summary>{{ $category->name }} @if ($category->menu) · {{ $category->menu->name }} @endif</summary>
+                    @include('filament.category-form', ['category' => $category])
+                    <form method="post" action="{{ route('workspace.archive-category', [$restaurant->slug, $category->id]) }}">
+                        @csrf @method('DELETE')
+                        <x-filament::button color="danger" type="submit">Archive category</x-filament::button>
+                    </form>
+                </details>
             @endforeach
             @include('filament.category-form', ['category' => null])
         @else
@@ -44,34 +60,32 @@
         @endif
     </x-filament::section>
     <x-filament::section heading="Dishes">
-        @if ($restaurant->categories->isEmpty())
-            <p>Add a category to start adding dishes.</p>
-        @else
-            @if ($role?->canEditMenu())
-                @include('filament.item-form', ['item' => null])
-            @endif
-            @foreach ($restaurant->categories as $category)
-                @foreach ($category->items as $item)
-                    <details class="record-list">
-                        <summary>{{ $item->name }} · {{ $restaurant->currency }} {{ number_format($item->price_minor / 100, 2) }}</summary>
-                        @if ($role?->canEditMenu())
-                            @include('filament.item-form', ['item' => $item])
-                            <form action="{{ route('workspace.archive', [$restaurant->slug, $item->id]) }}" method="post">
-                                @csrf @method('DELETE')
-                                <x-filament::button color="danger" type="submit">Archive dish</x-filament::button>
-                            </form>
-                        @elseif ($role?->canEditPrices())
-                            @include('filament.price-form', ['item' => $item])
-                        @else
-                            <p>{{ $item->available ? 'Available' : 'Unavailable' }} · {{ $category->name }}</p>
-                            @if (filled($item->description))
-                                <p>{{ $item->description }}</p>
-                            @endif
-                        @endif
-                    </details>
-                @endforeach
-            @endforeach
+        @if ($role?->canEditMenu() && $restaurant->categories->isNotEmpty())
+            @include('filament.item-form', ['item' => null])
+        @elseif ($restaurant->categories->isEmpty())
+            <p>Add a category to place dishes on a menu.</p>
         @endif
+        @foreach ($restaurant->items as $item)
+            <details class="record-list">
+                <summary>{{ $item->name }} · {{ $restaurant->currency }} {{ number_format($item->price_minor / 100, 2) }}</summary>
+                @if ($role?->canEditMenu())
+                    @if ($restaurant->categories->isNotEmpty())
+                        @include('filament.item-form', ['item' => $item])
+                    @endif
+                    <form action="{{ route('workspace.archive', [$restaurant->slug, $item->id]) }}" method="post">
+                        @csrf @method('DELETE')
+                        <x-filament::button color="danger" type="submit">Archive dish</x-filament::button>
+                    </form>
+                @elseif ($role?->canEditPrices())
+                    @include('filament.price-form', ['item' => $item])
+                @else
+                    <p>{{ $item->available ? 'Available' : 'Unavailable' }}</p>
+                    @if (filled($item->description))
+                        <p>{{ $item->description }}</p>
+                    @endif
+                @endif
+            </details>
+        @endforeach
     </x-filament::section>
     @if ($role?->canEditAppearance())
         <x-filament::section heading="Appearance">
@@ -92,7 +106,7 @@
                 <div class="theme-preview editor-wide" data-preview>
                     <strong>{{ $restaurant->name }}</strong>
                     <div data-preview-items>
-                        @forelse ($restaurant->categories->flatMap->items->take(2) as $previewItem)
+                        @forelse ($restaurant->items->take(2) as $previewItem)
                             <span>{{ $previewItem->name }}</span>
                         @empty
                             <span>Menu preview</span>

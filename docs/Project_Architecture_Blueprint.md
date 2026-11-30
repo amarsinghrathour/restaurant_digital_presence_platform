@@ -111,7 +111,7 @@ The [Compose file](../compose.yaml) starts a development MySQL service with a lo
 | 0 · Foundation | Record architecture and sprint state and establish reproducible checks with MySQL. Preserve the initial end-to-end slice. |
 | 1 · Identity and tenancy | Introduce authenticated ownership lifecycle, tenant staff roles and invitation or registration flows. Test every route and action by role, membership and platform guard. |
 | 2 · Menu and pricing | Add multiple menus, variants, price history, and availability schedules. Backfill existing menus and verify monetary accuracy, time zones and concurrent changes. |
-| 3 · Public site | Add branded restaurant pages and the React/Inertia experience from the product plan. Verify published-only reads, responsive layouts, accessibility, metadata and direct URL navigation. |
+| 3 · Public site | Add branded restaurant pages rendered by Laravel Blade, with separate platform and restaurant Filament views. Verify published-only reads, responsive layouts, accessibility, metadata and direct URL navigation. |
 | 4 · Themes | Expand the theme studio with disciplined versioning, previews and publication. Verify preview fidelity, contrast and supported older configuration versions. |
 | 5 · QR and analytics | Add QR destinations and printable assets for tables and other targets, plus privacy-conscious scan reporting. Verify existing keys, redirects and analytics aggregation. |
 | 6 · Billing and domains | Establish subscriptions and entitlements, signed payment webhooks, and verified custom domains. Verify repeated events, tenancy and lifecycle transitions in a provider sandbox. |

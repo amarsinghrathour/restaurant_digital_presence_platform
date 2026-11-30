@@ -27,7 +27,11 @@ class Workspace extends Page
             ? $restaurants->firstWhere('slug', request()->string('restaurant')->toString())
             : $restaurants->first();
         abort_unless($restaurant, 404);
-        $restaurant->load(['categories' => fn ($query) => $query->orderBy('position')->with('items')]);
+        $restaurant->load([
+            'categories' => fn ($query) => $query->orderBy('position')->orderBy('id')->with('menu'),
+            'menus' => fn ($query) => $query->orderBy('position')->orderBy('id'),
+            'items' => fn ($query) => $query->orderBy('name')->orderBy('id'),
+        ]);
 
         return compact('restaurants', 'restaurant') + ['presets' => MenuTheme::PRESETS];
     }

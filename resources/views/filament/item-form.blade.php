@@ -3,7 +3,7 @@
     <label>Dish name<input name="name" required maxlength="120" value="{{ $item?->name }}"></label>
     <label>Category<select name="menu_category_id" required>
         @foreach ($restaurant->categories as $option)
-            <option value="{{ $option->id }}" @selected($item?->menu_category_id === $option->id)>{{ $option->name }}</option>
+            <option value="{{ $option->id }}" @selected($item?->menu_category_id === $option->id)>{{ $option->name }} @if ($option->menu) · {{ $option->menu->name }} @endif</option>
         @endforeach
     </select></label>
     @if (! $item || $role?->canEditPrices())
@@ -14,6 +14,21 @@
         <option value="0" @selected($item && ! $item->available)>Unavailable</option>
     </select></label>
     <label>Description<textarea name="description" maxlength="1000">{{ $item?->description }}</textarea></label>
+    <label>Food type<select name="food_type">
+        <option value="">Unspecified</option>
+        <option value="vegetarian" @selected($item?->food_type === 'vegetarian')>Vegetarian</option>
+        <option value="non_vegetarian" @selected($item?->food_type === 'non_vegetarian')>Non-vegetarian</option>
+        <option value="vegan" @selected($item?->food_type === 'vegan')>Vegan</option>
+    </select></label>
+    <label>Preparation time (minutes)<input name="preparation_minutes" type="number" min="1" max="1440" value="{{ $item?->preparation_minutes }}"></label>
+    <label>Allergens <small>(separate with commas)</small><input name="allergens" maxlength="400" value="{{ implode(', ', $item?->allergens ?? []) }}"></label>
+    <label>Dietary labels <small>(separate with commas)</small><input name="dietary_labels" maxlength="400" value="{{ implode(', ', $item?->dietary_labels ?? []) }}"></label>
+    <label>Bestseller<select name="bestseller">
+        <option value="0">No</option><option value="1" @selected($item?->bestseller)>Yes</option>
+    </select></label>
+    <label>Featured<select name="featured">
+        <option value="0">No</option><option value="1" @selected($item?->featured)>Yes</option>
+    </select></label>
     <label>Image<input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <div class="editor-wide"><x-filament::button type="submit">{{ $item ? 'Save dish' : 'Add dish' }}</x-filament::button></div>
 </form>
