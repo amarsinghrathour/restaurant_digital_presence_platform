@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Plans\EnforceRestaurantPlanLimit;
 use App\Domain\Restaurants\RecordRestaurantAudit;
 use App\Domain\Restaurants\RestaurantQrColors;
 use App\Domain\Restaurants\RestaurantQrDestination;
@@ -18,7 +19,10 @@ use Illuminate\View\View;
 
 class RestaurantQrCodeController extends Controller
 {
-    public function __construct(private readonly RecordRestaurantAudit $audit) {}
+    public function __construct(
+        private readonly RecordRestaurantAudit $audit,
+        private readonly EnforceRestaurantPlanLimit $planLimits,
+    ) {}
 
     public function index(Request $request, string $slug): View
     {
@@ -39,6 +43,7 @@ class RestaurantQrCodeController extends Controller
         $data = $this->validated($request, $restaurant);
 
         $this->manage($request, $restaurant, function (Restaurant $current) use ($request, $data): void {
+            $this->planLimits->ensureAvailable($current, 'qr_codes');
             $record = RestaurantQrCode::create(['restaurant_id' => $current->id] + $data);
             ($this->audit)($current, $request->user(), 'qr.created', ['code_id' => $record->id]);
         });
@@ -79,6 +84,9 @@ class RestaurantQrCodeController extends Controller
 
         $this->manage($request, $restaurant, function (Restaurant $current) use ($request, $code, $active): void {
             $record = RestaurantQrCode::forRestaurant($current)->lockForUpdate()->findOrFail($code);
+            if ($active && ! $record->active) {
+                $this->planLimits->ensureAvailable($current, 'qr_codes');
+            }
             $record->update(['active' => $active]);
 
             if ($record->wasChanged()) {

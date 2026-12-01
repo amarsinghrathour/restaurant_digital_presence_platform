@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Plans;
 use App\Filament\Pages\Restaurants;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -33,7 +34,7 @@ class PlatformPanelProvider extends PanelProvider
                 'primary' => Color::Amber,
             ])
             ->brandName('Tableleaf')
-            ->pages([Restaurants::class])
+            ->pages([Restaurants::class, Plans::class])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

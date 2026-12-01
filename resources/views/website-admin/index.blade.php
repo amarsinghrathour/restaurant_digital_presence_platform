@@ -10,6 +10,7 @@
 <main class="editor-container">
     <nav class="editor-actions" aria-label="Restaurant settings">
         <a href="{{ route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]) }}">Restaurant workspace</a>
+        <a href="{{ route('restaurant-domains.index', $restaurant->slug) }}">Custom domains</a>
         @if ($restaurant->published_at)
             <a href="{{ route('menu.show', [$restaurant->slug, 'menu']) }}">View public menu</a>
         @endif

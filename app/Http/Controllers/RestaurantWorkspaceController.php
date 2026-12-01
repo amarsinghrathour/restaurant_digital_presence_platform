@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Plans\EnforceRestaurantPlanLimit;
 use App\Domain\Pricing\UpdateRestaurantPrices;
 use App\Domain\Restaurants\ManageRestaurantCatalog;
 use App\Domain\Restaurants\RecordRestaurantAudit;
@@ -99,7 +100,10 @@ class RestaurantWorkspaceController extends Controller
             $previousImage = DB::transaction(function () use ($restaurant, $request, $data, $priceMinor, $record, $newImage): ?string {
                 $prices = app(UpdateRestaurantPrices::class);
                 if ($record === null) {
-                    $created = $restaurant->items()->create($data + ['price_minor' => $priceMinor]);
+                    $current = $restaurant->newQuery()->lockForUpdate()->findOrFail($restaurant->id);
+                    abort_unless($request->user()->restaurantRole($current)?->canEditMenu(), 403);
+                    app(EnforceRestaurantPlanLimit::class)->ensureAvailable($current, 'dishes');
+                    $created = $current->items()->create($data + ['price_minor' => $priceMinor]);
                     $prices->recordInitialBase($restaurant, $request->user(), $created);
 
                     return null;

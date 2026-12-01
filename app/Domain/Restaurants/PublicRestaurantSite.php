@@ -6,6 +6,7 @@ use App\Domain\Availability\MenuAvailability;
 use App\Domain\Themes\MenuTheme;
 use App\Models\MenuItem;
 use App\Models\Restaurant;
+use App\Models\RestaurantDomain;
 use App\Models\RestaurantSiteImage;
 use App\Models\RestaurantSitePage;
 use App\Models\RestaurantSiteProfile;
@@ -24,7 +25,29 @@ class PublicRestaurantSite
 
     public function canonical(string $name, array $parameters): string
     {
+        $domain = request()->attributes->get('restaurant_domain');
+        if ($domain instanceof RestaurantDomain) {
+            $path = $this->customPath($name, $parameters);
+            if ($path !== null) {
+                return 'https://'.$domain->domain.$path;
+            }
+        }
+
         return rtrim(config('app.url'), '/').route($name, $parameters, absolute: false);
+    }
+
+    /** @param array<int|string, mixed> $parameters */
+    public function publicUrl(string $name, array $parameters): string
+    {
+        $domain = request()->attributes->get('restaurant_domain');
+        if ($domain instanceof RestaurantDomain) {
+            $path = $this->customPath($name, $parameters);
+            if ($path !== null) {
+                return $path;
+            }
+        }
+
+        return route($name, $parameters);
     }
 
     /** @return Collection<int, RestaurantSitePage> */
@@ -60,11 +83,36 @@ class PublicRestaurantSite
         $description = $siteProfile?->intro ?: $restaurant->description;
         $metaDescription = Str::limit(Str::squish($metaDescription ?: $description ?: 'Explore '.$restaurant->name.'.'), 160);
         $structuredData = $this->schema($restaurant, $siteProfile, $description, $ogImage);
+        $publicUrl = fn (string $name, array $parameters): string => $this->publicUrl($name, $parameters);
+        $siteImageUrl = fn (RestaurantSiteImage $siteImage): string => $this->publicUrl(
+            'site.media.show', [$restaurant->slug, $siteImage->key],
+        );
 
         return compact(
             'restaurant', 'siteProfile', 'sitePages', 'siteLogo', 'siteCover', 'siteGallery',
             'theme', 'canonicalUrl', 'metaTitle', 'metaDescription', 'ogImage', 'structuredData', 'activePage',
+            'publicUrl', 'siteImageUrl',
         );
+    }
+
+    /** @param array<int|string, mixed> $parameters */
+    private function customPath(string $name, array $parameters): ?string
+    {
+        $values = array_values($parameters);
+        $last = static fn (): string => rawurlencode((string) end($values));
+
+        return match ($name) {
+            'site.home' => '/',
+            'site.sitemap' => '/sitemap.xml',
+            'site.page' => '/'.($last()),
+            'menu.show' => '/menu',
+            'menu.alternate' => '/menus/'.($last()),
+            'menu.dish' => '/dish/'.($last()),
+            'site.media.show' => '/site-media/'.($last()),
+            'menu.media' => '/legacy-media/'.rawurlencode(basename((string) end($values))),
+            'menu.qr' => '/q/'.($last()),
+            default => null,
+        };
     }
 
     /** @return Collection<int, MenuItem> */

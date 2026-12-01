@@ -18,7 +18,10 @@ class PublicRestaurantSiteTest extends TestCase
 
     public function test_homepage_renders_brand_and_safe_restaurant_metadata_on_the_configured_origin(): void
     {
-        config(['app.url' => 'https://menus.example']);
+        config([
+            'app.url' => 'https://menus.example',
+            'app.trusted_hosts' => ['untrusted-host.example'],
+        ]);
         $restaurant = Restaurant::create([
             'name' => 'Harbor & Pine',
             'slug' => 'harbor-pine',

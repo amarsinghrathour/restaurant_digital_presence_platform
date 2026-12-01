@@ -21,7 +21,7 @@
 @if ($menus->count() > 1 || (! $menuAvailable && $menus->isNotEmpty()))
     <nav class="menu-options" aria-label="Available menus">
         @foreach ($menus as $option)
-            <a @unless ($isPreview) href="{{ ($option->is_default ? route('menu.show', $restaurant->slug) : route('menu.alternate', [$restaurant->slug, $option->slug])).(($tableLabel ?? '') !== '' ? '?table='.urlencode($tableLabel) : '') }}" @endunless
+            <a @unless ($isPreview) href="{{ ($option->is_default ? $publicUrl('menu.show', [$restaurant->slug]) : $publicUrl('menu.alternate', [$restaurant->slug, $option->slug])).(($tableLabel ?? '') !== '' ? '?table='.urlencode($tableLabel) : '') }}" @endunless
                 @if ($option->is($menu)) aria-current="page" @endif>{{ $option->name }}</a>
         @endforeach
     </nav>
@@ -69,7 +69,7 @@
                             <div class="dish-head">
                                 <h3>
                                     @if ($item->public_id && ! $isPreview)
-                                        <a href="{{ route('menu.dish', [$restaurant->slug, $item->public_id]) }}">{{ $item->name }}</a>
+                                        <a href="{{ $publicUrl('menu.dish', [$restaurant->slug, $item->public_id]) }}">{{ $item->name }}</a>
                                     @else
                                         {{ $item->name }}
                                     @endif

@@ -18,11 +18,9 @@ use Illuminate\Support\Str;
 
 class RenderRestaurantQrExport
 {
-    public function __construct(private readonly PublicRestaurantSite $site) {}
-
     public function url(string $key): string
     {
-        return $this->site->canonical('menu.qr', ['key' => $key]);
+        return rtrim((string) config('app.url'), '/').route('menu.qr', ['key' => $key], absolute: false);
     }
 
     public function label(?RestaurantQrCode $code): string

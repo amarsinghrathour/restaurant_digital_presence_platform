@@ -42,7 +42,7 @@ class RestaurantCatalogController extends Controller
         ]);
 
         if ($record === null) {
-            $this->catalog->createMenu($restaurant, $data);
+            $this->catalog->createMenu($restaurant, $request->user(), $data);
         } else {
             $record->update($data);
         }

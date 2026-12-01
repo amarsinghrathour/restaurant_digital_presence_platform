@@ -2,13 +2,17 @@
 
 namespace App\Domain\Restaurants;
 
+use App\Domain\Plans\EnforceRestaurantPlanLimit;
 use App\Models\Menu;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\Restaurant;
+use App\Models\User;
 
 class ManageRestaurantCatalog
 {
+    public function __construct(private readonly EnforceRestaurantPlanLimit $planLimits) {}
+
     public function ensureDefaultMenu(Restaurant $restaurant): Menu
     {
         return $restaurant->getConnection()->transaction(function () use ($restaurant): Menu {
@@ -23,9 +27,15 @@ class ManageRestaurantCatalog
     }
 
     /** @param array{name: string, slug: string, enabled?: bool, position?: int} $attributes */
-    public function createMenu(Restaurant $restaurant, array $attributes): Menu
+    public function createMenu(Restaurant $restaurant, User $actor, array $attributes): Menu
     {
-        return $restaurant->menus()->create($attributes);
+        return $restaurant->getConnection()->transaction(function () use ($restaurant, $actor, $attributes): Menu {
+            $current = $restaurant->newQuery()->lockForUpdate()->findOrFail($restaurant->getKey());
+            abort_unless($actor->restaurantRole($current)?->canEditMenu(), 403);
+            $this->planLimits->ensureAvailable($current, 'menus');
+
+            return $current->menus()->create($attributes);
+        });
     }
 
     public function makeDefault(Restaurant $restaurant, Menu $menu): void

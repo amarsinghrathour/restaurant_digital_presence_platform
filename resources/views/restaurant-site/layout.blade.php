@@ -34,18 +34,18 @@
 @if ($isPreview)<p class="site-preview-status" role="status">Theme preview</p>@endif
 <a class="site-skip" href="#restaurant-content">Skip to restaurant content</a>
 <header class="site-header">
-    <a class="site-brand" @unless ($isPreview) href="{{ route('site.home', $restaurant->slug) }}" @endunless>
+    <a class="site-brand" @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}" @endunless>
         @if ($siteLogo && $theme['show_logo'])
             @include('restaurant-site.image', ['photo' => $siteLogo, 'photoAlt' => '', 'lazy' => false])
         @endif
         <span>{{ $restaurant->name }}</span>
     </a>
     <nav class="site-nav" aria-label="Restaurant">
-        <a @unless ($isPreview) href="{{ route('site.home', $restaurant->slug) }}" @endunless @if ($activePage === 'home') aria-current="page" @endif>Home</a>
-        <a @unless ($isPreview) href="{{ route('menu.show', $restaurant->slug) }}" @endunless @if ($activePage === 'menu') aria-current="page" @endif>Menu</a>
+        <a @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}" @endunless @if ($activePage === 'home') aria-current="page" @endif>Home</a>
+        <a @unless ($isPreview) href="{{ $publicUrl('menu.show', [$restaurant->slug]) }}" @endunless @if ($activePage === 'menu') aria-current="page" @endif>Menu</a>
         @foreach ($sitePages as $navigationPage)
             @continue(in_array($navigationPage->type->value, ['privacy', 'terms'], true))
-            <a @unless ($isPreview) href="{{ route('site.page', [$restaurant->slug, $navigationPage->type->value]) }}" @endunless
+            <a @unless ($isPreview) href="{{ $publicUrl('site.page', [$restaurant->slug, $navigationPage->type->value]) }}" @endunless
                 @if ($activePage === $navigationPage->type->value) aria-current="page" @endif>{{ $navigationPage->title ?: $navigationPage->type->label() }}</a>
         @endforeach
     </nav>
@@ -55,14 +55,14 @@
 </div>
 <footer class="site-footer">
     <div>
-        <a class="site-footer-brand" @unless ($isPreview) href="{{ route('site.home', $restaurant->slug) }}" @endunless>{{ $restaurant->name }}</a>
+        <a class="site-footer-brand" @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}" @endunless>{{ $restaurant->name }}</a>
         @if ($siteProfile?->address)<p>{{ $siteProfile->address }}</p>@endif
     </div>
     @php($legalPages = $sitePages->filter(fn ($page) => in_array($page->type->value, ['privacy', 'terms'], true)))
     @if ($legalPages->isNotEmpty())
         <nav aria-label="Legal">
             @foreach ($legalPages as $legal)
-                <a @unless ($isPreview) href="{{ route('site.page', [$restaurant->slug, $legal->type->value]) }}" @endunless
+                <a @unless ($isPreview) href="{{ $publicUrl('site.page', [$restaurant->slug, $legal->type->value]) }}" @endunless
                     @if ($activePage === $legal->type->value) aria-current="page" @endif>{{ $legal->title ?: $legal->type->label() }}</a>
             @endforeach
         </nav>

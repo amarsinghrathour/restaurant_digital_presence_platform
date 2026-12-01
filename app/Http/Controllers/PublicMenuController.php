@@ -198,7 +198,7 @@ class PublicMenuController extends Controller
     private function menuUrl(Restaurant $restaurant, ?Menu $menu): string
     {
         return $menu !== null && ! $menu->is_default
-            ? route('menu.alternate', [$restaurant->slug, $menu->slug])
-            : route('menu.show', $restaurant->slug);
+            ? $this->site->publicUrl('menu.alternate', [$restaurant->slug, $menu->slug])
+            : $this->site->publicUrl('menu.show', [$restaurant->slug]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Restaurants;
 
+use App\Domain\Plans\EnforceRestaurantPlanLimit;
 use App\Models\Restaurant;
 use App\Models\RestaurantInvitation;
 use App\Models\User;
@@ -12,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class ManageRestaurantStaff
 {
-    public function __construct(private readonly RecordRestaurantAudit $audit) {}
+    public function __construct(
+        private readonly RecordRestaurantAudit $audit,
+        private readonly EnforceRestaurantPlanLimit $planLimits,
+    ) {}
 
     public function manageableRoles(User $actor, Restaurant $restaurant): array
     {
@@ -28,18 +32,19 @@ class ManageRestaurantStaff
     public function invite(Restaurant $restaurant, User $actor, string $email, RestaurantRole $role): array
     {
         return DB::transaction(function () use ($restaurant, $actor, $email, $role) {
-            $this->lockRestaurant($restaurant->id);
-            $this->authorizeRole($actor, $restaurant, $role);
-            $this->validateNonMember($restaurant, $email);
+            $current = $this->lockRestaurant($restaurant->id);
+            $this->authorizeRole($actor, $current, $role);
+            $this->validateNonMember($current, $email);
 
-            $previous = $this->invitations($restaurant)->where('email', $email)
+            $previous = $this->invitations($current)->where('email', $email)
                 ->whereNull('accepted_at')->whereNull('revoked_at')->get();
             foreach ($previous as $invitation) {
-                $this->authorizeRole($actor, $restaurant, $invitation->role);
+                $this->authorizeRole($actor, $current, $invitation->role);
                 $invitation->update(['revoked_at' => now()]);
             }
+            $this->planLimits->ensureAvailable($current, 'staff');
 
-            return $this->createInvitation($restaurant, $actor, $email, $role, $previous->isEmpty() ? 'staff.invited' : 'staff.invitation_resent');
+            return $this->createInvitation($current, $actor, $email, $role, $previous->isEmpty() ? 'staff.invited' : 'staff.invitation_resent');
         });
     }
 
@@ -47,13 +52,14 @@ class ManageRestaurantStaff
     public function resend(Restaurant $restaurant, User $actor, int $invitationId): array
     {
         return DB::transaction(function () use ($restaurant, $actor, $invitationId) {
-            $this->lockRestaurant($restaurant->id);
-            $invitation = $this->openInvitation($restaurant, $invitationId);
-            $this->authorizeRole($actor, $restaurant, $invitation->role);
-            $this->validateNonMember($restaurant, $invitation->email);
+            $current = $this->lockRestaurant($restaurant->id);
+            $invitation = $this->openInvitation($current, $invitationId);
+            $this->authorizeRole($actor, $current, $invitation->role);
+            $this->validateNonMember($current, $invitation->email);
             $invitation->update(['revoked_at' => now()]);
+            $this->planLimits->ensureAvailable($current, 'staff');
 
-            return $this->createInvitation($restaurant, $actor, $invitation->email, $invitation->role, 'staff.invitation_resent');
+            return $this->createInvitation($current, $actor, $invitation->email, $invitation->role, 'staff.invitation_resent');
         });
     }
 

@@ -39,4 +39,4 @@ Managed default-menu and table destinations check the current default menu's ena
 - The full PHPUnit suite passed on MariaDB 11.8: 92 tests, 1,085 assertions.
 - `vendor/bin/pint --dirty --format agent`, `composer validate --no-check-publish`, `node --check public/js/qr-print.js`, Blade view caching, scheduler listing, QR route listing, and `git diff --check` passed.
 - SVG, PNG, and generated A6 PDF QR symbols decoded to the stable canonical `/q/{key}` destination. Two PDF proofs were inspected at 160 dpi.
-- GitHub Actions and a physical staging scan remain to be checked before broader production acceptance.
+- GitHub Actions completed successfully for `4b9a49a`: [run 46690071281](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/actions/runs/46690071281). A physical staging scan remains before broader production acceptance.

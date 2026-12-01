@@ -21,7 +21,7 @@ class RestaurantThemeUpgradeTest extends TestCase
     {
         return ['--path' => array_values(array_filter(
             glob(database_path('migrations/*.php')),
-            fn (string $path): bool => basename($path) < basename(self::THEME_MIGRATION),
+            fn (string $path): bool => basename($path) !== basename(self::THEME_MIGRATION),
         )), '--realpath' => true];
     }
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Restaurants\RenderRestaurantQrExport;
 use App\Models\Restaurant;
+use App\Models\RestaurantDomain;
 use App\Models\RestaurantQrCode;
 use App\Models\RestaurantSiteImage;
 use App\Models\User;
@@ -77,6 +78,30 @@ class RestaurantQrPrintTest extends TestCase
         $this->get(route('workspace.qr-prints.download', [$restaurant->slug, $restaurant->qr_key, 'pdf']))
             ->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get(route('menu.qr', $restaurant->qr_key))->assertNotFound();
+    }
+
+    public function test_printable_qr_keeps_the_platform_origin_after_custom_domain_verification(): void
+    {
+        config(['app.url' => 'https://menus.example']);
+        [$restaurant, $manager] = $this->restaurant('green-room');
+        $code = RestaurantQrCode::factory()->create(['restaurant_id' => $restaurant->id]);
+        $domain = RestaurantDomain::factory()->create([
+            'restaurant_id' => $restaurant->id,
+            'domain' => 'menu.green-room.example',
+            'verified_at' => null,
+            'tls_verified_at' => null,
+        ]);
+        $this->actingAs($manager);
+
+        $pending = $this->get(route('workspace.qr-prints.show', [$restaurant->slug, $code->key]));
+        $pending->assertOk()->assertSee('https://menus.example/q/'.$code->key, false);
+
+        $domain->forceFill(['verified_at' => now(), 'tls_verified_at' => now()])->save();
+        $verifiedUrl = 'https://menus.example/q/'.$code->key;
+        $print = $this->get(route('workspace.qr-prints.show', [$restaurant->slug, $code->key]));
+        $print->assertOk()->assertSee($verifiedUrl, false);
+        $this->get(route('workspace.qr-prints.download', [$restaurant->slug, $code->key, 'pdf']))
+            ->assertOk()->assertSee($verifiedUrl, false);
     }
 
     public function test_inactive_foreign_and_unauthorized_exports_are_unavailable(): void

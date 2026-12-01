@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Domain\Restaurants\ManageRestaurantCatalog;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -22,13 +23,27 @@ class Restaurant extends Model
 
     protected static function booted(): void
     {
-        static::creating(fn (Restaurant $restaurant) => $restaurant->qr_key = (string) Str::ulid());
+        static::creating(function (Restaurant $restaurant): void {
+            $restaurant->qr_key = (string) Str::ulid();
+            if ($restaurant->restaurant_plan_id === null) {
+                $restaurant->restaurant_plan_id = RestaurantPlan::query()
+                    ->where('slug', 'starter')->where('active', true)->value('id');
+                if ($restaurant->restaurant_plan_id === null) {
+                    throw new \LogicException('An active Starter plan is required before creating restaurants.');
+                }
+            }
+        });
         static::created(fn (Restaurant $restaurant) => app(ManageRestaurantCatalog::class)->ensureDefaultMenu($restaurant));
     }
 
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('role');
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(RestaurantPlan::class, 'restaurant_plan_id');
     }
 
     public function menus(): HasMany

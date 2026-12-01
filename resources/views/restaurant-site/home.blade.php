@@ -10,7 +10,7 @@
             @if ($openNow !== null)<p class="site-open-status">{{ $openNow ? 'Open now' : 'Currently closed' }}</p>@endif
             @if ($intro = $siteProfile?->intro ?: $restaurant->description)<p class="site-intro">{{ $intro }}</p>@endif
             <div class="site-actions">
-                <a class="site-menu-link" @unless ($isPreview ?? false) href="{{ route('menu.show', $restaurant->slug) }}" @endunless>View menu</a>
+                <a class="site-menu-link" @unless ($isPreview ?? false) href="{{ $publicUrl('menu.show', [$restaurant->slug]) }}" @endunless>View menu</a>
                 @unless ($isPreview ?? false)
                     @if ($siteProfile?->map_url)<a href="{{ $siteProfile->map_url }}">Directions</a>@endif
                     @if ($siteProfile?->phone)<a href="tel:{{ preg_replace('/[^+0-9]/', '', $siteProfile->phone) }}">Call</a>@endif
@@ -42,7 +42,7 @@
                                     @if ($isPreview ?? false)
                                         {{ $dish->name }}
                                     @else
-                                        <a href="{{ route('menu.dish', [$restaurant->slug, $dish->public_id]) }}">{{ $dish->name }}</a>
+                                        <a href="{{ $publicUrl('menu.dish', [$restaurant->slug, $dish->public_id]) }}">{{ $dish->name }}</a>
                                     @endif
                                 </h3>
                                 @if ($theme['show_prices'])

@@ -1,0 +1,31 @@
+<?php
+
+use App\Domain\Restaurants\RestaurantPageType;
+use App\Http\Controllers\CustomRestaurantPublicController;
+use App\Http\Controllers\RestaurantDomainController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('auth:web')->prefix('app/manage/{slug}/domains')->name('restaurant-domains.')
+    ->controller(RestaurantDomainController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:12,1,domain-create:')->name('store');
+        Route::post('/{domain}/verify-dns', 'verifyDns')->where('domain', '[0-9]{1,18}')
+            ->middleware('throttle:12,1,domain-verify-dns:')->name('verify-dns');
+        Route::post('/{domain}/verify-tls', 'verifyTls')->where('domain', '[0-9]{1,18}')
+            ->middleware('throttle:6,1,domain-verify-tls:')->name('verify-tls');
+        Route::delete('/{domain}', 'destroy')->where('domain', '[0-9]{1,18}')->name('destroy');
+    });
+
+Route::middleware('throttle:120,1,custom-domain-site:')->controller(CustomRestaurantPublicController::class)
+    ->name('restaurant-domain-public.')->group(function (): void {
+        Route::get('/.well-known/tableleaf-domain-tls-check/{proof}', 'tlsProbe')
+            ->where('proof', '[a-f0-9]{64}')->name('tls-probe');
+        Route::get('/menu', 'menu')->name('menu');
+        Route::get('/menus/{menuSlug}', 'alternateMenu')->where('menuSlug', '[a-z0-9-]{1,100}')->name('alternate-menu');
+        Route::get('/dish/{publicId}', 'dish')->whereUlid('publicId')->name('dish');
+        Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
+        Route::get('/site-media/{key}', 'siteMedia')->whereUlid('key')->name('site-media');
+        Route::get('/legacy-media/{file}', 'legacyMedia')
+            ->where('file', '[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)')->name('legacy-media');
+        Route::get('/{type}', 'page')->whereIn('type', array_column(RestaurantPageType::cases(), 'value'))->name('page');
+    });
