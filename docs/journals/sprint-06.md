@@ -21,6 +21,7 @@ Domain ownership and service availability are separate states. An unverified dom
 - Plan editing and assignment require platform admin and MFA, write audit events, and preserve usage. Payments remain disabled.
 - DNS ownership, custom host routing, tenant boundaries, TLS challenge signing, pinned requests, pending-claim expiry, and stable printed QR redirects have feature coverage.
 - Full suites passed on SQLite, MySQL 8.4, and MariaDB 11.8: each run completed **115 tests and 1,266 assertions**. A MySQL 8.4 run exposed an overlong generated domain index name; it is now explicitly named within MySQL's identifier limit.
+- Sprint 6 commit [`baac615`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/baac61520bfaca1c8200555169c5ffccb49ba03c) is pushed to `main`; [GitHub Actions](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/actions/runs/46702935637) passed.
 - Hostinger hPanel instructions are in [custom-domains.md](custom-domains.md). Actual DNS, addon-domain mapping, TLS issuance, and deployment to the user's account remain staging tasks because no hosting account or domain credentials were supplied.
 
 ## Plans core contract and focused checks
