@@ -53,11 +53,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
           php-version: "8.5"
-          extensions: gd, intl, mbstring, pdo_mysql, zip
+          extensions: curl, gd, intl, mbstring, pdo_mysql, zip
           tools: composer:v2
           coverage: none
         env:
@@ -68,6 +73,11 @@ jobs:
           composer validate --strict --no-check-publish
           composer install --prefer-dist --no-interaction --no-progress
           composer check-platform-reqs --no-interaction
+
+      - name: Install and build frontend assets
+        run: |
+          npm ci --ignore-scripts
+          npm run build
 
       - name: Check PHP formatting
         run: vendor/bin/pint --test --no-interaction

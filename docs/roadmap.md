@@ -1,6 +1,6 @@
 # Tableleaf release roadmap
 
-Tableleaf serves a platform administrator, restaurant staff with scoped permissions, and unauthenticated guests scanning a menu QR code. Keep the Laravel monolith, Filament administration, and a shared MySQL-compatible database. MySQL 8.4 stays the project default. Hostinger shared hosting uses its bundled MariaDB or a separately provisioned MySQL instance. Keep printed QR destinations stable across slug changes and deployments.
+Tableleaf serves a platform administrator, restaurant staff with scoped permissions, and unauthenticated guests scanning a menu QR code. Keep the Laravel monolith, Filament administration, and a shared MySQL-compatible database. MySQL 8.4 stays the project default and Hostinger shared hosting provides MySQL. CI also checks MariaDB compatibility. Keep printed QR destinations stable across slug changes and deployments.
 
 | Stage | Deliverables | Evidence required before push |
 | --- | --- | --- |
@@ -31,6 +31,6 @@ Before declaring production readiness, validate identity and billing against the
 
 ## Hostinger deployment target
 
-Production targets a PHP 8.5 website on Hostinger shared hosting. Render the public restaurant site with Blade and keep the two Filament admin panels separate within the same Laravel application. Customer HTML is rendered by PHP with small browser scripts for progressive enhancement. Use hPanel cron for Laravel scheduling. Verify the database version and SSH/cron capabilities on the actual plan before production acceptance. Keep MariaDB coverage alongside MySQL CI so the same app can use either connection. [PHP configuration](https://www.hostinger.com/support/1575755-how-to-change-the-php-version-of-your-hostinger-hosting-plan/) · [Shared database engine](https://www.hostinger.com/support/1583226-which-database-management-system-is-used-at-hostinger/) · [hPanel cron](https://www.hostinger.com/support/1583465-how-to-set-up-a-cron-job-at-hostinger/)
+Production targets a PHP 8.5 website on Hostinger shared hosting. Render the public restaurant site with Blade and keep the two Filament admin panels separate within the same Laravel application. Customer HTML is rendered by PHP with small browser scripts for progressive enhancement. Use hPanel cron for Laravel scheduling. Verify the database version and SSH/cron capabilities on the actual plan before production acceptance. Use `DB_CONNECTION=mysql` for Hostinger's MySQL service; MariaDB remains a CI compatibility check. [PHP configuration](https://www.hostinger.com/support/1575755-how-to-change-the-php-version-of-your-hosting-plan/) · [Hostinger database support](https://www.hostinger.com/support/which-databases-and-data-tools-are-supported-at-hostinger/) · [hPanel cron](https://www.hostinger.com/support/1583465-how-to-set-up-a-cron-job-at-hostinger/)
 
 For the initial release, the user selected plans and limits with payments disabled. The platform administrator assigns plans. The QR sprint may add the PHP FPDF writer dependency for downloadable print cards.
