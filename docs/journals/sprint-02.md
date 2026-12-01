@@ -24,3 +24,5 @@ Use numeric position controls for menu, category and placement ordering in this 
 ## Deployment and frontend decisions
 
 The user selected Hostinger shared hosting. MySQL 8.4 remains the application default and the CI matrix also covers MariaDB 11.8 for the shared-hosting option. The user requested a Laravel-only implementation, so Stage 3 extends Blade and the existing separate Filament views. PHP renders the full guest experience and the shared-hosting deployment requires no Node server.
+
+The [hosted MySQL and MariaDB workflow](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/actions/runs/46483956144) passed on the catalog commit.

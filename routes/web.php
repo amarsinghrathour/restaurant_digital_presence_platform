@@ -12,6 +12,9 @@ require __DIR__.'/identity.php';
 require __DIR__.'/catalog.php';
 require __DIR__.'/availability.php';
 require __DIR__.'/pricing.php';
+require __DIR__.'/website.php';
+require __DIR__.'/site-media.php';
+require __DIR__.'/public-site.php';
 
 Route::middleware('auth:web')->prefix('app/manage/{slug}')->controller(RestaurantWorkspaceController::class)->group(function () {
     Route::post('categories/{category?}', 'category')->where('category', '[0-9]{1,18}')->name('workspace.category');
@@ -23,17 +26,19 @@ Route::middleware('auth:web')->prefix('app/manage/{slug}')->controller(Restauran
 });
 
 Route::middleware('throttle:120,1,public-menu:')->group(function () {
-    Route::get('/r/{slug}/{page?}', [PublicMenuController::class, 'default'])
-        ->whereIn('page', ['menu'])->name('menu.show');
+    Route::get('/r/{slug}/menu', [PublicMenuController::class, 'default'])
+        ->name('menu.show');
     Route::get('/r/{slug}/menus/{menuSlug}', [PublicMenuController::class, 'alternate'])
         ->name('menu.alternate');
+    Route::get('/r/{slug}/dish/{publicId}', [PublicMenuController::class, 'dish'])
+        ->whereUlid('publicId')->name('menu.dish');
 
 });
 
 Route::get('/q/{key}', function (string $key) {
     $restaurant = Restaurant::where('qr_key', $key)->whereNotNull('published_at')->firstOrFail();
 
-    return redirect()->route('menu.show', ['slug' => $restaurant->slug, 'page' => 'menu'])
+    return redirect()->route('menu.show', ['slug' => $restaurant->slug])
         ->header('Cache-Control', 'no-store');
 })->middleware('throttle:120,1,public-qr:')->name('menu.qr');
 

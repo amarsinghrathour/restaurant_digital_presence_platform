@@ -54,3 +54,18 @@ h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06; }
 .dish-variants div { display: flex; justify-content: space-between; gap: .75rem; }
 .dish-variants dd { margin: 0; }
 .dish-meta { font-size: .9rem; }
+
+.menu-filters { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; }
+.menu-filters label { display: grid; gap: .3rem; font-weight: 650; }
+.menu-filters input, .menu-filters select, .menu-filters button { border: 1px solid currentColor; border-radius: .55rem; padding: .6rem .75rem; background: var(--canvas); color: var(--ink); font: inherit; }
+.menu-filters button { cursor: pointer; font-weight: 650; }
+.menu-filters a { align-self: center; }
+.menu-filters + p { margin-top: 1.5rem; }
+.dish-head a { text-underline-offset: .18em; }
+.dish-detail { max-width: 48rem; display: grid; justify-items: start; gap: 1rem; }
+.dish-detail h1 { font-size: clamp(2.4rem, 6vw, 4.8rem); }
+.dish-detail h2 { margin-bottom: 0; font-size: 2rem; }
+.dish-detail .dish-variants { width: min(100%, 24rem); }
+.dish-detail-image { width: 100%; height: auto; border-radius: 1rem; }
+.menu-category-photo { display: block; width: min(100%, 42rem); height: auto; max-height: 17rem; object-fit: cover; margin-bottom: 1rem; border-radius: .75rem; }
+.dish-detail-gallery { width: 100%; display: grid; gap: .8rem; }

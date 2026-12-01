@@ -1,0 +1,165 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Restaurant;
+use App\Models\RestaurantSiteImage;
+use App\Models\RestaurantSitePage;
+use App\Models\RestaurantSiteProfile;
+use Carbon\CarbonImmutable;
+use DOMDocument;
+use DOMXPath;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PublicRestaurantSiteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_homepage_renders_brand_and_safe_restaurant_metadata_on_the_configured_origin(): void
+    {
+        config(['app.url' => 'https://menus.example']);
+        $restaurant = Restaurant::create([
+            'name' => 'Harbor & Pine',
+            'slug' => 'harbor-pine',
+            'published_at' => now(),
+        ]);
+        RestaurantSiteProfile::forceCreate([
+            'restaurant_id' => $restaurant->id,
+            'intro' => 'A small dining room by the harbor. </script>',
+            'address' => '1 Harbor Street',
+            'phone' => '+1 555 123-4567',
+            'email' => 'dine@example.com',
+            'map_url' => 'https://map.example/harbor',
+            'cuisines' => ['Seafood', 'Local'],
+            'opening_hours' => ['monday' => ['opens' => '12:00', 'closes' => '22:00']],
+        ]);
+
+        $response = $this->get('https://untrusted-host.example/r/harbor-pine')
+            ->assertOk()
+            ->assertSee('View menu')
+            ->assertSee('https://menus.example/r/harbor-pine', false)
+            ->assertSee('tel:+15551234567', false)
+            ->assertSee('&lt;/script&gt;', false);
+
+        $document = new DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        $this->assertSame('https://menus.example/r/harbor-pine', $xpath->evaluate('string(//link[@rel="canonical"]/@href)'));
+        $structured = json_decode($xpath->evaluate('string(//script[@type="application/ld+json"])'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('Restaurant', $structured['@type']);
+        $this->assertSame('https://menus.example/r/harbor-pine/menu', $structured['hasMenu']);
+        $this->assertSame('A small dining room by the harbor. </script>', $structured['description']);
+        $this->assertSame('https://schema.org/Monday', $structured['openingHoursSpecification'][0]['dayOfWeek']);
+    }
+
+    public function test_enabled_pages_are_scoped_and_ordered_while_disabled_pages_and_drafts_stay_private(): void
+    {
+        $restaurant = Restaurant::create(['name' => 'Harbor', 'slug' => 'harbor', 'published_at' => now()]);
+        $other = Restaurant::create(['name' => 'Other', 'slug' => 'other', 'published_at' => now()]);
+        $draft = Restaurant::create(['name' => 'Draft', 'slug' => 'draft']);
+        $this->sitePage($restaurant, 'about', 'Our Story', position: 8, body: '<b>Restaurant story</b>');
+        $this->sitePage($restaurant, 'hours', 'Opening Hours', position: 1);
+        $this->sitePage($restaurant, 'offers', 'Unpublished Offers', enabled: false);
+        $this->sitePage($other, 'contact', 'Other Contact');
+        $this->sitePage($draft, 'about', 'Draft Story');
+
+        $this->get('/r/harbor')->assertOk()->assertSeeInOrder(['Opening Hours', 'Our Story'])
+            ->assertDontSee('Unpublished Offers')->assertDontSee('Other Contact');
+        $this->get('/r/harbor/about')->assertOk()->assertSee('Our Story · Harbor')
+            ->assertSee('&lt;b&gt;Restaurant story&lt;/b&gt;', false)->assertDontSee('<b>Restaurant story</b>', false);
+        foreach (['/r/harbor/contact', '/r/harbor/offers', '/r/harbor/arbitrary', '/r/draft', '/r/draft/about', '/r/draft/sitemap.xml'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
+    }
+
+    public function test_sitemap_lists_only_the_restaurants_public_pages_and_enabled_alternate_menus(): void
+    {
+        config(['app.url' => 'https://menus.example']);
+        $restaurant = Restaurant::create(['name' => 'Harbor', 'slug' => 'harbor', 'published_at' => now()]);
+        $other = Restaurant::create(['name' => 'Other', 'slug' => 'other', 'published_at' => now()]);
+        $this->sitePage($restaurant, 'contact', 'Contact');
+        $this->sitePage($restaurant, 'gallery', 'Hidden Gallery', enabled: false);
+        $this->sitePage($other, 'about', 'Other Story');
+        $restaurant->menus()->create(['name' => 'Brunch', 'slug' => 'brunch', 'enabled' => true]);
+        $restaurant->menus()->create(['name' => 'Seasonal', 'slug' => 'seasonal', 'enabled' => false]);
+
+        $response = $this->get('/r/harbor/sitemap.xml')->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+
+        $document = new DOMDocument;
+        $this->assertTrue($document->loadXML($response->getContent()));
+        $locs = [];
+        foreach ($document->getElementsByTagName('loc') as $loc) {
+            $locs[] = $loc->textContent;
+        }
+        $this->assertSame([
+            'https://menus.example/r/harbor',
+            'https://menus.example/r/harbor/menu',
+            'https://menus.example/r/harbor/contact',
+            'https://menus.example/r/harbor/menus/brunch',
+        ], $locs);
+    }
+
+    public function test_home_shows_eligible_featured_dishes_and_local_overnight_hours(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 01:00', 'Asia/Kolkata'));
+        $restaurant = Restaurant::create(['name' => 'Harbor', 'slug' => 'harbor', 'published_at' => now()]);
+        RestaurantSiteProfile::factory()->create([
+            'restaurant_id' => $restaurant->id,
+            'opening_hours' => ['monday' => ['opens' => '19:00', 'closes' => '02:00']],
+        ]);
+        $category = $restaurant->categories()->create(['name' => 'Plates']);
+        $hidden = $restaurant->categories()->create(['name' => 'Hidden', 'enabled' => false]);
+        $dish = $restaurant->items()->create([
+            'menu_category_id' => $category->id,
+            'name' => 'Grilled fish',
+            'price_minor' => 2200,
+            'available' => true,
+            'featured' => true,
+        ]);
+        $restaurant->items()->create([
+            'menu_category_id' => $hidden->id,
+            'name' => 'Hidden special',
+            'price_minor' => 2200,
+            'available' => true,
+            'featured' => true,
+        ]);
+        $restaurant->items()->create([
+            'menu_category_id' => $category->id,
+            'name' => 'Sold out special',
+            'price_minor' => 2200,
+            'available' => false,
+            'featured' => true,
+        ]);
+        $image = RestaurantSiteImage::factory()->forRestaurant($restaurant)->create([
+            'kind' => 'dish', 'menu_item_id' => $dish->id, 'alt' => 'Grilled fish on a plate',
+        ]);
+
+        $this->get('/r/harbor')->assertOk()->assertSee('Open now')->assertSee('Grilled fish')
+            ->assertSee(route('menu.dish', [$restaurant->slug, $dish->public_id]), false)
+            ->assertSee($image->publicUrl($restaurant), false)
+            ->assertDontSee('Hidden special')->assertDontSee('Sold out special');
+
+        $this->travel(1)->hour();
+        $this->get('/r/harbor')->assertOk()->assertSee('Currently closed');
+    }
+
+    private function sitePage(
+        Restaurant $restaurant,
+        string $type,
+        string $title,
+        int $position = 0,
+        bool $enabled = true,
+        ?string $body = null,
+    ): void {
+        RestaurantSitePage::forceCreate([
+            'restaurant_id' => $restaurant->id,
+            'type' => $type,
+            'title' => $title,
+            'position' => $position,
+            'enabled' => $enabled,
+            'body' => $body,
+        ]);
+    }
+}

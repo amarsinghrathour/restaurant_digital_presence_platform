@@ -2,45 +2,78 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Availability\MenuAvailability;
-use App\Domain\Themes\MenuTheme;
+use App\Domain\Restaurants\PublicMenuVisibility;
+use App\Domain\Restaurants\PublicRestaurantSite;
 use App\Models\Menu;
 use App\Models\MenuCategory;
+use App\Models\MenuItem;
 use App\Models\Restaurant;
-use Carbon\CarbonInterface;
+use App\Models\RestaurantSiteImage;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PublicMenuController extends Controller
 {
-    public function __construct(private readonly MenuAvailability $availability) {}
+    public const FOOD_TYPES = [
+        'vegetarian' => 'Vegetarian',
+        'non_vegetarian' => 'Non-vegetarian',
+        'vegan' => 'Vegan',
+    ];
 
-    public function default(string $slug): View
+    public function __construct(
+        private readonly PublicMenuVisibility $visibility,
+        private readonly PublicRestaurantSite $site,
+    ) {}
+
+    public function default(Request $request, string $slug): View
     {
-        $restaurant = $this->publishedRestaurant($slug);
+        $restaurant = $this->site->restaurant($slug);
 
-        return $this->render($restaurant, $restaurant->defaultMenu);
+        return $this->render($request, $restaurant, $restaurant->defaultMenu);
     }
 
-    public function alternate(string $slug, string $menuSlug): View
+    public function alternate(Request $request, string $slug, string $menuSlug): View
     {
-        $restaurant = $this->publishedRestaurant($slug);
+        $restaurant = $this->site->restaurant($slug);
         $menu = $restaurant->menus()->where('slug', $menuSlug)->where('enabled', true)->firstOrFail();
 
-        return $this->render($restaurant, $menu);
+        return $this->render($request, $restaurant, $menu);
+    }
+
+    public function dish(string $slug, string $publicId): View
+    {
+        $restaurant = $this->site->restaurant($slug);
+        $visible = $this->visibility->categoryIds($restaurant);
+        $dish = $restaurant->items()->where('public_id', $publicId)
+            ->whereHas('placedCategories', fn ($query) => $query->whereIn('menu_categories.id', $visible))
+            ->with(['variants', 'placedCategories' => fn ($query) => $query->whereIn('menu_categories.id', $visible)->with('menu')])
+            ->firstOrFail();
+        $category = $dish->placedCategories->firstWhere('id', $dish->menu_category_id) ?? $dish->placedCategories->first();
+        $menuUrl = $this->menuUrl($restaurant, $category?->menu);
+        $canonical = $this->site->canonical('menu.dish', [$restaurant->slug, $dish->public_id]);
+
+        return view('dish', $this->site->viewData($restaurant, 'menu', $canonical, $dish->name.' · '.$restaurant->name, $dish->description) + [
+            'dish' => $dish,
+            'menuUrl' => $menuUrl,
+            'foodTypes' => self::FOOD_TYPES,
+            'dishImages' => RestaurantSiteImage::forRestaurant($restaurant)
+                ->where('kind', 'dish')->where('menu_item_id', $dish->id)->orderBy('position')->orderBy('id')->get(),
+        ]);
     }
 
     public function media(string $slug, string $file): StreamedResponse
     {
-        $restaurant = $this->publishedRestaurant($slug);
+        $restaurant = $this->site->restaurant($slug);
         $path = 'restaurants/'.$restaurant->id.'/'.$file;
-        $now = now();
-        $menuIds = $this->availableMenus($restaurant, $now)->modelKeys();
-        $categories = $restaurant->categories()->whereIn('menu_id', $menuIds)->where('enabled', true)
-            ->whereHas('placedItems', fn ($items) => $items->where('image', $path))->get();
-        abort_if($this->availableCategories($restaurant, $categories, $now)->isEmpty(), 404);
+        $visible = $this->visibility->categoryIds($restaurant);
+        abort_unless($restaurant->items()->where('image', $path)->whereHas(
+            'placedCategories',
+            fn ($query) => $query->whereIn('menu_categories.id', $visible),
+        )->exists(), 404);
 
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404);
@@ -51,45 +84,73 @@ class PublicMenuController extends Controller
         ]);
     }
 
-    private function render(Restaurant $restaurant, ?Menu $menu): View
+    private function render(Request $request, Restaurant $restaurant, ?Menu $menu): View
     {
         $now = now();
-        $menus = $this->availableMenus($restaurant, $now);
+        $menus = $this->visibility->menus($restaurant, $now);
         $categories = new Collection;
         $menuAvailable = $menu !== null && $menus->contains($menu);
+        $input = $request->query('q');
+        $query = is_string($input) ? Str::limit(trim($input), 100, '') : '';
+        $filter = $request->query('food');
+        $food = is_string($filter) && isset(self::FOOD_TYPES[$filter]) ? $filter : '';
         if ($menuAvailable) {
             $candidates = $menu->categories()->where('enabled', true)->whereHas('placedItems')
                 ->orderBy('position')->orderBy('id')->with('placedItems.variants')->get();
-            $categories = $this->availableCategories($restaurant, $candidates, $now);
+            $categories = $this->visibility->categories($restaurant, $candidates, $now);
+            $categories = $this->filterDishes($categories, $query, $food);
         }
 
-        return view('menu', [
-            'restaurant' => $restaurant,
-            'theme' => MenuTheme::resolve($restaurant->theme_published),
+        $categoryIds = $categories->modelKeys();
+        $dishIds = $categories->flatMap->placedItems->pluck('id')->unique()->values()->all();
+        $images = RestaurantSiteImage::forRestaurant($restaurant)
+            ->where(fn ($query) => $query->whereIn('menu_category_id', $categoryIds)->orWhereIn('menu_item_id', $dishIds))
+            ->orderBy('position')->orderBy('id')->get();
+
+        $canonical = $menu !== null && ! $menu->is_default
+            ? $this->site->canonical('menu.alternate', [$restaurant->slug, $menu->slug])
+            : $this->site->canonical('menu.show', [$restaurant->slug]);
+
+        return view('menu', $this->site->viewData($restaurant, 'menu', $canonical, ($menu?->name ?? 'Menu').' · '.$restaurant->name) + [
             'menu' => $menu,
+            'menuUrl' => $this->menuUrl($restaurant, $menu),
             'menus' => $menus,
             'menuAvailable' => $menuAvailable,
             'categories' => $categories,
+            'categoryImages' => $images->where('kind', 'category')->groupBy('menu_category_id'),
+            'dishImages' => $images->where('kind', 'dish')->groupBy('menu_item_id'),
+            'query' => $query,
+            'food' => $food,
+            'foodTypes' => self::FOOD_TYPES,
         ]);
     }
 
-    private function publishedRestaurant(string $slug): Restaurant
+    /** @param Collection<int, MenuCategory> $categories
+     *  @return Collection<int, MenuCategory> */
+    private function filterDishes(Collection $categories, string $query, string $food): Collection
     {
-        return Restaurant::where('slug', $slug)->whereNotNull('published_at')->firstOrFail();
+        if ($query === '' && $food === '') {
+            return $categories;
+        }
+
+        foreach ($categories as $category) {
+            $category->setRelation('placedItems', $category->placedItems->filter(function (MenuItem $item) use ($query, $food): bool {
+                $searchable = implode(' ', [$item->name, $item->description, ...($item->dietary_labels ?? []), ...($item->allergens ?? [])]);
+
+                $matchesFood = $food === '' || $item->food_type === $food
+                    || ($food === 'vegetarian' && $item->food_type === 'vegan');
+
+                return $matchesFood && ($query === '' || Str::contains($searchable, $query, ignoreCase: true));
+            }));
+        }
+
+        return $categories->filter(fn (MenuCategory $category): bool => $category->placedItems->isNotEmpty());
     }
 
-    private function availableMenus(Restaurant $restaurant, CarbonInterface $now): Collection
+    private function menuUrl(Restaurant $restaurant, ?Menu $menu): string
     {
-        $menus = $restaurant->menus()->where('enabled', true)->orderBy('position')->orderBy('id')->get();
-        $open = $this->availability->availableFor($restaurant, $menus, $now);
-
-        return $menus->filter(fn (Menu $menu): bool => $open[MenuAvailability::key($menu)] ?? false);
-    }
-
-    private function availableCategories(Restaurant $restaurant, Collection $categories, CarbonInterface $now): Collection
-    {
-        $open = $this->availability->availableFor($restaurant, $categories, $now);
-
-        return $categories->filter(fn (MenuCategory $category): bool => $open[MenuAvailability::key($category)] ?? false);
+        return $menu !== null && ! $menu->is_default
+            ? route('menu.alternate', [$restaurant->slug, $menu->slug])
+            : route('menu.show', $restaurant->slug);
     }
 }

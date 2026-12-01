@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class MenuItem extends Model
 {
@@ -30,6 +31,7 @@ class MenuItem extends Model
 
     protected static function booted(): void
     {
+        static::creating(fn (MenuItem $item) => $item->public_id = (string) Str::ulid());
         static::created(fn (MenuItem $item) => app(ManageRestaurantCatalog::class)->syncPrimaryPlacement($item));
     }
 

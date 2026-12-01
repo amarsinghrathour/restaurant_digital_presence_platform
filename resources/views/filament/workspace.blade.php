@@ -24,6 +24,12 @@
             @if ($role?->canManageStaff() && Route::has('staff.index'))
                 <x-filament::button tag="a" color="gray" :href="route('staff.index', $restaurant->slug)">Manage staff</x-filament::button>
             @endif
+            @if ($role?->canEditAppearance())
+                <x-filament::button tag="a" color="gray" :href="route('website.index', $restaurant->slug)">Website content</x-filament::button>
+                @if (Route::has('site.media.index'))
+                    <x-filament::button tag="a" color="gray" :href="route('site.media.index', $restaurant->slug)">Site images</x-filament::button>
+                @endif
+            @endif
             @if ($role?->canEditMenu())
                 <x-filament::button tag="a" color="gray" :href="route('workspace.catalog.index', $restaurant->slug)">Manage menus</x-filament::button>
                 @if (Route::has('availability.index'))

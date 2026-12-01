@@ -40,8 +40,10 @@ Tests default to in-memory SQLite. To verify against MySQL, create a dedicated `
 
 This first vertical slice uses Laravel 13, Filament 5, and server-rendered Blade with progressive search. Restaurant memberships scope management queries. Public media is served from private storage only when it belongs to a visible dish on a published menu. Publishing makes the menu public and applies the current theme draft. Subsequent dish edits are live, while later theme drafts require a new publication.
 
-Other milestones cover richer Blade restaurant pages, analytics, billing, and production deployment to Hostinger shared hosting. Pricing includes variants, discounts, change history, bulk adjustments, and scheduled activation. Run the Laravel scheduler in production so scheduled amounts take effect.
+Public restaurant websites use Blade. Owners and managers can publish branded information pages, configure opening hours and manage optimized images from the restaurant workspace. Upcoming milestones cover the theme studio, analytics, billing, and production deployment to Hostinger shared hosting. Pricing includes variants, discounts, change history, bulk adjustments, and scheduled activation. Run the Laravel scheduler in production so scheduled amounts take effect.
 
 ## Engineering documentation
 
 See the [release roadmap](docs/roadmap.md), [architecture blueprint](docs/Project_Architecture_Blueprint.md), and [sprint journal](docs/journals/README.md).
+
+To populate a local public preview, run `php artisan db:seed --class=DemoRestaurantWebsiteSeeder` and visit `/r/tableleaf-demo`. The seeder only runs in local and test environments.

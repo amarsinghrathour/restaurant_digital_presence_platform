@@ -65,6 +65,9 @@ class RestaurantCatalogUpgradeTest extends TestCase
         $this->get('/r/green-room/menu')->assertOk()->assertSee('Tomato toast')
             ->assertDontSee('Secret dish')->assertDontSee('Archived dish');
         $this->get('/r/green-room/media/DishImage.jpg')->assertOk();
+        $publicId = $restaurant->items()->findOrFail($item)->public_id;
+        $this->assertTrue(Str::isUlid($publicId));
+        $this->get(route('menu.dish', ['green-room', $publicId]))->assertOk()->assertSee('Tomato toast');
         $this->get('/r/draft-cafe/menu')->assertNotFound();
 
         $restaurant->update(['slug' => 'green-room-new']);
@@ -73,7 +76,7 @@ class RestaurantCatalogUpgradeTest extends TestCase
 
     public function test_eloquent_creates_defaults_and_supports_ordered_reusable_dishes(): void
     {
-        $this->migrateCatalog();
+        $this->artisan('migrate', ['--no-interaction' => true])->assertSuccessful();
         $catalog = app(ManageRestaurantCatalog::class);
         $restaurant = Restaurant::create(['name' => 'Green Room', 'slug' => 'green-room']);
         $default = $restaurant->defaultMenu()->sole();

@@ -1,17 +1,8 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ $restaurant->description ?: 'Explore the menu at '.$restaurant->name.'.' }}">
-    <meta property="og:title" content="{{ $restaurant->name }} · Menu">
-    <meta property="og:description" content="{{ $restaurant->description ?: 'Explore the menu at '.$restaurant->name.'.' }}">
-    <link rel="canonical" href="{{ $menu && ! $menu->is_default ? route('menu.alternate', [$restaurant->slug, $menu->slug]) : route('menu.show', ['slug' => $restaurant->slug, 'page' => 'menu']) }}">
-    <title>{{ $restaurant->name }} · Menu</title>
-    <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
-    <script src="{{ asset('js/menu.js') }}" defer></script>
-</head>
-<body class="public-menu" style="--canvas: {{ $theme['background'] }}; --ink: {{ $theme['text'] }}; --accent: {{ $theme['accent'] }}">
+@extends('restaurant-site.layout')
+
+@section('body-class', 'public-menu')
+
+@section('content')
 <header class="menu-header">
     <p>{{ $menu?->name ?? 'Menu' }}</p>
     <h1>{{ $restaurant->name }}</h1>
@@ -20,7 +11,7 @@
 @if ($menus->count() > 1 || (! $menuAvailable && $menus->isNotEmpty()))
     <nav class="menu-options" aria-label="Available menus">
         @foreach ($menus as $option)
-            <a href="{{ $option->is_default ? route('menu.show', [$restaurant->slug, 'menu']) : route('menu.alternate', [$restaurant->slug, $option->slug]) }}"
+            <a href="{{ $option->is_default ? route('menu.show', $restaurant->slug) : route('menu.alternate', [$restaurant->slug, $option->slug]) }}"
                 @if ($option->is($menu)) aria-current="page" @endif>{{ $option->name }}</a>
         @endforeach
     </nav>
@@ -33,28 +24,40 @@
     </nav>
 @endif
 <main class="menu-body">
-    @if ($categories->isNotEmpty())
-        <label class="menu-search" hidden data-search-label>Search dishes <input type="search" data-search placeholder="Dish name or ingredient"></label>
-        <p hidden data-empty role="status">No dishes match your search.</p>
+    @if ($menuAvailable)
+        <form class="menu-filters" method="get" action="{{ $menuUrl }}">
+            <label>Search dishes<input type="search" name="q" value="{{ $query }}" maxlength="100" placeholder="Dish name or ingredient"></label>
+            <label>Food type<select name="food">
+                <option value="">All dishes</option>
+                @foreach ($foodTypes as $value => $label)<option value="{{ $value }}" @selected($food === $value)>{{ $label }}</option>@endforeach
+            </select></label>
+            <button type="submit">Apply filters</button>
+            @if ($query !== '' || $food !== '')<a href="{{ $menuUrl }}">Clear filters</a>@endif
+        </form>
     @endif
     @forelse ($categories as $category)
         <section id="category-{{ $category->id }}" data-category>
             <h2>{{ $category->name }}</h2>
+            @if ($categoryImage = $categoryImages->get($category->id)?->first())
+                <img class="menu-category-photo" src="{{ $categoryImage->publicUrl($restaurant) }}" alt="{{ $categoryImage->alt ?? '' }}" loading="lazy" width="{{ $categoryImage->width }}" height="{{ $categoryImage->height }}">
+            @endif
             @if ($category->description)<p class="category-intro">{{ $category->description }}</p>@endif
             <div class="dish-grid {{ $theme['layout'] === 'list' ? 'dish-list' : '' }}">
                 @foreach ($category->placedItems as $item)
                     <article class="dish" data-dish>
-                        @if ($item->image)
+                        @if ($dishImage = $dishImages->get($item->id)?->first())
+                            <img src="{{ $dishImage->publicUrl($restaurant) }}" alt="{{ $dishImage->alt ?? '' }}" loading="lazy" width="{{ $dishImage->width }}" height="{{ $dishImage->height }}">
+                        @elseif ($item->image)
                             <img src="{{ route('menu.media', [$restaurant->slug, basename($item->image)]) }}" alt="" loading="lazy" width="640" height="400">
                         @endif
                         <div class="dish-copy">
                             <div class="dish-head">
-                                <h3>{{ $item->name }}</h3>
+                                <h3>@if ($item->public_id)<a href="{{ route('menu.dish', [$restaurant->slug, $item->public_id]) }}">{{ $item->name }}</a>@else{{ $item->name }}@endif</h3>
                                 <div class="dish-price">@include('menu-price', ['currency' => $restaurant->currency, 'priceMinor' => $item->price_minor, 'discountMinor' => $item->discount_price_minor])</div>
                             </div>
                             @if ($item->food_type || $item->bestseller || $item->dietary_labels)
                                 <ul class="dish-labels">
-                                    @if ($item->food_type)<li>{{ ucfirst(str_replace('_', '-', $item->food_type)) }}</li>@endif
+                                    @if ($item->food_type)<li>{{ $foodTypes[$item->food_type] ?? $item->food_type }}</li>@endif
                                     @if ($item->bestseller)<li>Bestseller</li>@endif
                                     @foreach ($item->dietary_labels ?? [] as $label)<li>{{ $label }}</li>@endforeach
                                 </ul>
@@ -76,9 +79,7 @@
             </div>
         </section>
     @empty
-        <p>{{ $menuAvailable ? 'The menu is being updated. Please check back soon.' : 'This menu is currently unavailable.' }}</p>
+        <p>{{ ! $menuAvailable ? 'This menu is currently unavailable.' : (($query !== '' || $food !== '') ? 'No dishes match your filters.' : 'The menu is being updated. Please check back soon.') }}</p>
     @endforelse
 </main>
-<footer class="menu-footer">{{ $restaurant->name }}</footer>
-</body>
-</html>
+@endsection

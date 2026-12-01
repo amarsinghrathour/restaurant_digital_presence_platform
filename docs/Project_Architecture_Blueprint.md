@@ -25,7 +25,7 @@ flowchart LR
     Public --> Files
 ```
 
-The locked dependencies include Laravel 13, Filament 5, Livewire through Filament, Endroid QR Code 6, and PHPUnit 12. PHP 8.5 with `pdo_mysql`, GD and the extensions required by Composer is the development environment. The home and menu screens use Blade with static CSS and progressively enhanced JavaScript. The Vite and Tailwind scaffold exists, but the current public menu does not require an asset build.
+The locked dependencies include Laravel 13, Filament 5, Livewire through Filament, Endroid QR Code 6, and PHPUnit 12. PHP 8.5 with `pdo_mysql`, GD and the extensions required by Composer is the development environment. The public restaurant homepage, pages, menu and dish details use a shared server-rendered Blade layout and static CSS. The platform and restaurant admin use separate Filament panels inside the same Laravel application. Public search and dietary filters use regular GET forms.
 
 | Boundary | Entry point | Implementation |
 | --- | --- | --- |
@@ -83,9 +83,13 @@ sequenceDiagram
 
 The theme editor validates the preset, layout and accent before updating versioned JSON. `MenuTheme` resolves defaults for rendering. Saving a draft preserves public settings. Publishing updates the public theme, restaurant description and publication timestamp. Category and dish edits are live for published restaurants. A dish marked unavailable can appear with its availability state. A soft-deleted dish and a disabled category are filtered from the public menu.
 
-Uploaded dish images are stored on the local private disk under `restaurants/{id}/`. A public media request must match a current item image in an enabled category of the published restaurant. The current storage operation writes the new file before updating the dish, removes the new file if the database write throws, and deletes the previously referenced file after a successful replacement. Changes to storage should preserve references to current files and support cleanup of abandoned objects. Public routes share a Laravel throttle, and image and QR redirect responses request that clients avoid caching them.
+Uploaded dish images are stored on the local private disk under `restaurants/{id}/`. A public media request must match a current item image in an enabled category of the published restaurant. The current storage operation writes the new file before updating the dish, removes the new file if the database write throws, and deletes the previously referenced file after a successful replacement. Changes to storage should preserve references to current files and support cleanup of abandoned objects. Menus, site pages, media and QR redirects have separate rate budgets. Image and QR redirect responses request that clients avoid caching them.
 
 Source anchors include [theme presets](../app/Domain/Themes/MenuTheme.php), [public menu template](../resources/views/menu.blade.php), [theme editor assets](../public/js/theme-editor.js), and [filesystem configuration](../config/filesystems.php).
+
+## Guest websites
+
+[Public restaurant site data](../app/Domain/Restaurants/PublicRestaurantSite.php) provides the brand, enabled navigation, canonical metadata and structured data for shared Blade pages. [Public menu visibility](../app/Domain/Restaurants/PublicMenuVisibility.php) combines menu and category schedules once per request for menu, dish and media access. Dish details use stable ULIDs. The optimized image library stores WebP files outside the public document root and applies publication and placement checks before streaming them. The website admin can modify profiles, content and images from the workspace.
 
 ## Maintenance guide
 
