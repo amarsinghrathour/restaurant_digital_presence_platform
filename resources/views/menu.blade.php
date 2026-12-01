@@ -11,6 +11,7 @@
     <div class="menu-header-copy">
         <p>{{ $menu?->name ?? 'Menu' }}</p>
         <h1>{{ $restaurant->name }}</h1>
+        @if (($tableLabel ?? '') !== '')<p class="table-context">{{ $tableLabel }}</p>@endif
         @if ($restaurant->description)<p class="intro">{{ $restaurant->description }}</p>@endif
     </div>
     @if ($cover)
@@ -20,7 +21,7 @@
 @if ($menus->count() > 1 || (! $menuAvailable && $menus->isNotEmpty()))
     <nav class="menu-options" aria-label="Available menus">
         @foreach ($menus as $option)
-            <a @unless ($isPreview) href="{{ $option->is_default ? route('menu.show', $restaurant->slug) : route('menu.alternate', [$restaurant->slug, $option->slug]) }}" @endunless
+            <a @unless ($isPreview) href="{{ ($option->is_default ? route('menu.show', $restaurant->slug) : route('menu.alternate', [$restaurant->slug, $option->slug])).(($tableLabel ?? '') !== '' ? '?table='.urlencode($tableLabel) : '') }}" @endunless
                 @if ($option->is($menu)) aria-current="page" @endif>{{ $option->name }}</a>
         @endforeach
     </nav>
@@ -35,6 +36,7 @@
 <main class="menu-body">
     @if ($menuAvailable)
         <form class="menu-filters" method="get" @unless ($isPreview) action="{{ $menuUrl }}" @endunless>
+            @if (($tableLabel ?? '') !== '')<input type="hidden" name="table" value="{{ $tableLabel }}">@endif
             <label>Search dishes<input type="search" name="q" value="{{ $query }}" maxlength="100" placeholder="Dish name or ingredient" @disabled($isPreview)></label>
             @if ($theme['show_labels'])
                 <label>Food type<select name="food" @disabled($isPreview)>
@@ -43,7 +45,7 @@
                 </select></label>
             @endif
             <button type="submit" @disabled($isPreview)>Apply filters</button>
-            @if (! $isPreview && ($query !== '' || $food !== ''))<a href="{{ $menuUrl }}">Clear filters</a>@endif
+            @if (! $isPreview && ($query !== '' || $food !== ''))<a href="{{ $menuUrl }}{{ ($tableLabel ?? '') !== '' ? '?table='.urlencode($tableLabel) : '' }}">Clear filters</a>@endif
         </form>
     @endif
     @forelse ($categories as $category)

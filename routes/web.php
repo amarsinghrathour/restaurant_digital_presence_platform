@@ -1,8 +1,11 @@
 <?php
 
+use App\Domain\Restaurants\RecordQrScan;
+use App\Domain\Restaurants\ResolveRestaurantQrCode;
 use App\Http\Controllers\PublicMenuController;
+use App\Http\Controllers\QrAnalyticsController;
 use App\Http\Controllers\RestaurantWorkspaceController;
-use App\Models\Restaurant;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -16,6 +19,8 @@ require __DIR__.'/website.php';
 require __DIR__.'/site-media.php';
 require __DIR__.'/public-site.php';
 require __DIR__.'/theme-studio.php';
+require __DIR__.'/qr-codes.php';
+require __DIR__.'/qr-print.php';
 
 Route::middleware('auth:web')->prefix('app/manage/{slug}')->controller(RestaurantWorkspaceController::class)->group(function () {
     Route::post('categories/{category?}', 'category')->where('category', '[0-9]{1,18}')->name('workspace.category');
@@ -35,12 +40,21 @@ Route::middleware('throttle:120,1,public-menu:')->group(function () {
 
 });
 
-Route::get('/q/{key}', function (string $key) {
-    $restaurant = Restaurant::where('qr_key', $key)->whereNotNull('published_at')->firstOrFail();
+Route::get('/q/{key}', function (Request $request, string $key, ResolveRestaurantQrCode $resolver) {
+    $resolved = $resolver->resolve($key);
+    abort_if($resolved === null, 404);
 
-    return redirect()->route('menu.show', ['slug' => $restaurant->slug])
-        ->header('Cache-Control', 'no-store');
+    try {
+        app(RecordQrScan::class)($request, $resolved['restaurant'], $resolved['code']);
+    } catch (Throwable $exception) {
+        logger()->warning('QR scan analytics recording failed.', ['exception_type' => $exception::class]);
+    }
+
+    return redirect($resolved['location'])->header('Cache-Control', 'no-store');
 })->middleware('throttle:120,1,public-qr:')->name('menu.qr');
+
+Route::get('/app/qr-analytics/{slug}', [QrAnalyticsController::class, 'index'])
+    ->middleware(['auth:web', 'throttle:60,1,qr-analytics:'])->name('qr-analytics.index');
 
 Route::get('/r/{slug}/media/{file}', [PublicMenuController::class, 'media'])
     ->where('file', '[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)')

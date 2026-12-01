@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: 1rem; background: #eff4f0; color: #18251e; font: 1rem/1.5 system-ui, sans-serif; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline-offset: .25rem; }
+.qr-print-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin: 0 auto 1rem; max-width: 38rem; }
+.qr-print-controls nav { display: flex; flex-wrap: wrap; gap: .65rem 1rem; }
+.qr-print-controls button { cursor: pointer; font: inherit; border: 1px solid #234736; border-radius: .4rem; background: #234736; color: white; padding: .4rem .75rem; }
+.qr-print-card { margin-inline: auto; max-width: 105mm; border: 1px solid #234736; padding: 1.25rem; text-align: center; background: white; }
+.qr-print-card h1 { margin: 0; font: 650 clamp(1.55rem, 5vw, 2rem)/1.15 system-ui, sans-serif; overflow-wrap: anywhere; }
+.qr-print-label { margin: .65rem 0 .2rem; overflow-wrap: anywhere; }
+.qr-print-card img { display: block; width: min(100%, 70mm); height: auto; margin-inline: auto; }
+.qr-print-instruction { margin: 0 0 .25rem; font-weight: 650; }
+.qr-print-destination { font-size: .9rem; text-underline-offset: .15em; overflow-wrap: anywhere; }
+@page { size: A6 portrait; margin: 7mm; }
+@media print {
+    body { padding: 0; background: white; }
+    .qr-print-controls { display: none; }
+    .qr-print-card { border: .35mm solid #234736; min-height: 134mm; padding: 7mm 4mm; break-inside: avoid; }
+    .qr-print-card h1 { font-size: 18pt; }
+    .qr-print-destination { font-size: 9pt; }
+    .qr-print-card h1, .qr-print-label, .qr-print-destination {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    }
+}

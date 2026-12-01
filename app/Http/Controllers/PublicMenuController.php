@@ -124,6 +124,10 @@ class PublicMenuController extends Controller
         $query = is_string($input) ? Str::limit(trim($input), 100, '') : '';
         $filter = $request->query('food');
         $food = $theme['show_labels'] && is_string($filter) && isset(self::FOOD_TYPES[$filter]) ? $filter : '';
+        $tableInput = $request->query('table');
+        $tableLabel = is_string($tableInput) && mb_strlen($tableInput) <= 80
+            ? trim(preg_replace('/[\x00-\x1F\x7F]/u', '', $tableInput) ?? '')
+            : '';
         if ($menuAvailable) {
             $candidates = $menu->categories()->where('enabled', true)->whereHas('placedItems')
                 ->orderBy('position')->orderBy('id')->with('placedItems.variants')->get();
@@ -159,6 +163,7 @@ class PublicMenuController extends Controller
             'dishImages' => $images->where('kind', 'dish')->groupBy('menu_item_id'),
             'query' => $query,
             'food' => $food,
+            'tableLabel' => $tableLabel,
             'foodTypes' => self::FOOD_TYPES,
         ]);
     }

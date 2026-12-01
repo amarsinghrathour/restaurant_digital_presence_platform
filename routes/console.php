@@ -32,3 +32,5 @@ Schedule::call(fn () => DB::table('restaurant_invitations')
     ->where('expires_at', '<=', now()->subDays(7))->delete())->daily()->name('prune-restaurant-invitations');
 
 Schedule::command('pricing:activate-scheduled')->everyMinute()->withoutOverlapping();
+
+Schedule::command('qr:prune-scans')->hourly()->withoutOverlapping();
