@@ -7,10 +7,10 @@
 
     @switch($page->type->value)
         @case('gallery')
-            @if ($siteGallery->isNotEmpty())
+            @if ($theme['show_images'] && $siteGallery->isNotEmpty())
                 <div class="site-gallery">
                     @foreach ($siteGallery as $image)
-                        <img src="{{ $image->publicUrl($restaurant) }}" alt="{{ $image->alt }}" loading="lazy" width="{{ $image->width }}" height="{{ $image->height }}">
+                        @include('restaurant-site.image', ['photo' => $image])
                     @endforeach
                 </div>
             @endif

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Themes\MenuTheme;
 use Filament\Pages\Page;
 use Filament\Panel;
 
@@ -33,6 +32,6 @@ class Workspace extends Page
             'items' => fn ($query) => $query->orderBy('name')->orderBy('id'),
         ]);
 
-        return compact('restaurants', 'restaurant') + ['presets' => MenuTheme::PRESETS];
+        return compact('restaurants', 'restaurant');
     }
 }

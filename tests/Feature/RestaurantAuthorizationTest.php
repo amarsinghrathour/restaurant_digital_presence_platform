@@ -36,8 +36,8 @@ class RestaurantAuthorizationTest extends TestCase
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(1805, $item->refresh()->price_minor);
 
-        $this->post("/app/manage/{$restaurant->slug}/theme", [
-            'preset' => 'garden', 'layout' => 'list', 'action' => 'publish',
+        $this->post("/app/theme-studio/{$restaurant->slug}", [
+            'preset' => 'garden', 'layout' => 'list', 'intent' => 'publish', 'revision' => 0,
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertNotNull($restaurant->refresh()->published_at);
     }
@@ -46,7 +46,7 @@ class RestaurantAuthorizationTest extends TestCase
     {
         [$restaurant, $item] = $this->openWorkspace(RestaurantRole::MenuEditor);
         $dishes = "/app/manage/{$restaurant->slug}/dishes";
-        $this->get('/app')->assertOk()->assertSee('Add category')->assertDontSee('data-theme-editor', false);
+        $this->get('/app')->assertOk()->assertSee('Add category')->assertDontSee('Open theme studio');
         $this->post("$dishes/{$item->id}", $this->itemData($item) + [
             'price' => '500.00',
         ])->assertSessionHasErrors('price');
@@ -59,7 +59,7 @@ class RestaurantAuthorizationTest extends TestCase
         $this->post($dishes, array_replace($data, ['name' => 'New dish', 'price' => '24.12']))
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(2412, $restaurant->items()->where('name', 'New dish')->sole()->price_minor);
-        $this->post("/app/manage/{$restaurant->slug}/theme")->assertForbidden();
+        $this->post("/app/theme-studio/{$restaurant->slug}")->assertForbidden();
         $this->delete("$dishes/{$item->id}")->assertRedirect();
         $this->assertSoftDeleted($item);
     }
@@ -73,7 +73,7 @@ class RestaurantAuthorizationTest extends TestCase
         $this->get('/app')->assertOk()->assertSee('Save price')->assertDontSee('Add dish')->assertDontSee('Archive dish');
         $this->post($dishes)->assertForbidden();
         $this->post("/app/manage/{$restaurant->slug}/categories")->assertForbidden();
-        $this->post("/app/manage/{$restaurant->slug}/theme")->assertForbidden();
+        $this->post("/app/theme-studio/{$restaurant->slug}")->assertForbidden();
         $this->delete("$dishes/{$item->id}")->assertForbidden();
         $this->post("$dishes/{$item->id}", [
             'price' => '19.99', 'price_minor' => '1', 'name' => 'Updated name',
@@ -95,7 +95,7 @@ class RestaurantAuthorizationTest extends TestCase
         $this->post("$workspace/dishes")->assertForbidden();
         $this->post("$workspace/dishes/{$item->id}")->assertForbidden();
         $this->delete("$workspace/dishes/{$item->id}")->assertForbidden();
-        $this->post("$workspace/theme")->assertForbidden();
+        $this->post("/app/theme-studio/{$restaurant->slug}")->assertForbidden();
         $this->get("$workspace/qr.svg")->assertOk();
     }
 

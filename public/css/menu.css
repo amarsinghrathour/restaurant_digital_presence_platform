@@ -7,7 +7,6 @@ h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06; }
 .public-menu { background: var(--canvas); color: var(--ink); min-height: 100vh; }
 .menu-header { text-align: center; padding: clamp(3rem, 9vw, 7rem) 1.25rem; border-top: .5rem solid var(--accent); }
 .menu-header h1 { font-size: clamp(3rem, 10vw, 7rem); overflow-wrap: anywhere; }
-.menu-header > p:first-child { margin-bottom: .55rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; font-size: .85rem; }
 .intro { max-width: 42rem; margin: 1rem auto 0; }
 .category-nav { z-index: 1; position: sticky; top: 0; display: flex; overflow: auto; gap: .5rem; padding: .75rem max(1rem, calc((100% - 68rem) / 2)); background: var(--canvas); border-block: 1px solid color-mix(in srgb, var(--ink), transparent 82%); }
 .category-nav a { flex: 0 0 auto; text-decoration: none; padding: .45rem .85rem; border: 1px solid color-mix(in srgb, var(--ink), transparent 70%); border-radius: 2rem; }

@@ -3,35 +3,49 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ $metaDescription }}">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ $restaurant->name }}">
-    <meta property="og:title" content="{{ $metaTitle }}">
-    <meta property="og:description" content="{{ $metaDescription }}">
-    <meta property="og:url" content="{{ $canonicalUrl }}">
-    @if ($ogImage)<meta property="og:image" content="{{ $ogImage }}">@endif
-    <link rel="canonical" href="{{ $canonicalUrl }}">
+    @if ($isPreview ?? false)
+        <meta name="robots" content="noindex, nofollow">
+    @else
+        <meta name="description" content="{{ $metaDescription }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="{{ $restaurant->name }}">
+        <meta property="og:title" content="{{ $metaTitle }}">
+        <meta property="og:description" content="{{ $metaDescription }}">
+        <meta property="og:url" content="{{ $canonicalUrl }}">
+        @if ($ogImage)<meta property="og:image" content="{{ $ogImage }}">@endif
+        <link rel="canonical" href="{{ $canonicalUrl }}">
+    @endif
     <title>{{ $metaTitle }}</title>
     <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
     <link rel="stylesheet" href="{{ asset('css/restaurant-site.css') }}">
-    <script type="application/ld+json">@json($structuredData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+    @unless ($isPreview ?? false)
+        <script type="application/ld+json">@json($structuredData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+    @endunless
     @stack('head')
 </head>
-<body class="restaurant-site @yield('body-class')" style="--canvas: {{ $theme['background'] }}; --ink: {{ $theme['text'] }}; --accent: {{ $theme['accent'] }}">
+@php($isPreview = $isPreview ?? false)
+<body class="restaurant-site @yield('body-class')"
+    data-theme-heading="{{ $theme['typography_heading'] }}"
+    data-theme-body="{{ $theme['typography_body'] }}"
+    data-theme-header="{{ $theme['header_style'] }}"
+    data-theme-radius="{{ $theme['radius'] }}"
+    data-theme-navigation="{{ $theme['navigation'] }}"
+    style="--canvas: {{ $theme['background'] }}; --ink: {{ $theme['text'] }}; --surface: {{ $theme['surface'] }}; --muted: {{ $theme['muted'] }}; --accent: {{ $theme['accent'] }}; --accent-ink: {{ $theme['accent_ink'] }}">
+@if ($isPreview)<p class="site-preview-status" role="status">Theme preview</p>@endif
 <a class="site-skip" href="#restaurant-content">Skip to restaurant content</a>
 <header class="site-header">
-    <a class="site-brand" href="{{ route('site.home', $restaurant->slug) }}">
-        @if ($siteLogo)
-            <img src="{{ $siteLogo->publicUrl($restaurant) }}" alt="" width="{{ $siteLogo->width }}" height="{{ $siteLogo->height }}">
+    <a class="site-brand" @unless ($isPreview) href="{{ route('site.home', $restaurant->slug) }}" @endunless>
+        @if ($siteLogo && $theme['show_logo'])
+            @include('restaurant-site.image', ['photo' => $siteLogo, 'photoAlt' => '', 'lazy' => false])
         @endif
         <span>{{ $restaurant->name }}</span>
     </a>
     <nav class="site-nav" aria-label="Restaurant">
-        <a href="{{ route('site.home', $restaurant->slug) }}" @if ($activePage === 'home') aria-current="page" @endif>Home</a>
-        <a href="{{ route('menu.show', $restaurant->slug) }}" @if ($activePage === 'menu') aria-current="page" @endif>Menu</a>
+        <a @unless ($isPreview) href="{{ route('site.home', $restaurant->slug) }}" @endunless @if ($activePage === 'home') aria-current="page" @endif>Home</a>
+        <a @unless ($isPreview) href="{{ route('menu.show', $restaurant->slug) }}" @endunless @if ($activePage === 'menu') aria-current="page" @endif>Menu</a>
         @foreach ($sitePages as $navigationPage)
             @continue(in_array($navigationPage->type->value, ['privacy', 'terms'], true))
-            <a href="{{ route('site.page', [$restaurant->slug, $navigationPage->type->value]) }}"
+            <a @unless ($isPreview) href="{{ route('site.page', [$restaurant->slug, $navigationPage->type->value]) }}" @endunless
                 @if ($activePage === $navigationPage->type->value) aria-current="page" @endif>{{ $navigationPage->title ?: $navigationPage->type->label() }}</a>
         @endforeach
     </nav>
@@ -41,14 +55,14 @@
 </div>
 <footer class="site-footer">
     <div>
-        <a class="site-footer-brand" href="{{ route('site.home', $restaurant->slug) }}">{{ $restaurant->name }}</a>
+        <a class="site-footer-brand" @unless ($isPreview) href="{{ route('site.home', $restaurant->slug) }}" @endunless>{{ $restaurant->name }}</a>
         @if ($siteProfile?->address)<p>{{ $siteProfile->address }}</p>@endif
     </div>
     @php($legalPages = $sitePages->filter(fn ($page) => in_array($page->type->value, ['privacy', 'terms'], true)))
     @if ($legalPages->isNotEmpty())
         <nav aria-label="Legal">
             @foreach ($legalPages as $legal)
-                <a href="{{ route('site.page', [$restaurant->slug, $legal->type->value]) }}"
+                <a @unless ($isPreview) href="{{ route('site.page', [$restaurant->slug, $legal->type->value]) }}" @endunless
                     @if ($activePage === $legal->type->value) aria-current="page" @endif>{{ $legal->title ?: $legal->type->label() }}</a>
             @endforeach
         </nav>

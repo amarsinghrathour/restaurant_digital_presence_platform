@@ -59,8 +59,8 @@ class RestaurantFlowTest extends TestCase
         $media = route('menu.media', [$restaurant->slug, basename($item->image)]);
         $this->get($media)->assertNotFound();
 
-        $this->post('/app/manage/green-room/theme', [
-            'preset' => 'garden', 'layout' => 'list', 'accent' => '#225533', 'action' => 'publish',
+        $this->post('/app/theme-studio/green-room', [
+            'preset' => 'garden', 'layout' => 'list', 'accent' => '#225533', 'intent' => 'publish', 'revision' => 0,
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $publicUrl = '/r/green-room/menu';
@@ -71,8 +71,8 @@ class RestaurantFlowTest extends TestCase
         $scanUrl = '/q/'.$restaurant->qr_key;
         $this->get($scanUrl)->assertRedirect($publicUrl);
 
-        $this->post('/app/manage/green-room/theme', [
-            'preset' => 'luxury', 'layout' => 'grid', 'accent' => '#440000', 'action' => 'draft',
+        $this->post('/app/theme-studio/green-room', [
+            'preset' => 'luxury', 'layout' => 'grid', 'accent' => '#440000', 'intent' => 'draft', 'revision' => 1,
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->get($publicUrl)->assertSee('#225533')->assertDontSee('#440000');
 
@@ -128,7 +128,7 @@ class RestaurantFlowTest extends TestCase
         $this->actingAs($owner);
         $this->get('/platform')->assertRedirect('/platform/login');
         $this->get('/app?restaurant=second')->assertNotFound();
-        $this->post('/app/manage/second/theme')->assertNotFound();
+        $this->post('/app/theme-studio/second')->assertNotFound();
         $this->post('/app/manage/first/categories/'.$category->id)->assertNotFound();
         $this->post('/app/manage/first/dishes/'.$item->id)->assertNotFound();
         $this->delete('/app/manage/first/dishes/'.$item->id)->assertNotFound();

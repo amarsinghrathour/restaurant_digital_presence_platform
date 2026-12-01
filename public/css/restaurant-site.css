@@ -35,3 +35,55 @@
 .site-hours dd { margin: 0; }
 @media (min-width: 49rem) { .site-hero-with-cover { grid-template-columns: 1fr minmax(0, 1fr); } }
 .site-open-status { margin-top: .8rem; font-weight: 650; }
+
+.restaurant-site {
+    --heading-font: Georgia, serif;
+    --body-font: system-ui, sans-serif;
+    --card-radius: .85rem;
+    --category-radius: 2rem;
+    font-family: var(--body-font);
+}
+.restaurant-site[data-theme-heading="sans"] { --heading-font: system-ui, sans-serif; }
+.restaurant-site[data-theme-heading="editorial"] { --heading-font: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; }
+.restaurant-site[data-theme-body="humanist"] { --body-font: "Trebuchet MS", system-ui, sans-serif; }
+.restaurant-site[data-theme-body="serif"] { --body-font: Georgia, serif; }
+.restaurant-site :is(h1, h2, .site-brand, .site-footer-brand) { font-family: var(--heading-font); }
+.restaurant-site[data-theme-radius="square"] { --card-radius: 0; --category-radius: 0; }
+.restaurant-site[data-theme-radius="round"] { --card-radius: 1.6rem; }
+.restaurant-site :is(.site-cover, .site-menu-link, .site-gallery img, .dish, .dish-detail-image, .menu-category-photo, .menu-header-photo) {
+    border-radius: var(--card-radius);
+}
+.restaurant-site :is(.dish, .category-nav) { background: var(--surface); }
+.restaurant-site .category-nav a { border-radius: var(--category-radius); }
+.restaurant-site :is(.site-cuisines, .dish-meta, .site-footer address) { color: var(--muted); }
+
+.restaurant-site[data-theme-header="minimal"] :is(.menu-header, .site-hero) { padding-block: clamp(1.75rem, 6vw, 4rem); }
+.restaurant-site[data-theme-header="minimal"] .menu-header { border-top-width: .2rem; }
+.restaurant-site[data-theme-header="minimal"] :is(.menu-header h1, .site-hero h1) { font-size: clamp(2.3rem, 7vw, 4.5rem); }
+.restaurant-site[data-theme-header="cover"] .site-menu-link {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 1px solid var(--ink);
+}
+.restaurant-site[data-theme-header="cover"] .site-menu-link:focus-visible { outline-color: var(--ink); }
+.restaurant-site[data-theme-header="cover"] .site-cover { aspect-ratio: 4 / 3; }
+
+.menu-header-copy > p:first-child { margin-bottom: .55rem; font-size: .85rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+.menu-header-with-cover {
+    display: grid;
+    gap: clamp(1.25rem, 5vw, 3rem);
+    align-items: center;
+    padding: clamp(2rem, 7vw, 5rem) max(1rem, calc((100% - 68rem) / 2));
+    text-align: left;
+}
+.menu-header-with-cover .intro { margin-inline: 0; }
+.menu-header-photo { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; }
+@media (min-width: 49rem) {
+    .menu-header-with-cover { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); }
+}
+.restaurant-site[data-theme-navigation="compact"] .category-nav { position: static; flex-wrap: wrap; overflow: visible; }
+.restaurant-site[data-theme-navigation="compact"] .category-nav a { flex: 0 1 auto; overflow-wrap: anywhere; }
+.restaurant-site[data-theme-navigation="compact"] .menu-body section,
+.restaurant-site[data-theme-navigation="hidden"] .menu-body section { scroll-margin: 1rem; }
+.dish-sizes { padding-inline-start: 1.2rem; }
+.site-preview-status { padding: .35rem 1rem; background: var(--ink); color: var(--canvas); text-align: center; font-weight: 650; }

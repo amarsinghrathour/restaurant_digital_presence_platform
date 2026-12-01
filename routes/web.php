@@ -15,13 +15,13 @@ require __DIR__.'/pricing.php';
 require __DIR__.'/website.php';
 require __DIR__.'/site-media.php';
 require __DIR__.'/public-site.php';
+require __DIR__.'/theme-studio.php';
 
 Route::middleware('auth:web')->prefix('app/manage/{slug}')->controller(RestaurantWorkspaceController::class)->group(function () {
     Route::post('categories/{category?}', 'category')->where('category', '[0-9]{1,18}')->name('workspace.category');
     Route::delete('categories/{category}', 'archiveCategory')->where('category', '[0-9]{1,18}')->name('workspace.archive-category');
     Route::post('dishes/{item?}', 'item')->where('item', '[0-9]{1,18}')->name('workspace.item');
     Route::delete('dishes/{item}', 'archiveItem')->where('item', '[0-9]{1,18}')->name('workspace.archive');
-    Route::post('theme', 'theme')->name('workspace.theme');
     Route::get('qr.svg', 'qr')->name('workspace.qr');
 });
 
@@ -45,3 +45,7 @@ Route::get('/q/{key}', function (string $key) {
 Route::get('/r/{slug}/media/{file}', [PublicMenuController::class, 'media'])
     ->where('file', '[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)')
     ->middleware('throttle:600,1,public-media:')->name('menu.media');
+
+Route::get('/app/theme-studio/{slug}/legacy-media/{file}', [PublicMenuController::class, 'previewLegacyImage'])
+    ->where('file', '[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)')
+    ->middleware('auth:web')->name('theme-studio.legacy-media');

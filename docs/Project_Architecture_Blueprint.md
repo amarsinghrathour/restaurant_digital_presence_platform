@@ -81,11 +81,11 @@ sequenceDiagram
     App-->>Guest: Render menu HTML
 ```
 
-The theme editor validates the preset, layout and accent before updating versioned JSON. `MenuTheme` resolves defaults for rendering. Saving a draft preserves public settings. Publishing updates the public theme, restaurant description and publication timestamp. Category and dish edits are live for published restaurants. A dish marked unavailable can appear with its availability state. A soft-deleted dish and a disabled category are filtered from the public menu.
+The theme studio validates preset, palette contrast, layout, typography and visibility options before storing versioned JSON. `MenuTheme` resolves legacy and current defaults. Drafts and authenticated previews preserve the public theme. Publishing or restoring locks the restaurant row, compares the submitted revision, updates public state and appends an audit entry and publication snapshot. Category and dish edits are live for published restaurants. A dish marked unavailable can appear with its availability state. A soft-deleted dish and a disabled category are filtered from the public menu.
 
 Uploaded dish images are stored on the local private disk under `restaurants/{id}/`. A public media request must match a current item image in an enabled category of the published restaurant. The current storage operation writes the new file before updating the dish, removes the new file if the database write throws, and deletes the previously referenced file after a successful replacement. Changes to storage should preserve references to current files and support cleanup of abandoned objects. Menus, site pages, media and QR redirects have separate rate budgets. Image and QR redirect responses request that clients avoid caching them.
 
-Source anchors include [theme presets](../app/Domain/Themes/MenuTheme.php), [public menu template](../resources/views/menu.blade.php), [theme editor assets](../public/js/theme-editor.js), and [filesystem configuration](../config/filesystems.php).
+Source anchors include [theme presets](../app/Domain/Themes/MenuTheme.php), [public menu template](../resources/views/menu.blade.php), [theme editor assets](../public/js/theme-studio.js), and [filesystem configuration](../config/filesystems.php).
 
 ## Guest websites
 

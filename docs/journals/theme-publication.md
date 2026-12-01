@@ -1,0 +1,9 @@
+# Sprint 4 handoff · Theme publication
+
+`MenuTheme` validates the version 2 appearance schema. A saved configuration stores the preset identifier and allowlisted overrides. Theme colors use six-digit hex values, controls use named options, and display flags are booleans. Resolution supplies preset defaults and keeps legacy color and grid/list choices. Text and muted text must reach 4.5:1 contrast on both background and surface. Accent foreground uses whichever of black and white has higher contrast. [WCAG contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+
+`ManageRestaurantTheme` checks the actor's current ability to edit restaurant appearance while holding a row lock on the restaurant. Draft saves, publications and restorations each require the revision originally seen by the editor. A stale edit fails with HTTP 409. Public rendering continues to read from `restaurants.theme_published`. Draft changes leave the public configuration and description untouched.
+
+Publishing captures an immutable snapshot and changes the active fields in the same transaction. Restoring a historical version adds a new publication with a reference to the source while preserving earlier entries. The audit records the actor, revision and publication identifier. The migration snapshots each existing public appearance as revision zero and preserves the current draft. Existing restaurants with no public appearance start at revision zero without a snapshot.
+
+Run `php artisan test --compact tests/Feature/RestaurantThemePublicationTest.php tests/Feature/RestaurantThemeUpgradeTest.php` to check tenant-scoped restores, stale edits, permission revocation, safe theme data and upgrade behavior. The optional `DemoThemePublicationSeeder` publishes a sample appearance for an unpublished `tableleaf-demo` restaurant in local or test environments.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Restaurants\PublicMenuVisibility;
 use App\Domain\Restaurants\PublicRestaurantSite;
+use App\Domain\Themes\MenuTheme;
 use App\Models\Menu;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
@@ -56,13 +57,36 @@ class PublicMenuController extends Controller
         $menuUrl = $this->menuUrl($restaurant, $category?->menu);
         $canonical = $this->site->canonical('menu.dish', [$restaurant->slug, $dish->public_id]);
 
-        return view('dish', $this->site->viewData($restaurant, 'menu', $canonical, $dish->name.' · '.$restaurant->name, $dish->description) + [
+        $theme = MenuTheme::resolve($restaurant->theme_published);
+        $description = $theme['show_descriptions'] ? $dish->description : null;
+
+        return view('dish', $this->site->viewData($restaurant, 'menu', $canonical, $dish->name.' · '.$restaurant->name, $description) + [
             'dish' => $dish,
             'menuUrl' => $menuUrl,
             'foodTypes' => self::FOOD_TYPES,
             'dishImages' => RestaurantSiteImage::forRestaurant($restaurant)
                 ->where('kind', 'dish')->where('menu_item_id', $dish->id)->orderBy('position')->orderBy('id')->get(),
         ]);
+    }
+
+    public function renderPreview(Request $request, Restaurant $restaurant, array $configuration): View
+    {
+        abort_unless($request->user('web')?->restaurantRole($restaurant)?->canEditAppearance(), 403);
+        if (array_key_exists('description', $configuration)) {
+            $restaurant->description = $configuration['description'];
+        }
+
+        return $this->render($request, $restaurant, $restaurant->defaultMenu, $configuration);
+    }
+
+    public function previewLegacyImage(Request $request, string $slug, string $file): StreamedResponse
+    {
+        $restaurant = $request->user('web')->restaurants()->where('slug', $slug)->firstOrFail();
+        abort_unless($request->user('web')->restaurantRole($restaurant)?->canEditAppearance(), 403);
+        $path = 'restaurants/'.$restaurant->id.'/'.$file;
+        abort_unless($restaurant->items()->where('image', $path)->exists(), 404);
+
+        return $this->legacyImage($path);
     }
 
     public function media(string $slug, string $file): StreamedResponse
@@ -75,6 +99,11 @@ class PublicMenuController extends Controller
             fn ($query) => $query->whereIn('menu_categories.id', $visible),
         )->exists(), 404);
 
+        return $this->legacyImage($path);
+    }
+
+    private function legacyImage(string $path): StreamedResponse
+    {
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404);
 
@@ -84,21 +113,22 @@ class PublicMenuController extends Controller
         ]);
     }
 
-    private function render(Request $request, Restaurant $restaurant, ?Menu $menu): View
+    private function render(Request $request, Restaurant $restaurant, ?Menu $menu, ?array $previewTheme = null): View
     {
         $now = now();
         $menus = $this->visibility->menus($restaurant, $now);
         $categories = new Collection;
         $menuAvailable = $menu !== null && $menus->contains($menu);
+        $theme = MenuTheme::resolve($previewTheme ?? $restaurant->theme_published);
         $input = $request->query('q');
         $query = is_string($input) ? Str::limit(trim($input), 100, '') : '';
         $filter = $request->query('food');
-        $food = is_string($filter) && isset(self::FOOD_TYPES[$filter]) ? $filter : '';
+        $food = $theme['show_labels'] && is_string($filter) && isset(self::FOOD_TYPES[$filter]) ? $filter : '';
         if ($menuAvailable) {
             $candidates = $menu->categories()->where('enabled', true)->whereHas('placedItems')
                 ->orderBy('position')->orderBy('id')->with('placedItems.variants')->get();
             $categories = $this->visibility->categories($restaurant, $candidates, $now);
-            $categories = $this->filterDishes($categories, $query, $food);
+            $categories = $this->filterDishes($categories, $query, $food, $theme['show_descriptions'], $theme['show_labels']);
         }
 
         $categoryIds = $categories->modelKeys();
@@ -111,7 +141,15 @@ class PublicMenuController extends Controller
             ? $this->site->canonical('menu.alternate', [$restaurant->slug, $menu->slug])
             : $this->site->canonical('menu.show', [$restaurant->slug]);
 
-        return view('menu', $this->site->viewData($restaurant, 'menu', $canonical, ($menu?->name ?? 'Menu').' · '.$restaurant->name) + [
+        $siteData = $this->site->viewData($restaurant, 'menu', $canonical, ($menu?->name ?? 'Menu').' · '.$restaurant->name);
+        if ($previewTheme !== null) {
+            $siteData['theme'] = $theme;
+            $siteData['isPreview'] = true;
+            $siteData['siteImageUrl'] = fn (RestaurantSiteImage $image): string => route('site.media.preview', [$restaurant->slug, $image->key]);
+            $siteData['legacyImageUrl'] = fn (string $path): string => route('theme-studio.legacy-media', [$restaurant->slug, basename($path)]);
+        }
+
+        return view('menu', $siteData + [
             'menu' => $menu,
             'menuUrl' => $this->menuUrl($restaurant, $menu),
             'menus' => $menus,
@@ -127,15 +165,20 @@ class PublicMenuController extends Controller
 
     /** @param Collection<int, MenuCategory> $categories
      *  @return Collection<int, MenuCategory> */
-    private function filterDishes(Collection $categories, string $query, string $food): Collection
+    private function filterDishes(Collection $categories, string $query, string $food, bool $showDescriptions, bool $showLabels): Collection
     {
         if ($query === '' && $food === '') {
             return $categories;
         }
 
         foreach ($categories as $category) {
-            $category->setRelation('placedItems', $category->placedItems->filter(function (MenuItem $item) use ($query, $food): bool {
-                $searchable = implode(' ', [$item->name, $item->description, ...($item->dietary_labels ?? []), ...($item->allergens ?? [])]);
+            $category->setRelation('placedItems', $category->placedItems->filter(function (MenuItem $item) use ($query, $food, $showDescriptions, $showLabels): bool {
+                $searchable = implode(' ', [
+                    $item->name,
+                    $showDescriptions ? $item->description : null,
+                    ...($showLabels ? $item->dietary_labels ?? [] : []),
+                    ...($item->allergens ?? []),
+                ]);
 
                 $matchesFood = $food === '' || $item->food_type === $food
                     || ($food === 'vegetarian' && $item->food_type === 'vegan');

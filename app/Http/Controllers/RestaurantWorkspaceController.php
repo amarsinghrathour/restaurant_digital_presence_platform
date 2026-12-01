@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Domain\Pricing\UpdateRestaurantPrices;
 use App\Domain\Restaurants\ManageRestaurantCatalog;
 use App\Domain\Restaurants\RecordRestaurantAudit;
-use App\Domain\Themes\MenuTheme;
 use App\Models\Restaurant;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\SvgWriter;
@@ -144,27 +143,6 @@ class RestaurantWorkspaceController extends Controller
         $restaurant->items()->findOrFail($item)->delete();
 
         return $this->back($restaurant, 'Dish archived.');
-    }
-
-    public function theme(Request $request, string $slug): RedirectResponse
-    {
-        $restaurant = $this->restaurant($request, $slug);
-        abort_unless($request->user()->restaurantRole($restaurant)?->canEditAppearance(), 403);
-        $data = $request->validate([
-            'description' => 'nullable|string|max:1000',
-            'preset' => ['required', Rule::in(array_keys(MenuTheme::PRESETS))],
-            'layout' => 'required|in:grid,list',
-            'accent' => ['nullable', 'regex:/^#[a-fA-F0-9]{6}$/'],
-            'action' => 'required|in:draft,publish',
-        ]);
-        $theme = ['version' => 1] + array_intersect_key($data, array_flip(['preset', 'layout', 'accent']));
-        $changes = ['theme_draft' => $theme + ['description' => $data['description'] ?? null]];
-        if ($data['action'] === 'publish') {
-            $changes += ['theme_published' => $theme, 'description' => $data['description'] ?? null, 'published_at' => now()];
-        }
-        $restaurant->update($changes);
-
-        return $this->back($restaurant, $data['action'] === 'publish' ? 'Menu published.' : 'Theme draft saved.');
     }
 
     public function qr(Request $request, string $slug): Response

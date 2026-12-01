@@ -95,36 +95,7 @@
     </x-filament::section>
     @if ($role?->canEditAppearance())
         <x-filament::section heading="Appearance">
-            @php($draft = $restaurant->theme_draft ?? [])
-            <form method="post" action="{{ route('workspace.theme', $restaurant->slug) }}" class="editor-grid" data-theme-editor data-presets="{{ json_encode($presets) }}">
-                @csrf
-                <label>Template<select name="preset">
-                    @foreach ($presets as $key => $preset)
-                        <option value="{{ $key }}" @selected(($draft['preset'] ?? 'modern') === $key)>{{ $preset['label'] }}</option>
-                    @endforeach
-                </select></label>
-                <label>Layout<select name="layout">
-                    <option value="grid" @selected(($draft['layout'] ?? 'grid') === 'grid')>Grid</option>
-                    <option value="list" @selected(($draft['layout'] ?? 'grid') === 'list')>List</option>
-                </select></label>
-                <label>Accent color <small>(optional hex override)</small><input name="accent" value="{{ $draft['accent'] ?? '' }}" pattern="#[a-fA-F0-9]{6}" placeholder="#9a3412"></label>
-                <label>Restaurant introduction<textarea name="description" maxlength="1000">{{ $draft['description'] ?? $restaurant->description }}</textarea></label>
-                <div class="theme-preview editor-wide" data-preview>
-                    <strong>{{ $restaurant->name }}</strong>
-                    <div data-preview-items>
-                        @forelse ($restaurant->items->take(2) as $previewItem)
-                            <span>{{ $previewItem->name }}</span>
-                        @empty
-                            <span>Menu preview</span>
-                        @endforelse
-                    </div>
-                </div>
-                <div class="editor-actions editor-wide">
-                    <x-filament::button type="submit" name="action" value="draft" color="gray">Save draft</x-filament::button>
-                    <x-filament::button type="submit" name="action" value="publish">Publish</x-filament::button>
-                </div>
-            </form>
-            <script src="{{ asset('js/theme-editor.js') }}" defer></script>
+            <x-filament::button tag="a" :href="route('theme-studio.index', $restaurant->slug)">Open theme studio</x-filament::button>
         </x-filament::section>
     @endif
 </x-filament-panels::page>

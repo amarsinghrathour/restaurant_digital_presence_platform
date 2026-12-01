@@ -53,12 +53,12 @@ class PublicRestaurantSite
         $siteLogo = $images->firstWhere('kind', 'logo');
         $siteCover = $images->firstWhere('kind', 'cover');
         $siteGallery = $images->where('kind', 'gallery');
-        $image = $siteCover ?? $siteLogo;
+        $theme = MenuTheme::resolve($restaurant->theme_published);
+        $image = ($theme['show_images'] ? $siteCover : null) ?? ($theme['show_logo'] ? $siteLogo : null);
         $ogImage = $image ? $this->canonical('site.media.show', [$restaurant->slug, $image->key]) : null;
 
         $description = $siteProfile?->intro ?: $restaurant->description;
         $metaDescription = Str::limit(Str::squish($metaDescription ?: $description ?: 'Explore '.$restaurant->name.'.'), 160);
-        $theme = MenuTheme::resolve($restaurant->theme_published);
         $structuredData = $this->schema($restaurant, $siteProfile, $description, $ogImage);
 
         return compact(
