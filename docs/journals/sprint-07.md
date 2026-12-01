@@ -25,7 +25,7 @@ Started 2026-12-01 from `192cead` after Sprint 6 and its GitHub Actions run pass
 - `composer validate --strict --no-check-publish` passed. `php artisan schedule:list` against disposable MySQL confirmed daily registration/invitation cleanup, minute-level price activation, and hourly QR retention cleanup.
 - The PHP, MySQL 8.4 and MariaDB 11.8 feature suites each passed 115 tests and 1,266 assertions immediately before the Sprint 7 workflow/docs changes.
 - The font plugin reported its optional `fontaine` fallback-metrics enhancement is unavailable; the production Vite build still completed successfully.
-- Validate CI after push. It now also builds frontend assets with Node 24 and explicitly installs PHP's `curl` extension.
+- GitHub Actions passed for [commit `58f50d3`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/58f50d3c6b7418e4826cd364c0212513dfc7a476): PHP 8.5 with MySQL 8.4 and MariaDB 11.8, including locked dependency installation, Node 24 asset builds, Pint, and the Laravel suite ([run 46708508142](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/actions/runs/46708508142)). CI explicitly installs PHP's `curl` extension.
 
 ## Handoff documents
 
@@ -34,5 +34,7 @@ Started 2026-12-01 from `192cead` after Sprint 6 and its GitHub Actions run pass
 - [Release roadmap](../roadmap.md)
 
 ## Launch gate still open
+
+Sprint 7's repository and CI work is pushed. Production readiness itself remains pending the live account and staging checks below.
 
 No Hostinger account credentials, actual platform hostname, or restaurant hostname were provided to the workspace. The operator must verify the exact plan supports PHP 8.5 and required extensions, SSH/Composer or an alternate upload flow, a once-per-minute cron, the MySQL connection limits, private writable storage and the public-document-root layout. Live transactional email, custom-domain DNS and TLS, backup encryption/off-host retention, a restore rehearsal, rollback rehearsal, a phone scan of a printed QR, mobile/keyboard accessibility checks, expected-traffic performance and incident ownership also require the staging or production account. Do not describe the service as production-ready until those checks have evidence.
