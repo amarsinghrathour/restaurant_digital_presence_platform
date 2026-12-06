@@ -47,7 +47,7 @@ class RestaurantStaffTest extends TestCase
             'password_confirmation' => $password,
             'role' => 'owner',
             'email' => 'replacement@example.com',
-        ])->assertRedirect(route('filament.restaurant.pages.workspace', ['restaurant' => 'garden']));
+        ])->assertRedirect(route('workspace.overview', ['restaurant' => 'garden']));
 
         $staff = User::where('email', $staffEmail)->sole();
         $this->assertAuthenticatedAs($staff, 'web');

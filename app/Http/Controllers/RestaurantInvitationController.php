@@ -41,7 +41,7 @@ class RestaurantInvitationController extends Controller
             $request->session()->regenerate();
         }
 
-        return redirect()->route('filament.restaurant.pages.workspace', ['restaurant' => $restaurantSlug])->with('status', 'Staff invitation accepted.')
+        return redirect()->route('workspace.overview', ['restaurant' => $restaurantSlug])->with('status', 'Staff invitation accepted.')
             ->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
     }
 }

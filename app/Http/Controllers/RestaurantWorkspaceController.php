@@ -175,7 +175,7 @@ class RestaurantWorkspaceController extends Controller
 
     private function back(Restaurant $restaurant, string $message): RedirectResponse
     {
-        return redirect()->route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug])
+        return redirect()->route('workspace.overview', ['restaurant' => $restaurant->slug])
             ->with('status', $message);
     }
 }

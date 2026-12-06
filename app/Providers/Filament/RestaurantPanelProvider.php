@@ -2,8 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\PanelLogin;
 use App\Filament\Pages\RequestRestaurantPasswordReset;
-use App\Filament\Pages\Workspace;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -27,7 +27,8 @@ class RestaurantPanelProvider extends PanelProvider
         return $panel
             ->id('restaurant')
             ->path('app')
-            ->login()
+            ->homeUrl('/app')
+            ->login(PanelLogin::class)
             ->passwordReset(RequestRestaurantPasswordReset::class)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.admin-styles'))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View => view('registration.login-links'))
@@ -38,7 +39,7 @@ class RestaurantPanelProvider extends PanelProvider
             ->brandLogo(fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2.5rem')
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): View => view('filament.brand-login'))
-            ->pages([Workspace::class])
+            ->pages([])
             ->navigation(false)
             ->sidebarCollapsibleOnDesktop()
             ->middleware([

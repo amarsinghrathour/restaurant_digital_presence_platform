@@ -3,83 +3,114 @@
     $formatTime = static fn (int $minute): string => sprintf('%02d:%02d', intdiv($minute, 60), $minute % 60);
     $parameters = [$restaurant->slug, $type, $target->id];
 @endphp
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex">
-    <title>{{ $target->name }} availability | {{ $restaurant->name }}</title>
-    <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
-</head>
-<body class="workspace-page">
-@include('filament.workspace-navigation')
-<main class="workspace-page-content">
-    @include('filament.workspace-back-link')
-    <x-workspace.page-header eyebrow="{{ ucfirst($type) }} availability" :title="$target->name" :description="$restaurant->timezone" />
-    <x-workspace.feedback />
 
-    <x-workspace.section title="Scheduled hours" description="Date overrides replace weekly hours on that date. Weekly hours can span midnight." id="scheduled-hours">
-        <ul class="record-list">
+@extends('layouts.admin')
+
+@section('page_title', $target->name)
+@section('page_eyebrow', ucfirst($type).' availability')
+@section('page_description', $restaurant->timezone)
+
+@section('content_body')
+    <x-admin.card title="Scheduled hours" description="Date overrides replace weekly hours on that date. Weekly hours can span midnight.">
+        <div class="list-group list-group-flush">
             @forelse ($windows as $window)
-                <li>
-                    <strong>{{ $window->local_date ?? $weekdays[$window->iso_weekday] }}</strong>
-                    @if ($window->isClosure())
-                        <span>Closed all day</span>
-                    @else
-                        <span>{{ $formatTime($window->starts_at_minute) }}–{{ $formatTime($window->ends_at_minute) }}{{ $window->isOvernight() ? ' next day' : '' }}</span>
-                    @endif
+                <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3 px-0">
+                    <div>
+                        <strong>{{ $window->local_date ?? $weekdays[$window->iso_weekday] }}</strong>
+                        <span class="d-block text-body-secondary">
+                            @if ($window->isClosure())
+                                Closed all day
+                            @else
+                                {{ $formatTime($window->starts_at_minute) }}–{{ $formatTime($window->ends_at_minute) }}{{ $window->isOvernight() ? ' next day' : '' }}
+                            @endif
+                        </span>
+                    </div>
                     <form method="post" action="{{ route('availability.destroy', [...$parameters, $window->id]) }}">
-                        @csrf @method('DELETE')
-                        <button type="submit">Remove window</button>
+                        @csrf
+                        @method('DELETE')
+                        <button class="btn btn-outline-danger btn-sm" type="submit">Remove window</button>
                     </form>
-                </li>
+                </div>
             @empty
-                <li>Available every day when the {{ $type }} is enabled.</li>
+                <p class="tableleaf-empty-state mb-0"><span>Available every day when the {{ $type }} is enabled.</span></p>
             @endforelse
-        </ul>
-    </x-workspace.section>
+        </div>
+    </x-admin.card>
 
-    <x-workspace.section title="Add weekly hours" id="weekly-hours">
-        <form method="post" action="{{ route('availability.store', $parameters) }}" class="editor-actions">
+    <x-admin.card title="Add weekly hours">
+        <form method="post" action="{{ route('availability.store', $parameters) }}">
             @csrf
             <input type="hidden" name="kind" value="weekly">
-            <label>Day of week
-                <select name="iso_weekday" required>
-                    @foreach ($weekdays as $day => $label)
-                        <option value="{{ $day }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label>Start <input type="time" name="starts_at" required></label>
-            <label>End (HH:MM) <input type="text" name="ends_at" placeholder="24:00" maxlength="5" required></label>
-            <button type="submit">Add weekly hours</button>
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-6 col-xl-4">
+                    <label class="form-label" for="iso-weekday">Day of week</label>
+                    <select class="form-select" id="iso-weekday" name="iso_weekday" required>
+                        @foreach ($weekdays as $day => $label)
+                            <option value="{{ $day }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 col-xl-2">
+                    <label class="form-label" for="weekly-start">Start</label>
+                    <input class="form-control" id="weekly-start" type="time" name="starts_at" required>
+                </div>
+                <div class="col-6 col-md-3 col-xl-2">
+                    <label class="form-label" for="weekly-end">End (HH:MM)</label>
+                    <input class="form-control" id="weekly-end" type="text" name="ends_at" placeholder="24:00" maxlength="5" required>
+                </div>
+                <div class="col-12 col-xl-auto">
+                    <button class="btn btn-primary" type="submit">Add weekly hours</button>
+                </div>
+            </div>
         </form>
-    </x-workspace.section>
+    </x-admin.card>
 
-    <x-workspace.section title="Add date override" description="Use special opening hours or record a full-day closure." id="date-override">
-        <details>
-            <summary>Special opening hours</summary>
-            <form method="post" action="{{ route('availability.store', $parameters) }}" class="editor-actions">
-                @csrf
-                <input type="hidden" name="kind" value="opening">
-                <label>Date <input type="date" name="local_date" required></label>
-                <label>Start <input type="time" name="starts_at" required></label>
-                <label>End (HH:MM) <input type="text" name="ends_at" placeholder="24:00" maxlength="5" required></label>
-                <button type="submit">Add opening hours</button>
-            </form>
-        </details>
-        <details>
-            <summary>Full-day closure</summary>
-            <form method="post" action="{{ route('availability.store', $parameters) }}" class="editor-actions">
-                @csrf
-                <input type="hidden" name="kind" value="closure">
-                <label>Date <input type="date" name="local_date" required></label>
-                <button type="submit">Add closure</button>
-            </form>
-        </details>
-    </x-workspace.section>
-</main>
-</body>
-</html>
+    <x-admin.card title="Add date override" description="Use special opening hours or record a full-day closure.">
+        <div class="row g-3">
+            <div class="col-12 col-xl-7">
+                <details class="border rounded-3 p-3">
+                    <summary class="fw-semibold">Special opening hours</summary>
+                    <form method="post" action="{{ route('availability.store', $parameters) }}" class="mt-3">
+                        @csrf
+                        <input type="hidden" name="kind" value="opening">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label" for="opening-date">Date</label>
+                                <input class="form-control" id="opening-date" type="date" name="local_date" required>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label" for="opening-start">Start</label>
+                                <input class="form-control" id="opening-start" type="time" name="starts_at" required>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label" for="opening-end">End (HH:MM)</label>
+                                <input class="form-control" id="opening-end" type="text" name="ends_at" placeholder="24:00" maxlength="5" required>
+                            </div>
+                            <div class="col-12 col-md-auto">
+                                <button class="btn btn-primary" type="submit">Add opening hours</button>
+                            </div>
+                        </div>
+                    </form>
+                </details>
+            </div>
+            <div class="col-12 col-xl-5">
+                <details class="border rounded-3 p-3">
+                    <summary class="fw-semibold">Full-day closure</summary>
+                    <form method="post" action="{{ route('availability.store', $parameters) }}" class="mt-3">
+                        @csrf
+                        <input type="hidden" name="kind" value="closure">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md">
+                                <label class="form-label" for="closure-date">Date</label>
+                                <input class="form-control" id="closure-date" type="date" name="local_date" required>
+                            </div>
+                            <div class="col-12 col-md-auto">
+                                <button class="btn btn-outline-danger" type="submit">Add closure</button>
+                            </div>
+                        </div>
+                    </form>
+                </details>
+            </div>
+        </div>
+    </x-admin.card>
+@endsection

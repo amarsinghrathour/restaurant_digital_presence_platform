@@ -4,9 +4,11 @@ use App\Domain\Restaurants\RecordQrScan;
 use App\Domain\Restaurants\ResolveRestaurantQrCode;
 use App\Domain\Restaurants\RestaurantDomainPublicRouter;
 use App\Http\Controllers\CustomRestaurantPublicController;
+use App\Http\Controllers\PlatformAdminController;
 use App\Http\Controllers\PublicMenuController;
 use App\Http\Controllers\QrAnalyticsController;
 use App\Http\Controllers\RestaurantWorkspaceController;
+use App\Http\Controllers\WorkspaceOverviewController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +32,16 @@ require __DIR__.'/theme-studio.php';
 require __DIR__.'/qr-codes.php';
 require __DIR__.'/qr-print.php';
 require __DIR__.'/custom-domains.php';
+
+Route::get('/app', WorkspaceOverviewController::class)->middleware('auth:web')->name('workspace.overview');
+
+Route::middleware('auth:platform')->prefix('platform')->name('platform.admin.')->controller(PlatformAdminController::class)->group(function (): void {
+    Route::get('/', 'restaurants')->name('restaurants');
+    Route::post('/restaurants', 'onboardRestaurant')->name('restaurants.store');
+    Route::get('/plans', 'plans')->name('plans');
+    Route::post('/plans', 'savePlan')->name('plans.save');
+    Route::post('/plans/assign', 'assignPlan')->name('plans.assign');
+});
 
 Route::middleware('auth:web')->prefix('app/manage/{slug}')->controller(RestaurantWorkspaceController::class)->group(function () {
     Route::post('categories/{category?}', 'category')->where('category', '[0-9]{1,18}')->name('workspace.category');

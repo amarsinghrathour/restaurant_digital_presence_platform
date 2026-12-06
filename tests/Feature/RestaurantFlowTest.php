@@ -2,13 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\Restaurants;
 use App\Models\Restaurant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class RestaurantFlowTest extends TestCase
@@ -22,15 +20,12 @@ class RestaurantFlowTest extends TestCase
         $admin->forceFill(['is_platform_admin' => true])->save();
         $admin->saveAppAuthenticationSecret('testing-secret');
         $this->actingAs($admin, 'platform')->get('/platform')->assertOk()->assertSee('Onboard a restaurant');
-
-        Livewire::test(Restaurants::class)
-            ->set('name', 'Green Room')
-            ->set('ownerName', 'Menu Owner')
-            ->set('ownerEmail', 'owner@example.com')
-            ->set('password', 'local-test-password')
-            ->call('onboard')
-            ->assertHasNoErrors()
-            ->assertSee('Green Room');
+        $this->post(route('platform.admin.restaurants.store'), [
+            'name' => 'Green Room',
+            'owner_name' => 'Menu Owner',
+            'owner_email' => 'owner@example.com',
+            'password' => 'local-test-password',
+        ])->assertRedirect(route('platform.admin.restaurants'))->assertSessionHasNoErrors();
 
         $restaurant = Restaurant::where('slug', 'green-room')->firstOrFail();
         $owner = $restaurant->users()->sole();

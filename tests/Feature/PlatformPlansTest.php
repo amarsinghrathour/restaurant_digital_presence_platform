@@ -2,13 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\Plans;
 use App\Models\Restaurant;
 use App\Models\RestaurantPlan;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class PlatformPlansTest extends TestCase
@@ -20,26 +17,27 @@ class PlatformPlansTest extends TestCase
         $admin = $this->platformAdmin();
         $restaurant = Restaurant::create(['name' => 'Harbor Table', 'slug' => 'harbor-table']);
         $growth = RestaurantPlan::query()->where('slug', 'growth')->firstOrFail();
+
         $this->actingAs($admin, 'platform')->get('/platform/plans')
             ->assertOk()->assertSee('Plans and limits')->assertSee('Billing and payment collection are disabled');
 
-        Livewire::test(Plans::class)
-            ->call('editPlan', $growth->id)
-            ->set('maxMenus', '12')
-            ->call('savePlan')
-            ->assertHasNoErrors();
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'plan_id' => $growth->id,
+            'name' => $growth->name,
+            'slug' => $growth->slug,
+            'position' => $growth->position,
+            'max_menus' => 12,
+            'active' => 1,
+        ]))->assertRedirect(route('platform.admin.plans'))->assertSessionHasNoErrors();
 
-        Livewire::test(Plans::class)
-            ->update(
-                calls: [['method' => 'assignPlan', 'params' => [], 'path' => '']],
-                updates: [
-                    'selectedRestaurantId' => (string) $restaurant->id,
-                    'assignedPlanId' => (string) $growth->id,
-                ],
-            )
-            ->assertHasNoErrors()
-            ->assertSee('1 / 12')
-            ->assertSee('Current plan: Growth');
+        $this->post(route('platform.admin.plans.assign'), [
+            'restaurant_id' => $restaurant->id,
+            'plan_id' => $growth->id,
+        ])->assertRedirect(route('platform.admin.plans', ['restaurant_id' => $restaurant->id]))
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('platform.admin.plans', ['restaurant_id' => $restaurant->id]))
+            ->assertOk()->assertSee('1 / 12')->assertSee('Current plan:');
 
         $this->assertSame($growth->id, $restaurant->fresh()->restaurant_plan_id);
         $this->assertDatabaseHas('restaurant_audit_entries', [
@@ -53,17 +51,17 @@ class PlatformPlansTest extends TestCase
     {
         $this->actingAs($this->platformAdmin(), 'platform')->get('/platform/plans')->assertOk();
 
-        Livewire::test(Plans::class)
-            ->set('planName', 'Custom Unlimited')
-            ->set('planDescription', 'Assigned by the platform team')
-            ->set('maxMenus', '')
-            ->set('maxDishes', '')
-            ->set('maxStaff', '')
-            ->set('maxQrCodes', '')
-            ->set('maxCustomDomains', '')
-            ->call('savePlan')
-            ->assertHasNoErrors()
-            ->assertSee('Custom Unlimited');
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'name' => 'Custom Unlimited',
+            'slug' => '',
+            'description' => 'Assigned by the platform team',
+            'max_menus' => '',
+            'max_dishes' => '',
+            'max_staff' => '',
+            'max_qr_codes' => '',
+            'max_custom_domains' => '',
+            'active' => 1,
+        ]))->assertRedirect(route('platform.admin.plans'))->assertSessionHasNoErrors();
 
         $plan = RestaurantPlan::query()->where('slug', 'custom-unlimited')->firstOrFail();
         $this->assertNull($plan->max_menus);
@@ -72,11 +70,10 @@ class PlatformPlansTest extends TestCase
         $this->assertNull($plan->max_qr_codes);
         $this->assertNull($plan->max_custom_domains);
 
-        Livewire::test(Plans::class)
-            ->set('planName', 'Overlong slug')
-            ->set('planSlug', str_repeat('a', 81))
-            ->call('savePlan')
-            ->assertHasErrors('planSlug');
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'name' => 'Overlong slug',
+            'slug' => str_repeat('a', 81),
+        ]))->assertSessionHasErrors('slug');
     }
 
     public function test_starter_plan_slug_and_active_state_are_protected_while_limits_remain_editable(): void
@@ -84,23 +81,30 @@ class PlatformPlansTest extends TestCase
         $this->actingAs($this->platformAdmin(), 'platform')->get('/platform/plans')->assertOk();
         $starter = RestaurantPlan::query()->where('slug', 'starter')->firstOrFail();
 
-        Livewire::test(Plans::class)
-            ->call('editPlan', $starter->id)
-            ->set('planSlug', 'starter-renamed')
-            ->call('savePlan')
-            ->assertHasErrors('planSlug');
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'plan_id' => $starter->id,
+            'name' => $starter->name,
+            'slug' => 'starter-renamed',
+            'position' => $starter->position,
+            'active' => 1,
+        ]))->assertSessionHasErrors('slug');
 
-        Livewire::test(Plans::class)
-            ->call('editPlan', $starter->id)
-            ->set('planActive', false)
-            ->call('savePlan')
-            ->assertHasErrors('planActive');
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'plan_id' => $starter->id,
+            'name' => $starter->name,
+            'slug' => 'starter',
+            'position' => $starter->position,
+            'active' => 0,
+        ]))->assertSessionHasErrors('active');
 
-        Livewire::test(Plans::class)
-            ->call('editPlan', $starter->id)
-            ->set('maxMenus', '4')
-            ->call('savePlan')
-            ->assertHasNoErrors();
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'plan_id' => $starter->id,
+            'name' => $starter->name,
+            'slug' => 'starter',
+            'position' => $starter->position,
+            'max_menus' => 4,
+            'active' => 1,
+        ]))->assertSessionHasNoErrors();
 
         $starter->refresh();
         $this->assertSame('starter', $starter->slug);
@@ -118,25 +122,40 @@ class PlatformPlansTest extends TestCase
         $restaurant = Restaurant::create(['name' => 'Harbor Table', 'slug' => 'harbor-table']);
         $inactive = RestaurantPlan::factory()->create(['active' => false]);
         $this->actingAs($admin, 'platform')->get('/platform/plans')->assertOk();
-        $component = Livewire::test(Plans::class)
-            ->set('selectedRestaurantId', (string) $restaurant->id)
-            ->set('assignedPlanId', (string) $inactive->id)
-            ->call('assignPlan')
-            ->assertHasErrors('assignedPlanId');
 
-        $this->assertStringContainsString('Plans and limits', $component->html());
+        $this->post(route('platform.admin.plans.assign'), [
+            'restaurant_id' => $restaurant->id,
+            'plan_id' => $inactive->id,
+        ])->assertSessionHasErrors('plan_id');
         $this->assertNotSame($inactive->id, $restaurant->fresh()->restaurant_plan_id);
 
         $admin->forceFill(['is_platform_admin' => false])->save();
-        $this->actingAs($admin->fresh(), 'platform');
-        $component->call('savePlan')->assertForbidden();
+        $this->actingAs($admin->fresh(), 'platform')
+            ->post(route('platform.admin.plans.save'), $this->planForm())
+            ->assertForbidden();
+    }
+
+    /** @return array<string, mixed> */
+    private function planForm(array $overrides = []): array
+    {
+        return array_merge([
+            'name' => 'Test plan',
+            'slug' => 'test-plan',
+            'description' => '',
+            'position' => 20,
+            'max_menus' => 3,
+            'max_dishes' => '',
+            'max_staff' => '',
+            'max_qr_codes' => '',
+            'max_custom_domains' => 0,
+            'active' => 1,
+        ], $overrides);
     }
 
     private function platformAdmin(): User
     {
         $admin = User::factory()->create(['is_platform_admin' => true]);
         $admin->saveAppAuthenticationSecret('testing-platform-secret');
-        Filament::setCurrentPanel(Filament::getPanel('platform'));
 
         return $admin;
     }

@@ -1,11 +1,13 @@
 @if ($records->hasPages())
-    <nav class="pagination" aria-label="{{ $paginationLabel }}">
-        @if ($records->previousPageUrl())
-            <a rel="prev" href="{{ $records->previousPageUrl() }}">Previous</a>
-        @endif
-        <span>Page {{ $records->currentPage() }} of {{ $records->lastPage() }}</span>
-        @if ($records->nextPageUrl())
-            <a rel="next" href="{{ $records->nextPageUrl() }}">Next</a>
-        @endif
+    <nav class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-3" aria-label="{{ $paginationLabel }}">
+        <span class="small text-body-secondary">Page {{ $records->currentPage() }} of {{ $records->lastPage() }}</span>
+        <div class="tableleaf-actions">
+            @if ($records->previousPageUrl())
+                <a class="btn btn-outline-secondary btn-sm" rel="prev" href="{{ $records->previousPageUrl() }}">Previous</a>
+            @endif
+            @if ($records->nextPageUrl())
+                <a class="btn btn-outline-secondary btn-sm" rel="next" href="{{ $records->nextPageUrl() }}">Next</a>
+            @endif
+        </div>
     </nav>
 @endif

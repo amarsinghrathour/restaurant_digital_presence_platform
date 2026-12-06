@@ -2,8 +2,7 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Pages\Plans;
-use App\Filament\Pages\Restaurants;
+use App\Filament\Pages\PanelLogin;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -29,8 +28,9 @@ class PlatformPanelProvider extends PanelProvider
             ->default()
             ->id('platform')
             ->path('platform')
+            ->homeUrl('/platform')
             ->authGuard('platform')
-            ->login()
+            ->login(PanelLogin::class)
             ->multiFactorAuthentication(
                 AppAuthentication::make()->recoverable(),
                 isRequired: fn (): bool => (bool) config('platform.mfa_required'),
@@ -43,7 +43,7 @@ class PlatformPanelProvider extends PanelProvider
             ->brandLogo(fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2.5rem')
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): View => view('filament.brand-login'))
-            ->pages([Restaurants::class, Plans::class])
+            ->pages([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

@@ -1,58 +1,54 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex">
-    <title>Availability | {{ $restaurant->name }}</title>
-    <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
-</head>
-<body class="workspace-page">
-@include('filament.workspace-navigation')
-<main class="workspace-page-content">
-    @include('filament.workspace-back-link')
-    <x-workspace.page-header eyebrow="Menu operations" title="Availability" description="Set the times your menus and categories are available to guests." />
-    <x-workspace.feedback />
+@extends('layouts.admin')
 
-    <x-workspace.section title="Restaurant time zone" description="Schedules use the restaurant’s local time zone." id="timezone">
-        <form method="post" action="{{ route('availability.timezone', $restaurant->slug) }}" class="editor-actions">
-            @csrf @method('PATCH')
-            <label>Time zone
-                <input name="timezone" value="{{ old('timezone', $restaurant->timezone) }}" maxlength="64" placeholder="Asia/Kolkata" required>
-            </label>
-            <button type="submit">Save time zone</button>
+@section('page_title', 'Availability')
+@section('page_eyebrow', 'Menu operations')
+@section('page_description', 'Set the times your menus and categories are available to guests.')
+
+@section('content_body')
+    <x-admin.card title="Restaurant time zone" description="Schedules use the restaurant’s local time zone.">
+        <form method="post" action="{{ route('availability.timezone', $restaurant->slug) }}">
+            @csrf
+            @method('PATCH')
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-7 col-xl-5">
+                    <label class="form-label" for="timezone">Time zone</label>
+                    <input class="form-control" id="timezone" name="timezone" value="{{ old('timezone', $restaurant->timezone) }}" maxlength="64" placeholder="Asia/Kolkata" required>
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button class="btn btn-primary" type="submit">Save time zone</button>
+                </div>
+            </div>
         </form>
-    </x-workspace.section>
+    </x-admin.card>
 
-    <x-workspace.section title="Menus" description="Review the schedule state or open a menu to edit its hours." id="menus">
-        <ul class="record-list">
+    <x-admin.card title="Menus" description="Review the schedule state or open a menu to edit its hours.">
+        <div class="list-group list-group-flush">
             @forelse ($menuList as $menu)
-                <li>
-                    <a href="{{ route('availability.show', [$restaurant->slug, 'menu', $menu->id]) }}">{{ $menu->name }}</a>
-                    · {{ $availableNow['menu:'.$menu->id] ? 'Within scheduled hours' : 'Outside scheduled hours' }}
-                </li>
+                <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 px-0">
+                    <a href="{{ route('availability.show', [$restaurant->slug, 'menu', $menu->id]) }}" class="fw-semibold">{{ $menu->name }}</a>
+                    <span class="badge {{ $availableNow['menu:'.$menu->id] ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $availableNow['menu:'.$menu->id] ? 'Within scheduled hours' : 'Outside scheduled hours' }}</span>
+                </div>
             @empty
-                <li>No menus to schedule.</li>
+                <p class="tableleaf-empty-state mb-0"><span>No menus to schedule.</span></p>
             @endforelse
-        </ul>
-    </x-workspace.section>
+        </div>
+    </x-admin.card>
 
-    <x-workspace.section title="Categories" description="Category hours can override their parent menu schedule." id="categories">
-        <ul class="record-list">
+    <x-admin.card title="Categories" description="Category hours can override their parent menu schedule.">
+        <div class="list-group list-group-flush">
             @forelse ($categoryList as $category)
-                <li>
-                    <a href="{{ route('availability.show', [$restaurant->slug, 'category', $category->id]) }}">{{ $category->name }}</a>
-                    @if ($menuName = $menuNames->get($category->menu_id))
-                        <span>({{ $menuName }})</span>
-                    @endif
-                    · {{ $availableNow['category:'.$category->id] ? 'Within scheduled hours' : 'Outside scheduled hours' }}
-                </li>
+                <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 px-0">
+                    <div>
+                        <a href="{{ route('availability.show', [$restaurant->slug, 'category', $category->id]) }}" class="fw-semibold">{{ $category->name }}</a>
+                        @if ($menuName = $menuNames->get($category->menu_id))
+                            <span class="text-body-secondary">({{ $menuName }})</span>
+                        @endif
+                    </div>
+                    <span class="badge {{ $availableNow['category:'.$category->id] ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $availableNow['category:'.$category->id] ? 'Within scheduled hours' : 'Outside scheduled hours' }}</span>
+                </div>
             @empty
-                <li>No categories to schedule.</li>
+                <p class="tableleaf-empty-state mb-0"><span>No categories to schedule.</span></p>
             @endforelse
-        </ul>
-    </x-workspace.section>
-</main>
-</body>
-</html>
+        </div>
+    </x-admin.card>
+@endsection

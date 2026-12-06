@@ -119,3 +119,14 @@ Before relying on a package's API, confirm its installed version:
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+## Engineering leadership workflow
+
+For every software engineering problem, bug fix, UI correction, or feature in this project:
+
+- Act as the principal engineer: inspect the current implementation, define a staged sprint plan and acceptance criteria, coordinate implementation, review the result, and own the final integration.
+- Use multiple bounded subagent tasks for parallel implementation or focused audits when subagents are available. Assign a separate QA subagent to review behavior and regression coverage. Keep file ownership and interfaces explicit to avoid conflicting edits.
+- Maintain sprint journals in `docs/journals/`. Record scope, owners, decisions, handoffs, verification evidence, remaining risks, and the commit for each finished stage. Pass implementation context through the journal as well as agent messages.
+- Finish and verify each stage before committing or pushing it. When a remote repository is configured and the user has authorized the project's ongoing push workflow, push every completed stage and update its journal with the resulting commit.
+- Do not report a stage complete while its required implementation, review, QA, or journal entry remains outstanding. State any concrete blocker and its cause.
+- Keep backend interfaces Laravel and Blade based. Do not add a separate React or other SPA frontend. Do not introduce Node as a runtime requirement; use it only when a project build step specifically requires it.

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\Restaurants;
 use App\Models\User;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\Pages\Login;
@@ -91,16 +90,18 @@ class PlatformAuthenticationTest extends TestCase
         $this->assertSame([$unusedCode], $admin->fresh()->getAppAuthenticationRecoveryCodes());
     }
 
-    public function test_revoked_platform_admin_cannot_use_a_previous_onboarding_component(): void
+    public function test_revoked_platform_admin_cannot_onboard_a_restaurant(): void
     {
         $admin = User::factory()->create(['is_platform_admin' => true]);
         $admin->saveAppAuthenticationSecret('testing-secret');
         $this->actingAs($admin, 'platform');
-        $form = Livewire::test(Restaurants::class);
-
         $admin->forceFill(['is_platform_admin' => false])->save();
-        $this->actingAs($admin->fresh(), 'platform');
-        $form->call('onboard')->assertForbidden();
+        $this->actingAs($admin->fresh(), 'platform')->post(route('platform.admin.restaurants.store'), [
+            'name' => 'Unauthorized Restaurant',
+            'owner_name' => 'Unauthorized Owner',
+            'owner_email' => 'unauthorized@example.test',
+            'password' => 'long-testing-password',
+        ])->assertForbidden();
 
         $this->assertDatabaseCount('restaurants', 0);
         $this->assertDatabaseCount('restaurant_audit_entries', 0);

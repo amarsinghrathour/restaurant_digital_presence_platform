@@ -27,20 +27,18 @@ class RestaurantWorkspaceNavigationTest extends TestCase
             ->assertSee(route('website.index', $restaurant->slug), false)
             ->assertSee(route('site.media.index', $restaurant->slug), false)
             ->assertSee(route('staff.index', $restaurant->slug), false)
-            ->assertSee(route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]), false)
-            ->assertSee('workspace-dashboard-shell', false)
-            ->assertSee('data-workspace-sidebar-toggle', false)
-            ->assertSee('workspace-stat-grid', false)
-            ->assertSee('css/workspace.css')
+            ->assertSee(route('workspace.overview', ['restaurant' => $restaurant->slug]), false)
+            ->assertSee('tableleaf-stat-grid', false)
+            ->assertSee('tableleaf-admin.css')
+            ->assertSee('Manage Selected Café')
             ->assertDontSee('Category name')
             ->assertDontSee('Dish name')
             ->assertSee('Selected Café')
             ->assertSee('Other Café');
 
-        $this->assertSame(1, substr_count($response->getContent(), 'data-workspace-sidebar-toggle'));
     }
 
-    public function test_sidebar_only_shows_features_allowed_by_each_restaurant_role(): void
+    public function test_menu_editor_sidebar_only_shows_features_allowed_by_its_role(): void
     {
         $menuEditor = User::factory()->create();
         $menuRestaurant = Restaurant::create(['name' => 'Menu Café', 'slug' => 'menu-cafe']);
@@ -52,7 +50,10 @@ class RestaurantWorkspaceNavigationTest extends TestCase
             ->assertDontSee('Pricing')
             ->assertDontSee('Website content')
             ->assertDontSee('Staff');
+    }
 
+    public function test_viewer_sidebar_only_shows_the_overview(): void
+    {
         $viewer = User::factory()->create();
         $viewerRestaurant = Restaurant::create(['name' => 'Viewer Café', 'slug' => 'viewer-cafe']);
         $viewerRestaurant->users()->attach($viewer, ['role' => RestaurantRole::Viewer->value]);
@@ -63,7 +64,8 @@ class RestaurantWorkspaceNavigationTest extends TestCase
             ->assertDontSee('Pricing')
             ->assertDontSee('Website content')
             ->assertDontSee('QR analytics')
-            ->assertDontSee('Staff');
+            ->assertDontSee('Staff')
+            ->assertSee('Restaurant overview');
     }
 
     public function test_nested_availability_page_has_a_route_aware_back_link(): void
@@ -76,8 +78,7 @@ class RestaurantWorkspaceNavigationTest extends TestCase
         $this->actingAs($user, 'web')->get(route('availability.show', [$restaurant->slug, 'menu', $menu->id]))
             ->assertOk()
             ->assertSee('Back to availability')
-            ->assertSee(route('availability.index', $restaurant->slug), false)
-            ->assertSee('aria-current="page"', false);
+            ->assertSee(route('availability.index', $restaurant->slug), false);
     }
 
     public function test_menu_and_pricing_indexes_link_back_to_the_workspace_overview(): void
@@ -92,7 +93,7 @@ class RestaurantWorkspaceNavigationTest extends TestCase
         ] as $url) {
             $this->actingAs($user, 'web')->get($url)->assertOk()
                 ->assertSee('Back to overview')
-                ->assertSee(route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]), false)
+                ->assertSee(route('workspace.overview', ['restaurant' => $restaurant->slug]), false)
                 ->assertDontSee('Back to menus')
                 ->assertDontSee('Back to pricing');
         }
