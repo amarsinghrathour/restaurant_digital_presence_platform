@@ -11,15 +11,17 @@
 </head>
 <body class="workspace-page">
 @include('filament.workspace-navigation')
-<header class="qr-print-controls">
-    @include('filament.workspace-back-link')
-    <button type="button" data-print-card hidden>Print card</button>
-    <nav aria-label="QR code downloads">
-        <a href="{{ route('workspace.qr-prints.download', [$restaurant->slug, $key, 'svg']) }}">Download SVG</a>
-        <a href="{{ route('workspace.qr-prints.download', [$restaurant->slug, $key, 'png']) }}">Download PNG</a>
-        <a href="{{ route('workspace.qr-prints.download', [$restaurant->slug, $key, 'pdf']) }}">Download PDF</a>
-    </nav>
-</header>
+<div class="qr-print-controls">
+    <x-workspace.page-header eyebrow="Guests and QR" title="Printable QR card" :description="$restaurant->name">
+        @include('filament.workspace-back-link')
+        <button type="button" data-print-card hidden>Print card</button>
+        <nav aria-label="QR code downloads">
+            <a href="{{ route('workspace.qr-prints.download', [$restaurant->slug, $key, 'svg']) }}">Download SVG</a>
+            <a href="{{ route('workspace.qr-prints.download', [$restaurant->slug, $key, 'png']) }}">Download PNG</a>
+            <a href="{{ route('workspace.qr-prints.download', [$restaurant->slug, $key, 'pdf']) }}">Download PDF</a>
+        </nav>
+    </x-workspace.page-header>
+</div>
 <main class="qr-print-card">
     <h1>{{ $restaurant->name }}</h1>
     <p class="qr-print-label">{{ $label }}</p>

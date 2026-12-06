@@ -7,8 +7,9 @@
     };
     $enabled = (bool) $pageValue('enabled', $page?->enabled ?? false);
 @endphp
-<details class="editor-card" @if ($pageErrors->any()) open @endif>
+<details @if ($pageErrors->any()) open @endif>
     <summary>{{ $type->label() }} · {{ $page?->enabled ? 'Enabled' : 'Hidden' }}</summary>
+    <x-workspace.section>
     @if ($pageErrors->any())
         <ul role="alert">
             @foreach ($pageErrors->all() as $error)<li>{{ $error }}</li>@endforeach
@@ -28,4 +29,5 @@
         <label class="editor-wide">Page text <textarea name="body" rows="6" maxlength="12000">{{ $pageValue('body', $page?->body) }}</textarea></label>
         <div class="editor-wide"><button type="submit">Save {{ $type->label() }} page</button></div>
     </form>
+    </x-workspace.section>
 </details>

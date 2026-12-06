@@ -11,12 +11,15 @@
 @include('filament.workspace-navigation')
 <main class="editor-container">
     @include('filament.workspace-back-link')
-    <h1>Check the theme settings</h1>
-    <ul role="alert">
-        @foreach ($validationErrors as $error)
-            <li>{{ $error }}</li>
-        @endforeach
-    </ul>
+    <x-workspace.page-header eyebrow="Menu preview" title="Check the theme settings"
+        description="Correct these settings before refreshing the preview." />
+    <x-workspace.section>
+        <ul role="alert">
+            @foreach ($validationErrors as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </x-workspace.section>
 </main>
 </body>
 </html>

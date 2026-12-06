@@ -10,19 +10,15 @@
 @include('filament.workspace-navigation')
 <main class="editor-container">
     @include('filament.workspace-back-link')
-    <h1>Website settings</h1>
-    <p>{{ $restaurant->name }}</p>
-    @if (session('status'))
-        <p role="status">{{ session('status') }}</p>
-    @endif
+    <x-workspace.page-header eyebrow="Restaurant website" title="Website settings"
+        description="Manage public pages and contact details for {{ $restaurant->name }}." />
+    <x-workspace.feedback />
     @include('website-admin.profile')
-    <section>
-        <h2>Website pages</h2>
-        <p>Enable the pages guests can visit and set their order in the website navigation.</p>
+    <x-workspace.section title="Website pages" description="Enable the pages guests can visit and set their order in the website navigation.">
         @foreach ($pageTypes as $type)
             @include('website-admin.page', ['type' => $type, 'page' => $pages->get($type->value)])
         @endforeach
-    </section>
+    </x-workspace.section>
 </main>
 </body>
 </html>

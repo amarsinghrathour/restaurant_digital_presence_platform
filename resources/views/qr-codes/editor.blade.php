@@ -16,17 +16,11 @@
 </head>
 <body class="standalone-editor workspace-page">
 @include('filament.workspace-navigation')
-<main class="editor-container">
+<main class="workspace-page-content editor-container">
     @include('filament.workspace-back-link')
-    <h1>{{ $title }}</h1>
-    <p>{{ $restaurant->name }}</p>
-    @if ($errors->any())
-        <ul role="alert">
-            @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
-        </ul>
-    @endif
-    <section class="editor-card">
-        <h2>Destination and appearance</h2>
+    <x-workspace.page-header eyebrow="Guests and QR" :title="$title" :description="$restaurant->name" />
+    <x-workspace.feedback />
+    <x-workspace.section title="Destination and appearance">
         <form method="post" action="{{ $code->exists ? route('workspace.qr-codes.update', [$restaurant->slug, $code->id]) : route('workspace.qr-codes.store', $restaurant->slug) }}" class="editor-grid">
             @csrf
             @if ($code->exists) @method('PUT') @endif
@@ -70,16 +64,14 @@
             </label>
             <div class="editor-wide"><button type="submit">Save QR code</button></div>
         </form>
-    </section>
+    </x-workspace.section>
     @if ($code->exists)
-        <section class="editor-card">
-            <h2>Replace QR link</h2>
-            <p>Regenerating expires the previous link. Replace any printed QR codes that use it.</p>
+        <x-workspace.section title="Replace QR link" description="Regenerating expires the previous link. Replace any printed QR codes that use it.">
             <form method="post" action="{{ route('workspace.qr-codes.regenerate', [$restaurant->slug, $code->id]) }}">
                 @csrf
                 <button type="submit">Regenerate QR link</button>
             </form>
-        </section>
+        </x-workspace.section>
     @endif
 </main>
 </body>

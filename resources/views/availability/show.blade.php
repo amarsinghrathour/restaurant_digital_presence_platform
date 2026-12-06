@@ -15,15 +15,12 @@
 </head>
 <body class="workspace-page">
 @include('filament.workspace-navigation')
-<main class="menu-body">
+<main class="workspace-page-content">
     @include('filament.workspace-back-link')
-    <h1>{{ $target->name }} availability</h1>
-    <p>{{ ucfirst($type) }} · {{ $restaurant->timezone }}</p>
-    @include('availability.feedback')
+    <x-workspace.page-header eyebrow="{{ ucfirst($type) }} availability" :title="$target->name" :description="$restaurant->timezone" />
+    <x-workspace.feedback />
 
-    <section aria-labelledby="windows-heading">
-        <h2 id="windows-heading">Scheduled hours</h2>
-        <p>Date overrides replace weekly hours on the selected date. Weekly hours can span midnight.</p>
+    <x-workspace.section title="Scheduled hours" description="Date overrides replace weekly hours on that date. Weekly hours can span midnight." id="scheduled-hours">
         <ul class="record-list">
             @forelse ($windows as $window)
                 <li>
@@ -42,10 +39,9 @@
                 <li>Available every day when the {{ $type }} is enabled.</li>
             @endforelse
         </ul>
-    </section>
+    </x-workspace.section>
 
-    <section aria-labelledby="weekly-heading">
-        <h2 id="weekly-heading">Add weekly hours</h2>
+    <x-workspace.section title="Add weekly hours" id="weekly-hours">
         <form method="post" action="{{ route('availability.store', $parameters) }}" class="editor-actions">
             @csrf
             <input type="hidden" name="kind" value="weekly">
@@ -60,10 +56,9 @@
             <label>End (HH:MM) <input type="text" name="ends_at" placeholder="24:00" maxlength="5" required></label>
             <button type="submit">Add weekly hours</button>
         </form>
-    </section>
+    </x-workspace.section>
 
-    <section aria-labelledby="date-heading">
-        <h2 id="date-heading">Add date override</h2>
+    <x-workspace.section title="Add date override" description="Use special opening hours or record a full-day closure." id="date-override">
         <details>
             <summary>Special opening hours</summary>
             <form method="post" action="{{ route('availability.store', $parameters) }}" class="editor-actions">
@@ -84,7 +79,7 @@
                 <button type="submit">Add closure</button>
             </form>
         </details>
-    </section>
+    </x-workspace.section>
 </main>
 </body>
 </html>

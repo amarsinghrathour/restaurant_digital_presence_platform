@@ -4,8 +4,7 @@
         ->first();
     $workspaceBackTarget = match (true) {
         request()->routeIs('filament.restaurant.pages.workspace') => ['home', [], 'Back to Tableleaf home'],
-        request()->routeIs('workspace.catalog.*') => ['workspace.catalog.index', [$workspaceBackRestaurant?->slug], 'Back to menus'],
-        request()->routeIs('workspace.pricing.*') => ['workspace.pricing.index', [$workspaceBackRestaurant?->slug], 'Back to pricing'],
+        request()->routeIs('workspace.catalog.*', 'workspace.pricing.*') => ['filament.restaurant.pages.workspace', ['restaurant' => $workspaceBackRestaurant?->slug], 'Back to overview'],
         request()->routeIs('availability.show') => ['availability.index', [$workspaceBackRestaurant?->slug], 'Back to availability'],
         request()->routeIs('availability.*') => ['filament.restaurant.pages.workspace', ['restaurant' => $workspaceBackRestaurant?->slug], 'Back to overview'],
         request()->routeIs('website.page', 'website.profile') => ['website.index', [$workspaceBackRestaurant?->slug], 'Back to website settings'],

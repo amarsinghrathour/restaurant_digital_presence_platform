@@ -10,13 +10,12 @@
 </head>
 <body class="workspace-page">
 @include('filament.workspace-navigation')
-<main class="menu-body">
+<main class="workspace-page-content">
     @include('filament.workspace-back-link')
-    <h1>Availability</h1>
-    @include('availability.feedback')
+    <x-workspace.page-header eyebrow="Menu operations" title="Availability" description="Set the times your menus and categories are available to guests." />
+    <x-workspace.feedback />
 
-    <section aria-labelledby="timezone-heading">
-        <h2 id="timezone-heading">Restaurant time zone</h2>
+    <x-workspace.section title="Restaurant time zone" description="Schedules use the restaurant’s local time zone." id="timezone">
         <form method="post" action="{{ route('availability.timezone', $restaurant->slug) }}" class="editor-actions">
             @csrf @method('PATCH')
             <label>Time zone
@@ -24,10 +23,9 @@
             </label>
             <button type="submit">Save time zone</button>
         </form>
-    </section>
+    </x-workspace.section>
 
-    <section aria-labelledby="menus-heading">
-        <h2 id="menus-heading">Menus</h2>
+    <x-workspace.section title="Menus" description="Review the schedule state or open a menu to edit its hours." id="menus">
         <ul class="record-list">
             @forelse ($menuList as $menu)
                 <li>
@@ -38,10 +36,9 @@
                 <li>No menus to schedule.</li>
             @endforelse
         </ul>
-    </section>
+    </x-workspace.section>
 
-    <section aria-labelledby="categories-heading">
-        <h2 id="categories-heading">Categories</h2>
+    <x-workspace.section title="Categories" description="Category hours can override their parent menu schedule." id="categories">
         <ul class="record-list">
             @forelse ($categoryList as $category)
                 <li>
@@ -55,7 +52,7 @@
                 <li>No categories to schedule.</li>
             @endforelse
         </ul>
-    </section>
+    </x-workspace.section>
 </main>
 </body>
 </html>

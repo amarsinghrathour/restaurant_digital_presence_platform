@@ -8,44 +8,34 @@
 </head>
 <body class="standalone-editor workspace-page">
 @include('filament.workspace-navigation')
-<main class="editor-container">
+<main class="workspace-page-content editor-container">
     @include('filament.workspace-back-link')
-    <h1>Custom domains</h1>
-    <p>{{ $restaurant->name }}</p>
-
-    @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
-    @if ($errors->any())
-        <div role="alert">
-            @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
-        </div>
-    @endif
+    <x-workspace.page-header eyebrow="Restaurant settings" title="Custom domains" :description="$restaurant->name" />
+    <x-workspace.feedback />
 
     @if (is_array(session('dns_record')))
-        <section class="editor-card" aria-labelledby="dns-record-heading">
-            <h2 id="dns-record-heading">Add this DNS TXT record</h2>
+        <x-workspace.section title="Add this DNS TXT record" id="dns-record">
             <p>The value appears only after the domain is added. Keep this page open until you have copied it.</p>
             <dl>
                 <div><dt>Name / host</dt><dd><code>{{ session('dns_record')['name'] }}</code></dd></div>
                 <div><dt>Value</dt><dd><code>{{ session('dns_record')['value'] }}</code></dd></div>
             </dl>
-        </section>
+        </x-workspace.section>
     @endif
 
-    <section class="editor-card" aria-labelledby="domain-add-heading">
-        <h2 id="domain-add-heading">Connect a hostname</h2>
-        <p>Enter a hostname such as <code>menu.example.com</code>. Do not include a scheme or path.</p>
+    <x-workspace.section title="Connect a hostname" description="Enter a hostname such as menu.example.com. Do not include a scheme or path." id="domain-add">
         <form method="post" action="{{ route('restaurant-domains.store', $restaurant->slug) }}" class="editor-grid">
             @csrf
             <label class="editor-wide">Hostname<input name="domain" type="text" value="{{ old('domain') }}" maxlength="253" required autocomplete="off" placeholder="menu.example.com"></label>
             <div class="editor-actions editor-wide"><button type="submit">Add domain</button></div>
         </form>
         <p>Plan {{ $plan->name }} uses {{ $usage['custom_domains'] }} of {{ $plan->max_custom_domains === null ? 'unlimited' : $plan->max_custom_domains }} custom domains.</p>
-    </section>
+    </x-workspace.section>
 
-    <section aria-label="Connected hostnames">
+    <x-workspace.section title="Connected hostnames" id="connected-hostnames">
         @forelse ($domains as $domain)
-            <article class="editor-card">
-                <h2>{{ $domain->domain }}</h2>
+            <article class="workspace-record">
+                <h3>{{ $domain->domain }}</h3>
                 <dl>
                     <div><dt>DNS ownership</dt><dd>{{ $domain->verified_at ? 'Verified' : 'Pending TXT verification' }}</dd></div>
                     <div><dt>TLS certificate</dt><dd>{{ $domain->tls_verified_at ? 'HTTPS preflight passed' : 'Pending Hostinger certificate and HTTPS preflight' }}</dd></div>
@@ -72,9 +62,9 @@
                 </form>
             </article>
         @empty
-            <p>No custom hostnames have been added.</p>
+            <p class="workspace-empty-state">No custom hostnames have been added.</p>
         @endforelse
-    </section>
+    </x-workspace.section>
 </main>
 </body>
 </html>

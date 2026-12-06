@@ -11,13 +11,10 @@
 @include('filament.workspace-navigation')
 <main class="editor-container">
     @include('filament.workspace-back-link')
-    <h1>Website images for {{ $restaurant->name }}</h1>
-    @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
-    @if ($errors->any())
-        <ul role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-    @endif
-    <section class="editor-card">
-        <h2>Upload an image</h2>
+    <x-workspace.page-header eyebrow="Restaurant website" title="Website images"
+        description="Upload and organize images for {{ $restaurant->name }}." />
+    <x-workspace.feedback />
+    <x-workspace.section title="Upload an image">
         <form method="post" action="{{ route('site.media.store', $restaurant->slug) }}" enctype="multipart/form-data" class="editor-grid">
             @csrf
             <label>Placement<select name="kind" required>
@@ -49,9 +46,8 @@
             </select></label>
             <div class="editor-wide"><button type="submit">Upload image</button></div>
         </form>
-    </section>
-    <section class="editor-card">
-        <h2>Saved images</h2>
+    </x-workspace.section>
+    <x-workspace.section title="Saved images">
         <div class="editor-grid">
             @forelse ($images as $image)
                 <article class="editor-card">
@@ -76,7 +72,7 @@
             @endforelse
         </div>
         {{ $images->links() }}
-    </section>
+    </x-workspace.section>
 </main>
 </body>
 </html>

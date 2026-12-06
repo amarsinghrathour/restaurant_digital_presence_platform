@@ -6,8 +6,7 @@
         return is_scalar($value) ? (string) $value : '';
     };
 @endphp
-<section class="editor-card">
-    <h2>Restaurant profile</h2>
+<x-workspace.section title="Restaurant profile">
     @if ($profileErrors->any())
         <ul role="alert">
             @foreach ($profileErrors->all() as $error)<li>{{ $error }}</li>@endforeach
@@ -49,4 +48,4 @@
         </fieldset>
         <div class="editor-wide"><button type="submit">Save restaurant profile</button></div>
     </form>
-</section>
+</x-workspace.section>

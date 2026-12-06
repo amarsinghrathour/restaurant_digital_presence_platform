@@ -12,27 +12,15 @@
 @include('filament.workspace-navigation')
 <main class="editor-container theme-studio" data-theme-studio data-palettes="{{ json_encode($paletteDefaults, JSON_THROW_ON_ERROR) }}">
     @include('filament.workspace-back-link')
-    <header class="studio-heading">
-        <div>
-            <h1>Theme studio</h1>
-            <p>{{ $restaurant->name }}</p>
-        </div>
-        <p>{{ $restaurant->published_at ? 'Published' : 'Unpublished' }}</p>
-    </header>
-
-    @if (session('status'))
-        <p class="studio-feedback" role="status">{{ session('status') }}</p>
-    @endif
-    @if ($errors->any())
-        <div class="studio-feedback" role="alert">
-            @foreach ($errors->all() as $error)
-                <p>{{ $error }}</p>
-            @endforeach
-        </div>
-    @endif
+    <x-workspace.page-header eyebrow="Theme studio" title="{{ $restaurant->name }}"
+        description="Choose the look and content of your public menu." class="studio-heading">
+        <span>{{ $restaurant->published_at ? 'Published' : 'Unpublished' }}</span>
+    </x-workspace.page-header>
+    <x-workspace.feedback />
 
     <div class="studio-workbench">
-        <form method="post" class="editor-card studio-settings" action="{{ route('theme-studio.save', $restaurant->slug) }}" data-studio-form>
+        <x-workspace.section class="studio-settings">
+        <form method="post" action="{{ route('theme-studio.save', $restaurant->slug) }}" data-studio-form>
             @csrf
             <input type="hidden" name="revision" value="{{ $restaurant->theme_revision }}">
             <fieldset class="editor-grid">
@@ -92,8 +80,9 @@
                 <button class="studio-primary" type="submit" name="intent" value="publish">Publish theme</button>
             </div>
         </form>
+        </x-workspace.section>
 
-        <section class="editor-card studio-preview" aria-labelledby="studio-preview-label">
+        <x-workspace.section class="studio-preview">
             <header class="studio-preview-header">
                 <h2 id="studio-preview-label">Menu preview</h2>
                 <div class="editor-actions" role="group" aria-label="Preview screen size" data-size-controls hidden>
@@ -105,11 +94,10 @@
                 <iframe class="studio-preview-frame" title="{{ $restaurant->name }} menu preview" name="restaurant-theme-preview"
                     sandbox="allow-same-origin" referrerpolicy="no-referrer" data-preview-frame></iframe>
             </div>
-        </section>
+        </x-workspace.section>
     </div>
 
-    <section class="editor-card studio-history">
-        <h2>Published history</h2>
+    <x-workspace.section title="Published history" class="studio-history">
         @if ($history->isEmpty())
             <p>No themes have been published yet.</p>
         @else
@@ -142,7 +130,7 @@
                 </nav>
             @endif
         @endif
-    </section>
+    </x-workspace.section>
 </main>
 </body>
 </html>

@@ -8,31 +8,29 @@
 </head>
 <body class="standalone-editor workspace-page">
 @include('filament.workspace-navigation')
-<main class="editor-container">
+<main class="workspace-page-content editor-container">
     @include('filament.workspace-back-link')
-    <h1>QR codes</h1>
-    <p>{{ $restaurant->name }}</p>
-    @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
-    <p><a href="{{ route('workspace.qr-codes.create', $restaurant->slug) }}">Create QR code</a></p>
+    <x-workspace.page-header eyebrow="Guests and QR" title="QR codes" :description="$restaurant->name">
+        <a class="workspace-button workspace-button-primary" href="{{ route('workspace.qr-codes.create', $restaurant->slug) }}">Create QR code</a>
+    </x-workspace.page-header>
+    <x-workspace.feedback />
     @if (! $restaurant->published_at)
         <p>Publish the restaurant website to activate public QR destinations.</p>
     @endif
 
-    <section class="editor-card">
-        <h2>Original menu code</h2>
-        <p>This code always opens the default menu when the restaurant is published.</p>
+    <x-workspace.section title="Original menu code" description="This code always opens the default menu when the restaurant is published.">
         <div class="editor-actions">
             @if ($restaurant->published_at)
                 <a href="{{ route('menu.qr', $restaurant->qr_key) }}">Open menu link</a>
             @endif
             <a href="{{ route('workspace.qr-prints.show', [$restaurant->slug, $restaurant->qr_key]) }}">Print or download</a>
         </div>
-    </section>
+    </x-workspace.section>
 
-    <section aria-label="Managed QR codes">
+    <x-workspace.section title="Managed QR codes">
         @forelse ($codes as $code)
-            <article class="editor-card">
-                <h2>{{ $code->name }}</h2>
+            <article class="workspace-record">
+                <h3>{{ $code->name }}</h3>
                 <p>
                     {{ $code->destination->label() }}
                     @if ($code->table_label) · {{ $code->table_label }} @endif
@@ -58,9 +56,9 @@
                 </div>
             </article>
         @empty
-            <p>Your custom QR codes will appear here.</p>
+            <p class="workspace-empty-state">Your custom QR codes will appear here.</p>
         @endforelse
-    </section>
+    </x-workspace.section>
 
     @if ($codes->hasPages())
         <nav class="editor-actions" aria-label="QR code pages">

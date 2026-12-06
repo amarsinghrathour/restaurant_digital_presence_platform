@@ -6,47 +6,17 @@
     <title>Pricing · {{ $restaurant->name }} · Tableleaf</title>
     <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
-    <style>
-        .pricing { width: min(calc(100% - 2rem), 76rem); margin: 0 auto 4rem; }
-        .pricing h1 { margin-bottom: .5rem; }
-        .pricing section, .pricing article { background: white; border-radius: .75rem; padding: clamp(1rem, 3vw, 1.6rem); margin: 1rem 0; }
-        .pricing h2 { margin-bottom: .8rem; }
-        .pricing form { margin: .7rem 0; }
-        .pricing .landing-cta { margin-top: 0; padding: .55rem .8rem; border: 0; cursor: pointer; font: inherit; font-weight: 650; }
-        .pricing summary { cursor: pointer; font-weight: 650; }
-        .pricing details, .pricing article header { margin: .75rem 0; }
-        .pricing .target { display: flex; align-items: baseline; gap: .5rem; padding-top: .7rem; }
-        .pricing .target input { flex: none; }
-        .pricing .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-        .pricing .table-scroll { overflow-x: auto; }
-        .pricing table { width: 100%; min-width: 33rem; text-align: start; border-collapse: collapse; }
-        .pricing th, .pricing td { text-align: start; padding: .55rem; border-bottom: 1px solid #dce1d9; vertical-align: top; }
-        .pricing .quiet { margin: .6rem 0; }
-        .pricing .pagination { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
-    </style>
 </head>
 <body class="landing workspace-page">
 @include('filament.workspace-navigation')
 
-    <main class="pricing">
+    <main class="workspace-page-content pricing">
         @include('filament.workspace-back-link')
-        <h1>Pricing</h1>
-        <p>{{ $restaurant->name }} · {{ $restaurant->currency }}</p>
+        <x-workspace.page-header eyebrow="Menu operations" title="Pricing" :description="$restaurant->name.' · '.$restaurant->currency" />
 
-        @if (session('status'))
-            <p role="status">{{ session('status') }}</p>
-        @endif
-        @if ($errors->any())
-            <ul role="alert">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        @endif
+        <x-workspace.feedback />
 
-        <section aria-labelledby="bulk-heading">
-            <h2 id="bulk-heading">Bulk price change</h2>
-            <p>Select prices on this page. Enter a positive value to increase or a negative value to reduce both regular and discount prices.</p>
+        <x-workspace.section title="Bulk price change" description="Enter a positive value to increase or a negative value to reduce regular and discount prices." id="bulk">
             <form id="bulk-price-form" class="editor-actions" method="post" action="{{ route('workspace.pricing.bulk', $restaurant->slug) }}">
                 @csrf
                 <label>Adjustment type
@@ -60,12 +30,11 @@
                 </label>
                 <button class="landing-cta" type="submit">Apply to selected prices</button>
             </form>
-        </section>
+        </x-workspace.section>
 
         <div aria-label="Dish and variant prices">
             @forelse ($items as $item)
-                <article>
-                    <h2>{{ $item->name }}</h2>
+                <x-workspace.section :title="$item->name" :id="'dish-'.$item->getKey()" class="pricing-item">
                     @include('pricing.target', ['target' => $item, 'targetKey' => (string) $item->getKey(), 'label' => 'Base price'])
 
                     @foreach ($item->variants as $variant)
@@ -87,15 +56,14 @@
                             <button class="landing-cta" type="submit">Create variant</button>
                         </form>
                     </details>
-                </article>
+                </x-workspace.section>
             @empty
                 <p class="quiet">Add a dish in the restaurant workspace to manage its price.</p>
             @endforelse
             @include('pricing.pagination', ['records' => $items, 'paginationLabel' => 'Dish pages'])
         </div>
 
-        <section aria-labelledby="scheduled-heading">
-            <h2 id="scheduled-heading">Scheduled prices</h2>
+        <x-workspace.section title="Scheduled prices" id="scheduled">
             @if ($scheduled->isEmpty())
                 <p>No pricing changes are scheduled.</p>
             @else
@@ -122,10 +90,9 @@
                 </div>
                 @include('pricing.pagination', ['records' => $scheduled, 'paginationLabel' => 'Scheduled price pages'])
             @endif
-        </section>
+        </x-workspace.section>
 
-        <section aria-labelledby="history-heading">
-            <h2 id="history-heading">Price history</h2>
+        <x-workspace.section title="Price history" id="history">
             @if ($history->isEmpty())
                 <p>No price changes have been recorded.</p>
             @else
@@ -157,7 +124,7 @@
                 </div>
                 @include('pricing.pagination', ['records' => $history, 'paginationLabel' => 'Price history pages'])
             @endif
-        </section>
+        </x-workspace.section>
     </main>
 </body>
 </html>

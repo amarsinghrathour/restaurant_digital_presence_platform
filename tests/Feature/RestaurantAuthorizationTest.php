@@ -46,7 +46,7 @@ class RestaurantAuthorizationTest extends TestCase
     {
         [$restaurant, $item] = $this->openWorkspace(RestaurantRole::MenuEditor);
         $dishes = "/app/manage/{$restaurant->slug}/dishes";
-        $this->get('/app')->assertOk()->assertSee('Add category')->assertDontSee('Open theme studio');
+        $this->get('/app')->assertOk()->assertSee('Manage your restaurant')->assertSee('Menus and dishes')->assertDontSee('Theme studio');
         $this->post("$dishes/{$item->id}", $this->itemData($item) + [
             'price' => '500.00',
         ])->assertSessionHasErrors('price');
@@ -70,7 +70,7 @@ class RestaurantAuthorizationTest extends TestCase
         [$restaurant, $item] = $this->openWorkspace(RestaurantRole::PricingManager);
         $dishes = "/app/manage/{$restaurant->slug}/dishes";
 
-        $this->get('/app')->assertOk()->assertSee('Save price')->assertDontSee('Add dish')->assertDontSee('Archive dish');
+        $this->get('/app')->assertOk()->assertSee('Manage your restaurant')->assertSee('Pricing')->assertDontSee('Menus and dishes');
         $this->post($dishes)->assertForbidden();
         $this->post("/app/manage/{$restaurant->slug}/categories")->assertForbidden();
         $this->post("/app/theme-studio/{$restaurant->slug}")->assertForbidden();
@@ -90,7 +90,7 @@ class RestaurantAuthorizationTest extends TestCase
     {
         [$restaurant, $item] = $this->openWorkspace(RestaurantRole::Viewer);
         $workspace = "/app/manage/{$restaurant->slug}";
-        $this->get('/app')->assertOk()->assertSee('Toast')->assertDontSee('Add dish')->assertDontSee('Save price');
+        $this->get('/app')->assertOk()->assertSee('Overview')->assertSee('Green Room')->assertDontSee('Menus and dishes');
         $this->post("$workspace/categories")->assertForbidden();
         $this->post("$workspace/dishes")->assertForbidden();
         $this->post("$workspace/dishes/{$item->id}")->assertForbidden();

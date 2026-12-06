@@ -9,16 +9,12 @@
 </head>
 <body class="standalone-editor workspace-page">
 @include('filament.workspace-navigation')
-<main>
+<main class="workspace-page-content editor-container">
     @include('filament.workspace-back-link')
-    <h1>{{ $restaurant->name }} staff</h1>
-    @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
-    @if ($errors->any())
-        <ul role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-    @endif
+    <x-workspace.page-header eyebrow="Restaurant settings" title="Staff" :description="$restaurant->name" />
+    <x-workspace.feedback />
 
-    <section aria-labelledby="invite-heading">
-        <h2 id="invite-heading">Invite staff</h2>
+    <x-workspace.section title="Invite staff" id="invite">
         <form method="post" action="{{ route('staff.invite', $restaurant->slug) }}" class="editor-actions">
             @csrf
             <label>Email <input type="email" name="email" value="{{ old('email') }}" maxlength="255" required></label>
@@ -29,10 +25,9 @@
             </select></label>
             <button type="submit">Send invitation</button>
         </form>
-    </section>
+    </x-workspace.section>
 
-    <section aria-labelledby="members-heading">
-        <h2 id="members-heading">Members</h2>
+    <x-workspace.section title="Members" id="members">
         <ul class="record-list">
             @foreach ($members as $member)
                 @php($memberRole = \App\Domain\Restaurants\RestaurantRole::tryFrom((string) $member->pivot->role))
@@ -59,10 +54,9 @@
                 </li>
             @endforeach
         </ul>
-    </section>
+    </x-workspace.section>
 
-    <section aria-labelledby="invitations-heading">
-        <h2 id="invitations-heading">Invitations</h2>
+    <x-workspace.section title="Invitations" id="invitations">
         <ul class="record-list">
             @forelse ($invitations as $invitation)
                 <li>
@@ -85,7 +79,7 @@
                 <li>No invitations to manage.</li>
             @endforelse
         </ul>
-    </section>
+    </x-workspace.section>
 </main>
 </body>
 </html>

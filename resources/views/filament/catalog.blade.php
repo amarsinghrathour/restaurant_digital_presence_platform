@@ -8,20 +8,15 @@
 </head>
 <body class="standalone-editor workspace-page">
 @include('filament.workspace-navigation')
-<main class="editor-container">
+<main class="workspace-page-content">
     @include('filament.workspace-back-link')
-    <h1>Menus for {{ $restaurant->name }}</h1>
-    @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
-    @if ($errors->any())
-        <ul role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-    @endif
-    <section class="editor-card">
-        <h2>Add a menu</h2>
+    <x-workspace.page-header eyebrow="Menu operations" :title="'Menus for '.$restaurant->name" description="Organize multiple menus, arrange categories, and reuse dishes across services." />
+    <x-workspace.feedback />
+    <x-workspace.section title="Add a menu" id="add-menu">
         @include('filament.menu-form', ['menu' => null])
-    </section>
+    </x-workspace.section>
     @foreach ($menus as $menu)
-        <section class="editor-card">
-            <h2>{{ $menu->name }} @if ($menu->is_default)<small>· Default</small>@endif</h2>
+        <x-workspace.section :title="$menu->name.($menu->is_default ? ' · Default' : '')" :id="'menu-'.$menu->id">
             @include('filament.menu-form', ['menu' => $menu])
             @unless ($menu->is_default)
                 <form method="post" action="{{ route('workspace.catalog.default', [$restaurant->slug, $menu->id]) }}">
@@ -67,7 +62,7 @@
                     @endif
                 </details>
             @endforeach
-        </section>
+        </x-workspace.section>
     @endforeach
 </main>
 </body>

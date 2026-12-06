@@ -1,102 +1,105 @@
-<x-filament-panels::page>
-    @php($role = auth()->user()->restaurantRole($restaurant))
+<x-filament-panels::page class="workspace-overview">
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
-    @include('filament.workspace-back-link')
-    @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
-    @if ($errors->any())
-        <ul role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-    @endif
-    @if ($restaurants->count() > 1)
-        <form method="get" action="{{ route('filament.restaurant.pages.workspace') }}" class="editor-actions">
-            <label>Restaurant <select name="restaurant">
-                @foreach ($restaurants as $membership)
-                    <option value="{{ $membership->slug }}" @selected($restaurant->is($membership))>{{ $membership->name }}</option>
-                @endforeach
-            </select></label>
-            <x-filament::button type="submit">Switch restaurant</x-filament::button>
-        </form>
-    @endif
-    <x-filament::section :heading="$restaurant->name" :description="$restaurant->published_at ? 'Published' : 'Draft'">
-        <div class="editor-actions">
-            @if ($restaurant->published_at)
-                <x-filament::button tag="a" :href="route('menu.show', $restaurant->slug)">Open public menu</x-filament::button>
-                <x-filament::button tag="a" color="gray" :href="route('workspace.qr', $restaurant->slug)">Download QR code</x-filament::button>
+    @php($role = auth()->user()->restaurantRole($restaurant))
+
+    <div class="workspace-dashboard-shell">
+        <x-workspace.sidebar :restaurant="$restaurant" :restaurants="$restaurants" />
+
+        <div class="workspace-dashboard-main">
+            @include('filament.workspace-back-link')
+            <x-workspace.feedback />
+
+            @if ($restaurants->count() > 1)
+                <form class="workspace-restaurant-switcher" method="get" action="{{ route('filament.restaurant.pages.workspace') }}">
+                    <label for="overview-restaurant">Restaurant</label>
+                    <select id="overview-restaurant" name="restaurant">
+                        @foreach ($restaurants as $membership)
+                            <option value="{{ $membership->slug }}" @selected($restaurant->is($membership))>{{ $membership->name }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit">Switch restaurant</button>
+                </form>
             @endif
-            @if ($role?->canManageStaff() && Route::has('staff.index'))
-                <x-filament::button tag="a" color="gray" :href="route('staff.index', $restaurant->slug)">Manage staff</x-filament::button>
-            @endif
-            @if ($role?->canEditAppearance())
-                <x-filament::button tag="a" color="gray" :href="route('website.index', $restaurant->slug)">Website content</x-filament::button>
-                @if (Route::has('site.media.index'))
-                    <x-filament::button tag="a" color="gray" :href="route('site.media.index', $restaurant->slug)">Site images</x-filament::button>
-                @endif
-            @endif
-            @if ($role?->canEditMenu())
-                <x-filament::button tag="a" color="gray" :href="route('workspace.catalog.index', $restaurant->slug)">Manage menus</x-filament::button>
-                @if (Route::has('availability.index'))
-                    <x-filament::button tag="a" color="gray" :href="route('availability.index', $restaurant->slug)">Availability schedules</x-filament::button>
-                @endif
-            @endif
-            @if ($role?->canEditPrices() && Route::has('workspace.pricing.index'))
-                <x-filament::button tag="a" color="gray" :href="route('workspace.pricing.index', $restaurant->slug)">Pricing and variants</x-filament::button>
-            @endif
-            <span>{{ $restaurant->categories->count() }} categories · {{ $restaurant->items->count() }} dishes</span>
-        </div>
-    </x-filament::section>
-    <x-filament::section heading="Categories">
-        @if ($role?->canEditMenu())
-            @foreach ($restaurant->categories as $category)
-                <details class="record-list">
-                    <summary>{{ $category->name }} @if ($category->menu) · {{ $category->menu->name }} @endif</summary>
-                    @include('filament.category-form', ['category' => $category])
-                    <form method="post" action="{{ route('workspace.archive-category', [$restaurant->slug, $category->id]) }}">
-                        @csrf @method('DELETE')
-                        <x-filament::button color="danger" type="submit">Archive category</x-filament::button>
-                    </form>
-                </details>
-            @endforeach
-            @include('filament.category-form', ['category' => null])
-        @else
-            <ul class="record-list">
-                @forelse ($restaurant->categories as $category)
-                    <li>{{ $category->name }} · {{ $category->enabled ? 'Visible' : 'Hidden' }}</li>
-                @empty
-                    <li>No categories yet.</li>
-                @endforelse
-            </ul>
-        @endif
-    </x-filament::section>
-    <x-filament::section heading="Dishes">
-        @if ($role?->canEditMenu() && $restaurant->categories->isNotEmpty())
-            @include('filament.item-form', ['item' => null])
-        @elseif ($restaurant->categories->isEmpty())
-            <p>Add a category to place dishes on a menu.</p>
-        @endif
-        @foreach ($restaurant->items as $item)
-            <details class="record-list">
-                <summary>{{ $item->name }} · {{ $restaurant->currency }} {{ number_format($item->price_minor / 100, 2) }}</summary>
-                @if ($role?->canEditMenu())
-                    @if ($restaurant->categories->isNotEmpty())
-                        @include('filament.item-form', ['item' => $item])
-                    @endif
-                    <form action="{{ route('workspace.archive', [$restaurant->slug, $item->id]) }}" method="post">
-                        @csrf @method('DELETE')
-                        <x-filament::button color="danger" type="submit">Archive dish</x-filament::button>
-                    </form>
-                @elseif ($role?->canEditPrices())
-                    @include('filament.price-form', ['item' => $item])
+
+            <x-workspace.page-header
+                eyebrow="Restaurant workspace"
+                :title="$restaurant->name"
+                description="Keep your menu, guest experience, and restaurant details up to date."
+            >
+                @if ($restaurant->published_at)
+                    <a class="workspace-button workspace-button-primary" href="{{ route('menu.show', $restaurant->slug) }}" target="_blank" rel="noopener">View guest menu <span aria-hidden="true">↗</span></a>
                 @else
-                    <p>{{ $item->available ? 'Available' : 'Unavailable' }}</p>
-                    @if (filled($item->description))
-                        <p>{{ $item->description }}</p>
-                    @endif
+                    <span class="workspace-status workspace-status-draft">Website draft</span>
                 @endif
-            </details>
-        @endforeach
-    </x-filament::section>
-    @if ($role?->canEditAppearance())
-        <x-filament::section heading="Appearance">
-            <x-filament::button tag="a" :href="route('theme-studio.index', $restaurant->slug)">Open theme studio</x-filament::button>
-        </x-filament::section>
-    @endif
+            </x-workspace.page-header>
+
+            <section class="workspace-stat-grid" aria-label="Restaurant overview">
+                <x-workspace.stat label="Menus" :value="$restaurant->menus->count()" detail="Organize dishes by service" />
+                <x-workspace.stat label="Categories" :value="$restaurant->categories->count()" detail="Browseable menu sections" />
+                <x-workspace.stat label="Dishes" :value="$restaurant->items->count()" detail="Items across your menus" />
+                <x-workspace.stat
+                    label="Website"
+                    :value="$restaurant->published_at ? 'Published' : 'Draft'"
+                    :detail="$restaurant->published_at ? 'Guests can scan your QR code' : 'Review content before publishing'"
+                    :tone="$restaurant->published_at ? 'success' : 'attention'"
+                />
+            </section>
+
+            <div class="workspace-dashboard-grid">
+                <x-workspace.section
+                    class="workspace-dashboard-card"
+                    title="Manage your restaurant"
+                    description="Choose a workspace to continue. Your changes appear on the guest menu when published."
+                >
+                    <div class="workspace-action-grid">
+                        @if ($role?->canEditMenu())
+                            <x-workspace.action-link :href="route('workspace.catalog.index', $restaurant->slug)" title="Menus and dishes" description="Edit menus, categories, and dishes" icon="▤" />
+                            @if (Route::has('availability.index'))
+                                <x-workspace.action-link :href="route('availability.index', $restaurant->slug)" title="Availability" description="Set serving schedules and overrides" icon="◷" />
+                            @endif
+                        @endif
+                        @if ($role?->canEditPrices() && Route::has('workspace.pricing.index'))
+                            <x-workspace.action-link :href="route('workspace.pricing.index', $restaurant->slug)" title="Pricing" description="Update prices and variants" icon="₹" />
+                        @endif
+                        @if ($role?->canEditAppearance())
+                            <x-workspace.action-link :href="route('website.index', $restaurant->slug)" title="Website content" description="Update your restaurant profile and pages" icon="⌘" />
+                            @if (Route::has('site.media.index'))
+                                <x-workspace.action-link :href="route('site.media.index', $restaurant->slug)" title="Images" description="Manage the photos guests see" icon="▧" />
+                            @endif
+                            <x-workspace.action-link :href="route('theme-studio.index', $restaurant->slug)" title="Theme studio" description="Set the look of your public menu" icon="◐" />
+                            <x-workspace.action-link :href="route('workspace.qr-codes.index', $restaurant->slug)" title="QR codes" description="Create and print guest menu codes" icon="▦" />
+                            <x-workspace.action-link :href="route('qr-analytics.index', $restaurant->slug)" title="QR analytics" description="Review visits to your menu" icon="⌁" />
+                        @endif
+                        @if ($role?->canManageStaff())
+                            <x-workspace.action-link :href="route('staff.index', $restaurant->slug)" title="Staff" description="Invite people and manage access" icon="♧" />
+                        @endif
+                    </div>
+                </x-workspace.section>
+
+                <x-workspace.section
+                    class="workspace-dashboard-next-steps"
+                    title="Next steps"
+                    description="A short checklist to get your restaurant ready for guests."
+                >
+                    <ol class="workspace-checklist">
+                        <li @class(['is-complete' => $restaurant->categories->isNotEmpty() && $restaurant->items->isNotEmpty()])>
+                            <span class="workspace-checklist-marker" aria-hidden="true">{{ $restaurant->categories->isNotEmpty() && $restaurant->items->isNotEmpty() ? '✓' : '1' }}</span>
+                            <span><strong>Add a menu</strong><small>Arrange categories and dishes in the menu editor.</small></span>
+                            @if ($role?->canEditMenu())<a href="{{ route('workspace.catalog.index', $restaurant->slug) }}">Open</a>@endif
+                        </li>
+                        <li @class(['is-complete' => $role?->canEditAppearance() && $restaurant->published_at])>
+                            <span class="workspace-checklist-marker" aria-hidden="true">{{ $restaurant->published_at ? '✓' : '2' }}</span>
+                            <span><strong>Set up your restaurant page</strong><small>Add contact details, photos, and opening hours.</small></span>
+                            @if ($role?->canEditAppearance())<a href="{{ route('website.index', $restaurant->slug) }}">Open</a>@endif
+                        </li>
+                        <li @class(['is-complete' => (bool) $restaurant->published_at])>
+                            <span class="workspace-checklist-marker" aria-hidden="true">{{ $restaurant->published_at ? '✓' : '3' }}</span>
+                            <span><strong>Publish your menu</strong><small>Share the QR code after your menu is ready.</small></span>
+                            @if ($role?->canEditAppearance())<a href="{{ route('theme-studio.index', $restaurant->slug) }}">Review</a>@endif
+                        </li>
+                    </ol>
+                </x-workspace.section>
+            </div>
+        </div>
+    </div>
 </x-filament-panels::page>

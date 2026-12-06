@@ -9,18 +9,12 @@
 </head>
 <body class="standalone-editor workspace-page">
 @include('filament.workspace-navigation')
-<main class="editor-container qr-analytics">
+<main class="workspace-page-content editor-container qr-analytics">
     @include('filament.workspace-back-link')
-    <h1>QR analytics</h1>
-    <p>{{ $restaurant->name }}</p>
+    <x-workspace.page-header eyebrow="Guests and QR" title="QR analytics" :description="$restaurant->name" />
+    <x-workspace.feedback />
 
-    <section class="editor-card" aria-labelledby="analytics-filters">
-        <h2 id="analytics-filters">Report filters</h2>
-        @if ($errors->any())
-            <div role="alert">
-                @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
-            </div>
-        @endif
+    <x-workspace.section title="Report filters" id="analytics-filters">
         <form class="editor-grid" method="get" action="{{ route('qr-analytics.index', $restaurant->slug) }}">
             <label>Time range
                 <select name="days">
@@ -57,11 +51,9 @@
                 <a href="{{ route('qr-analytics.index', $restaurant->slug) }}">Clear filters</a>
             </div>
         </form>
-    </section>
+    </x-workspace.section>
 
-    <section class="editor-card" aria-labelledby="analytics-trend">
-        <h2 id="analytics-trend">Scan activity</h2>
-        <p>{{ $start }} to {{ $end }} in the restaurant’s time zone.</p>
+    <x-workspace.section title="Scan activity" :description="$start.' to '.$end.' in the restaurant’s time zone.'" id="analytics-trend">
         @if ($periods->isEmpty())
             <p>No successful QR redirects match these filters.</p>
         @else
@@ -91,11 +83,10 @@
             </div>
         @endif
         <p class="analytics-note">Unique visits are estimated per browser session and day. Monthly totals add those daily estimates. The same browser can count on more than one day.</p>
-    </section>
+    </x-workspace.section>
 
     <div class="analytics-breakdown">
-        <section class="editor-card" aria-labelledby="analytics-destinations">
-            <h2 id="analytics-destinations">Destinations</h2>
+        <x-workspace.section title="Destinations" id="analytics-destinations">
             <dl>
                 @forelse ($destinations as $row)
                     <div>
@@ -106,9 +97,8 @@
                     <div><dt>No destinations recorded.</dt></div>
                 @endforelse
             </dl>
-        </section>
-        <section class="editor-card" aria-labelledby="analytics-devices">
-            <h2 id="analytics-devices">Devices</h2>
+        </x-workspace.section>
+        <x-workspace.section title="Devices" id="analytics-devices">
             <dl>
                 @forelse ($devices as $row)
                     <div><dt>{{ ucfirst($row->device) }}</dt><dd>{{ number_format((int) $row->total_scans) }}</dd></div>
@@ -116,9 +106,8 @@
                     <div><dt>No devices recorded.</dt></div>
                 @endforelse
             </dl>
-        </section>
-        <section class="editor-card" aria-labelledby="analytics-referrers">
-            <h2 id="analytics-referrers">Top referrer domains</h2>
+        </x-workspace.section>
+        <x-workspace.section title="Top referrer domains" id="analytics-referrers">
             <dl>
                 @forelse ($referrers as $row)
                     <div><dt>{{ $row->referrer_host }}</dt><dd>{{ number_format((int) $row->total_scans) }}</dd></div>
@@ -126,7 +115,7 @@
                     <div><dt>No referrer domains recorded.</dt></div>
                 @endforelse
             </dl>
-        </section>
+        </x-workspace.section>
     </div>
     <p class="analytics-note">Scan records are retained for {{ $retentionDays }} days. Referrer reporting retains the hostname only.</p>
 </main>
