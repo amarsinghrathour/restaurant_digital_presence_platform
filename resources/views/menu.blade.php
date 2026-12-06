@@ -29,7 +29,13 @@
 @if ($theme['navigation'] !== 'hidden' && $categories->isNotEmpty())
     <nav class="category-nav" aria-label="Menu categories">
         @foreach ($categories as $category)
-            <a href="#category-{{ $category->id }}">{{ $category->name }}</a>
+            <a class="category-card" href="#category-{{ $category->id }}">
+                <span class="category-card-name">{{ $category->name }}</span>
+                @if ($theme['show_descriptions'] && $category->description)
+                    <span class="category-card-description">{{ $category->description }}</span>
+                @endif
+                <span class="category-card-count">{{ $category->placedItems->count() }} {{ \Illuminate\Support\Str::plural('dish', $category->placedItems->count()) }}</span>
+            </a>
         @endforeach
     </nav>
 @endif
@@ -90,6 +96,9 @@
                             @if ($item->allergens)<p class="dish-meta">Allergens: {{ implode(', ', $item->allergens) }}</p>@endif
                             @if ($item->preparation_minutes)<p class="dish-meta">{{ $item->preparation_minutes }} min preparation</p>@endif
                             @unless ($item->available)<span class="availability">Currently unavailable</span>@endunless
+                            @if (! $isPreview && $item->available && $item->public_id)
+                                <button class="dish-order-add" type="button" data-order-add data-order-id="{{ $item->public_id }}" data-order-name="{{ $item->name }}" hidden>Add to My Order</button>
+                            @endif
                         </div>
                     </article>
                 @endforeach
@@ -99,4 +108,23 @@
         <p>{{ ! $menuAvailable ? 'This menu is currently unavailable.' : (($query !== '' || $food !== '') ? 'No dishes match your filters.' : 'The menu is being updated. Please check back soon.') }}</p>
     @endforelse
 </main>
+@unless ($isPreview)
+    <button class="order-reminder-trigger" type="button" data-order-open hidden>
+        My Order <span class="order-reminder-count" data-order-count aria-live="polite">0</span>
+    </button>
+    <dialog class="order-reminder-dialog" data-order-dialog aria-labelledby="order-reminder-title">
+        <div class="order-reminder-heading">
+            <div>
+                <p class="order-reminder-eyebrow">Your table reminder</p>
+                <h2 id="order-reminder-title">My Order</h2>
+            </div>
+            <button class="order-reminder-close" type="button" data-order-close aria-label="Close order reminder">×</button>
+        </div>
+        <p class="order-reminder-help">Use this list to remember what you would like and show it to your waiter.</p>
+        <p class="order-reminder-empty" data-order-empty>No dishes added yet. Add dishes from the menu to build your reminder.</p>
+        <ul class="order-reminder-list" data-order-list></ul>
+        <div class="order-reminder-footer"><span data-order-summary>0 dishes</span><button type="button" data-order-clear>Clear list</button></div>
+    </dialog>
+    <script src="{{ asset('js/menu-order-reminder.js') }}" defer></script>
+@endunless
 @endsection

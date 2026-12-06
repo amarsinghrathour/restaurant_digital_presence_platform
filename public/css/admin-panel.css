@@ -1,0 +1,124 @@
+:root {
+    --tableleaf-forest: #214c36;
+    --tableleaf-forest-deep: #173b2a;
+    --tableleaf-surface: #ffffff;
+    --tableleaf-canvas: #f4f7f4;
+    --tableleaf-line: #dfe7e1;
+    --tableleaf-muted: #52665a;
+}
+
+.fi-body {
+    min-height: 100vh;
+    background: var(--tableleaf-canvas);
+}
+
+.fi-layout {
+    min-height: 100vh;
+}
+
+.fi-sidebar {
+    background: var(--tableleaf-surface);
+    border-inline-end: 1px solid var(--tableleaf-line);
+    box-shadow: 4px 0 24px rgb(23 59 42 / 3%);
+}
+
+.fi-sidebar-header {
+    min-height: 4.5rem;
+    border-bottom: 1px solid var(--tableleaf-line);
+}
+
+.fi-sidebar-nav {
+    padding: .75rem;
+}
+
+.fi-sidebar-group-label {
+    color: var(--tableleaf-muted);
+    font-size: .7rem;
+    font-weight: 750;
+    letter-spacing: .075em;
+    text-transform: uppercase;
+}
+
+.fi-sidebar-item-btn {
+    min-height: 2.65rem;
+    border-radius: .65rem;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.fi-sidebar-item-btn:hover {
+    background: #f1f6f2;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn:hover {
+    background: #e9f2ec;
+    color: var(--tableleaf-forest-deep);
+}
+
+.fi-topbar {
+    border-bottom: 1px solid var(--tableleaf-line);
+    background: color-mix(in srgb, var(--tableleaf-surface), transparent 4%);
+}
+
+.fi-main-ctn,
+.fi-page,
+.fi-page-content {
+    min-width: 0;
+}
+
+.fi-page {
+    width: min(100%, 96rem);
+    margin-inline: auto;
+    padding-inline: clamp(.75rem, 2.2vw, 2rem);
+}
+
+.fi-page-header-heading {
+    letter-spacing: -.025em;
+}
+
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    border-color: var(--tableleaf-line);
+    border-radius: .9rem;
+    box-shadow: 0 5px 20px rgb(23 59 42 / 4%);
+}
+
+.fi-input-wrp,
+.fi-btn {
+    border-radius: .6rem;
+}
+
+.fi-btn {
+    min-height: 2.55rem;
+}
+
+.fi-fo-field-wrp-label {
+    font-weight: 650;
+}
+
+.fi-body :focus-visible {
+    outline-color: #4d8966;
+}
+
+@media (max-width: 40rem) {
+    .fi-page {
+        padding-inline: .7rem;
+    }
+
+    .fi-page-header {
+        gap: .7rem;
+    }
+
+    .fi-section,
+    .fi-ta-ctn,
+    .fi-wi-stats-overview-stat {
+        border-radius: .7rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-sidebar-item-btn {
+        transition: none;
+    }
+}

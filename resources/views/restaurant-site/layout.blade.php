@@ -30,6 +30,7 @@
     data-theme-header="{{ $theme['header_style'] }}"
     data-theme-radius="{{ $theme['radius'] }}"
     data-theme-navigation="{{ $theme['navigation'] }}"
+    data-order-key="tableleaf-order-{{ $restaurant->slug }}"
     style="--canvas: {{ $theme['background'] }}; --ink: {{ $theme['text'] }}; --surface: {{ $theme['surface'] }}; --muted: {{ $theme['muted'] }}; --accent: {{ $theme['accent'] }}; --accent-ink: {{ $theme['accent_ink'] }}">
 @if ($isPreview)<p class="site-preview-status" role="status">Theme preview</p>@endif
 <a class="site-skip" href="#restaurant-content">Skip to restaurant content</a>

@@ -36,8 +36,9 @@ class PlatformPanelProvider extends PanelProvider
                 isRequired: fn (): bool => (bool) config('platform.mfa_required'),
             )
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Emerald,
             ])
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.admin-styles'))
             ->brandName('Tableleaf')
             ->brandLogo(fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2.5rem')

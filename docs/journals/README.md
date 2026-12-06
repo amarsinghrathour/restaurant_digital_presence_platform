@@ -13,5 +13,7 @@ The [release roadmap](../roadmap.md) defines scope and release gates. Every spri
 | 5. QR and analytics | Pushed | [Sprint 5](sprint-05.md) · [4b9a49a](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/4b9a49a) |
 | 6. Plans and domains | Pushed | [Sprint 6](sprint-06.md) · [baac615](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/baac61520bfaca1c8200555169c5ffccb49ba03c) |
 | 7. Production readiness | Pushed | [Sprint 7](sprint-07.md) · [58f50d3](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/58f50d3c6b7418e4826cd364c0212513dfc7a476) |
+| 8. Workspace navigation and branding | Pushed | [Sprint 8](sprint-08.md) · [cdcec3f](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/cdcec3f) |
+| 9. Restaurant menu and responsive admin polish | In review | [Sprint 9](sprint-09.md) |
 
 A handoff includes the feature entry points, changed schema or configuration, commands and results, and remaining work. A reviewer records the final disposition of each risk before release.

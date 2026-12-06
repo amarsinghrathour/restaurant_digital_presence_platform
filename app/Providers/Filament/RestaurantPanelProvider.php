@@ -33,6 +33,7 @@ class RestaurantPanelProvider extends PanelProvider
             ->path('app')
             ->login()
             ->passwordReset(RequestRestaurantPasswordReset::class)
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.admin-styles'))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View => view('registration.login-links'))
             ->colors([
                 'primary' => Color::Emerald,

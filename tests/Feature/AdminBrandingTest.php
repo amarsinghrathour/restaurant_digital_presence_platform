@@ -11,6 +11,7 @@ class AdminBrandingTest extends TestCase
         foreach (['/platform/login', '/app/login'] as $loginPath) {
             $this->get($loginPath)
                 ->assertOk()
+                ->assertSee('css/admin-panel.css')
                 ->assertSee('images/tableleaf-mark.png')
                 ->assertSee('images/tableleaf-admin-login.png')
                 ->assertSee('Menu, team, and guest experience in one workspace.');

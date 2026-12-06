@@ -13,15 +13,18 @@
 .theme-preview [data-preview-items] { display: grid; gap: .6rem; margin-top: .7rem; }
 .theme-preview span { display: block; padding: .6rem; border: 1px solid currentColor; border-radius: .5rem; }
 
-.standalone-editor { margin: 0; background: #f3f5f1; color: #192923; font: 1rem/1.55 system-ui, sans-serif; }
-.standalone-editor a { color: #285b43; }
+.standalone-editor { margin: 0; background: #f4f7f4; color: #192923; font: 1rem/1.55 system-ui, sans-serif; }
+.standalone-editor a { color: #214c36; }
+.standalone-editor :focus-visible { outline: 3px solid #4d8966; outline-offset: 2px; }
+.standalone-editor :is(input, textarea, select, button) { font: inherit; }
+.standalone-editor :is(input, textarea, select) { max-width: 100%; }
 .editor-container { width: min(100% - 2rem, 68rem); margin: 2rem auto; }
-.editor-card { background: #fff; border: 1px solid #d5ded7; border-radius: .75rem; padding: 1.2rem; margin: 1rem 0; }
+.editor-card { min-width: 0; background: #fff; border: 1px solid #dfe7e1; border-radius: .9rem; padding: clamp(.9rem, 2vw, 1.35rem); margin: 1rem 0; box-shadow: 0 5px 20px rgb(23 59 42 / 4%); }
 .editor-card h2 { margin-top: 0; }
 .editor-card h3 { margin-bottom: .5rem; }
 .editor-card form + form { margin-top: .7rem; }
-.editor-card button { border: 1px solid #2e5745; border-radius: .45rem; padding: .5rem .75rem; color: #1d4a35; background: #f5faf7; font: inherit; cursor: pointer; }
-.image-preview { margin: .5rem 0 0; padding: 1rem; border: 1px solid #d5ded7; border-radius: .65rem; background: #f8faf8; }
+.editor-card button { min-height: 2.55rem; border: 1px solid #2e5745; border-radius: .6rem; padding: .5rem .75rem; color: #1d4a35; background: #f5faf7; font: inherit; cursor: pointer; }
+.image-preview { margin: .5rem 0 0; padding: 1rem; border: 1px solid #dfe7e1; border-radius: .75rem; background: #f8faf8; }
 .image-preview[hidden] { display: none; }
 .image-preview img, .image-preview-image { display: block; width: min(100%, 28rem); max-height: 22rem; object-fit: contain; border-radius: .45rem; background: #e8eee9; }
 .image-preview figcaption, .image-preview-note { margin-top: .5rem; color: #40574b; font-size: .9rem; }
@@ -36,7 +39,7 @@
     gap: clamp(1rem, 2.5vw, 2.5rem);
     margin: 0;
     padding: clamp(.75rem, 2vw, 1.5rem);
-    background: #f3f5f1;
+    background: #f4f7f4;
     color: #192923;
     font: 1rem/1.55 system-ui, sans-serif;
 }
@@ -60,7 +63,7 @@
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
     padding: 1rem;
-    border: 1px solid #d5ded7;
+    border: 1px solid #dfe7e1;
     border-radius: .9rem;
     background: #fff;
     color: #192923;

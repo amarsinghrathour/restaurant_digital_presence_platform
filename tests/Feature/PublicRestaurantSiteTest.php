@@ -148,6 +148,33 @@ class PublicRestaurantSiteTest extends TestCase
         $this->get('/r/harbor')->assertOk()->assertSee('Currently closed');
     }
 
+    public function test_public_menu_uses_responsive_category_cards_that_jump_to_their_menu_section(): void
+    {
+        $restaurant = Restaurant::create(['name' => 'Harbor', 'slug' => 'harbor', 'published_at' => now()]);
+        $category = $restaurant->categories()->create([
+            'name' => 'Main courses',
+            'description' => 'Hearty plates for every craving',
+        ]);
+        $restaurant->items()->create([
+            'menu_category_id' => $category->id,
+            'name' => 'Grilled fish',
+            'price_minor' => 2200,
+            'available' => true,
+        ]);
+
+        $this->get('/r/harbor/menu')->assertOk()
+            ->assertSee('category-card')
+            ->assertSee('#category-'.$category->id, false)
+            ->assertSee('Main courses')
+            ->assertSee('Hearty plates for every craving')
+            ->assertSee('1 dish')
+            ->assertSee('Grilled fish')
+            ->assertSee('Add to My Order')
+            ->assertSee('data-order-dialog', false)
+            ->assertSee('js/menu-order-reminder.js', false)
+            ->assertSee('show it to your waiter');
+    }
+
     private function sitePage(
         Restaurant $restaurant,
         string $type,
