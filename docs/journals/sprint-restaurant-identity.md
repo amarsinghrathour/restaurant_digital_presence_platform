@@ -3,6 +3,7 @@
 **Status:** Implementation, browser review, independent review, and full-suite verification complete
 **Lead:** Principal engineer with design, implementation, and independent QA handoffs
 **Reference:** `/Users/amarrathour/Downloads/stitch_restaurant_identity_saas_platform/`
+**Code commit:** `8e9e22b` (`feat: build configurable restaurant home pages`)
 
 ## Scope and design contract
 
