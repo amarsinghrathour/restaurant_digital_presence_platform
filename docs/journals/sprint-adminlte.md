@@ -7,6 +7,17 @@
 **Code commit:** `f506306` (`feat: consolidate admin UI on Blade AdminLTE`)
 **Journal completion commit:** `63cff10` (`docs: record AdminLTE sprint verification`)
 
+## Follow-up: sidebar icons and branded footer
+
+**Status:** Complete; pushed with the sidebar icon and footer refinement
+
+- Replaced unavailable Font Awesome sidebar classes with AdminLTE's configured Bootstrap Icons for restaurant and platform navigation.
+- Added a shared Tableleaf footer with the brand mark, “Good menus make room for good moments.”, a current-year copyright, and a responsive stacked layout on narrow screens.
+- Browser review on the restaurant pricing page confirmed visible sidebar glyphs and footer text including `© 2026`; footer styles are shared across the restaurant and platform Blade shell.
+- Independent route/render probes passed (2 tests, 14 assertions): tenant and platform HTML contain the expected icon classes and shared footer; AdminLTE icon alignment and the mobile stacked footer CSS were confirmed. The QA agent had no authenticated browser session, so platform screenshot review remains open.
+- Verification: Pint passed; full suite passed (129 tests, 1,360 assertions); Blade cache/clear and `git diff --check` passed.
+- Asset note: Bootstrap Icons resolve through the configured jsDelivr fallback because this checkout does not include the local icon font package; offline icon availability remains a separate deployment asset task.
+
 ## Sprint contract
 
 - Blade views extend `resources/views/layouts/admin.blade.php`.

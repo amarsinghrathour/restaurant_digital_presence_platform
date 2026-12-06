@@ -26,8 +26,8 @@ class AppServiceProvider extends ServiceProvider
             if (request()->is('platform*')) {
                 $event->menu->add(
                     ['header' => 'PLATFORM'],
-                    ['text' => 'Restaurants', 'route' => 'platform.admin.restaurants', 'icon' => 'fas fa-fw fa-store'],
-                    ['text' => 'Plans', 'route' => 'platform.admin.plans', 'icon' => 'fas fa-fw fa-layer-group'],
+                    ['text' => 'Restaurants', 'route' => 'platform.admin.restaurants', 'icon' => 'bi bi-shop'],
+                    ['text' => 'Plans', 'route' => 'platform.admin.plans', 'icon' => 'bi bi-layers'],
                 );
 
                 return;
@@ -51,32 +51,32 @@ class AppServiceProvider extends ServiceProvider
             $slug = $restaurant->slug;
             $menu = [
                 ['header' => 'RESTAURANT'],
-                ['text' => 'Overview', 'route' => ['workspace.overview', ['restaurant' => $slug]], 'icon' => 'fas fa-fw fa-gauge'],
+                ['text' => 'Overview', 'route' => ['workspace.overview', ['restaurant' => $slug]], 'icon' => 'bi bi-speedometer2'],
             ];
 
             if ($role?->canEditMenu()) {
                 $menu[] = ['header' => 'MENU MANAGEMENT'];
-                $menu[] = ['text' => 'Menus and dishes', 'route' => ['workspace.catalog.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-book-open'];
-                $menu[] = ['text' => 'Availability', 'route' => ['availability.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-clock'];
+                $menu[] = ['text' => 'Menus and dishes', 'route' => ['workspace.catalog.index', ['slug' => $slug]], 'icon' => 'bi bi-journal-richtext'];
+                $menu[] = ['text' => 'Availability', 'route' => ['availability.index', ['slug' => $slug]], 'icon' => 'bi bi-clock-history'];
             }
 
             if ($role?->canEditPrices()) {
-                $menu[] = ['text' => 'Pricing', 'route' => ['workspace.pricing.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-tags'];
+                $menu[] = ['text' => 'Pricing', 'route' => ['workspace.pricing.index', ['slug' => $slug]], 'icon' => 'bi bi-tags'];
             }
 
             if ($role?->canEditAppearance()) {
                 $menu[] = ['header' => 'GUEST EXPERIENCE'];
-                $menu[] = ['text' => 'Website content', 'route' => ['website.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-globe'];
-                $menu[] = ['text' => 'Images', 'route' => ['site.media.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-images'];
-                $menu[] = ['text' => 'Theme studio', 'route' => ['theme-studio.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-palette'];
-                $menu[] = ['text' => 'QR codes', 'route' => ['workspace.qr-codes.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-qrcode'];
-                $menu[] = ['text' => 'QR analytics', 'route' => ['qr-analytics.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-chart-line'];
-                $menu[] = ['text' => 'Custom domain', 'route' => ['restaurant-domains.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-link'];
+                $menu[] = ['text' => 'Website content', 'route' => ['website.index', ['slug' => $slug]], 'icon' => 'bi bi-globe2'];
+                $menu[] = ['text' => 'Images', 'route' => ['site.media.index', ['slug' => $slug]], 'icon' => 'bi bi-images'];
+                $menu[] = ['text' => 'Theme studio', 'route' => ['theme-studio.index', ['slug' => $slug]], 'icon' => 'bi bi-palette2'];
+                $menu[] = ['text' => 'QR codes', 'route' => ['workspace.qr-codes.index', ['slug' => $slug]], 'icon' => 'bi bi-qr-code'];
+                $menu[] = ['text' => 'QR analytics', 'route' => ['qr-analytics.index', ['slug' => $slug]], 'icon' => 'bi bi-graph-up'];
+                $menu[] = ['text' => 'Custom domain', 'route' => ['restaurant-domains.index', ['slug' => $slug]], 'icon' => 'bi bi-link-45deg'];
             }
 
             if ($role?->canManageStaff()) {
                 $menu[] = ['header' => 'TEAM'];
-                $menu[] = ['text' => 'Staff', 'route' => ['staff.index', ['slug' => $slug]], 'icon' => 'fas fa-fw fa-users'];
+                $menu[] = ['text' => 'Staff', 'route' => ['staff.index', ['slug' => $slug]], 'icon' => 'bi bi-people'];
             }
 
             $event->menu->add(...$menu);

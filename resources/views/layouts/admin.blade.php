@@ -44,6 +44,19 @@
     </div>
 @stop
 
+@section('footer')
+    <div class="tableleaf-admin-footer">
+        <div class="tableleaf-footer-brand">
+            <img src="{{ asset('images/tableleaf-mark.png') }}" alt="" width="30" height="30">
+            <div>
+                <strong>Tableleaf</strong>
+                <span>Good menus make room for good moments.</span>
+            </div>
+        </div>
+        <p class="tableleaf-footer-copyright">&copy; {{ now()->year }} Tableleaf <span aria-hidden="true">·</span> Made for the love of a well-set table.</p>
+    </div>
+@stop
+
 @section('content_top_nav_right')
     @if ($adminUser)
         <li class="nav-item tableleaf-user-name"><span class="nav-link">{{ $adminUser->name }}</span></li>

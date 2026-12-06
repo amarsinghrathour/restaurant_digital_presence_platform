@@ -35,6 +35,15 @@
 .tableleaf-admin-body .app-header .nav-link { color: var(--tableleaf-text); }
 .tableleaf-admin-body .tableleaf-user-name { display: flex; align-items: center; color: var(--tableleaf-muted); font-size: .875rem; }
 .tableleaf-admin-body .app-main { min-width: 0; }
+.tableleaf-admin-body .app-footer { padding: 0; border-top: 1px solid var(--tableleaf-border); background: var(--tableleaf-surface); }
+.tableleaf-admin-footer { display: flex; width: min(100%, var(--tableleaf-content-width)); min-height: 5.25rem; align-items: center; justify-content: space-between; gap: 1rem; margin-inline: auto; padding: .85rem 1.25rem; }
+.tableleaf-footer-brand { display: flex; min-width: 0; align-items: center; gap: .7rem; }
+.tableleaf-footer-brand img { flex: 0 0 auto; border-radius: .55rem; object-fit: contain; }
+.tableleaf-footer-brand strong, .tableleaf-footer-brand span { display: block; }
+.tableleaf-footer-brand strong { color: var(--tableleaf-forest); font-size: .9rem; font-weight: 750; letter-spacing: .01em; }
+.tableleaf-footer-brand span { color: var(--tableleaf-muted); font-size: .75rem; }
+.tableleaf-footer-copyright { margin: 0; color: var(--tableleaf-muted); font-size: .75rem; text-align: right; }
+.tableleaf-footer-copyright span { padding-inline: .2rem; color: var(--tableleaf-forest); }
 .tableleaf-admin-body .app-content-header { padding: 1.4rem 1.25rem .5rem; }
 .tableleaf-admin-body .app-content { padding: 0 1.25rem 2rem; }
 .tableleaf-content-width { width: min(100%, var(--tableleaf-content-width)); margin-inline: auto; }
@@ -117,6 +126,8 @@
 @media (max-width: 575.98px) {
     .tableleaf-admin-body .app-content-header { padding: 1rem .75rem .4rem; }
     .tableleaf-admin-body .app-content { padding: 0 .75rem 1.5rem; }
+    .tableleaf-admin-footer { align-items: flex-start; flex-direction: column; gap: .55rem; padding: .85rem .75rem; }
+    .tableleaf-footer-copyright { text-align: left; }
     .tableleaf-page-header { align-items: flex-start; flex-direction: column; gap: .75rem; }
     .tableleaf-page-actions { justify-content: flex-start; width: 100%; }
     .tableleaf-card .card-header { padding-inline: 1rem; }
