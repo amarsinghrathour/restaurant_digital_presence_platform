@@ -1,0 +1,6 @@
+.tableleaf-brand-lockup { display: inline-flex; align-items: center; gap: .6rem; color: #214c36; font: 700 1.2rem/1 Georgia, serif; }
+.tableleaf-brand-lockup img { display: block; width: 2.5rem; height: 2.5rem; object-fit: contain; }
+.tableleaf-login-brand { margin: 0 auto 1.25rem; text-align: center; }
+.tableleaf-login-brand img { display: block; width: min(100%, 22rem); max-height: 13rem; margin: 0 auto; object-fit: contain; }
+.tableleaf-login-brand p { margin: .25rem 0 0; color: #476451; font-size: .95rem; line-height: 1.5; }
+@media (max-width: 30rem) { .tableleaf-login-brand img { max-height: 10rem; } .tableleaf-login-brand p { font-size: .9rem; } }

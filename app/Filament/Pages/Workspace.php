@@ -18,6 +18,17 @@ class Workspace extends Page
         return 'workspace';
     }
 
+    public static function getNavigationUrl(): string
+    {
+        $restaurantSlug = request()->query('restaurant');
+
+        if (! filled($restaurantSlug) && auth()->check()) {
+            $restaurantSlug = auth()->user()->restaurants()->orderBy('name')->value('restaurants.slug');
+        }
+
+        return route(static::getRouteName(), filled($restaurantSlug) ? ['restaurant' => $restaurantSlug] : []);
+    }
+
     protected function getViewData(): array
     {
         $memberships = auth()->user()->restaurants();

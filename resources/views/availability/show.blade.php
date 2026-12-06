@@ -13,9 +13,10 @@
     <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
 </head>
-<body>
+<body class="workspace-page">
+@include('filament.workspace-navigation')
 <main class="menu-body">
-    <p><a href="{{ route('availability.index', $restaurant->slug) }}">All schedules</a></p>
+    @include('filament.workspace-back-link')
     <h1>{{ $target->name }} availability</h1>
     <p>{{ ucfirst($type) }} · {{ $restaurant->timezone }}</p>
     @include('availability.feedback')

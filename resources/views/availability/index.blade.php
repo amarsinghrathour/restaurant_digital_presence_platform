@@ -8,9 +8,10 @@
     <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
 </head>
-<body>
+<body class="workspace-page">
+@include('filament.workspace-navigation')
 <main class="menu-body">
-    <p><a href="{{ route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]) }}">Back to workspace</a></p>
+    @include('filament.workspace-back-link')
     <h1>Availability</h1>
     @include('availability.feedback')
 

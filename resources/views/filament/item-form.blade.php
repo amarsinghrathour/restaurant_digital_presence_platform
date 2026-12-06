@@ -29,6 +29,31 @@
     <label>Featured<select name="featured">
         <option value="0">No</option><option value="1" @selected($item?->featured)>Yes</option>
     </select></label>
-    <label>Image<input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>Dish image <small>(JPEG, PNG or WebP; up to 4 MB)</small><input name="image" type="file"
+        accept="image/jpeg,image/png,image/webp" data-image-preview-input></label>
+    <div class="editor-wide" data-image-preview-group>
+        <p><strong>Current dish image</strong></p>
+        @if ($item?->image)
+            @php
+                $dishImagePreview = $role?->canEditAppearance()
+                    ? route('theme-studio.legacy-media', [$restaurant->slug, basename($item->image)])
+                    : ($restaurant->published_at ? route('menu.media', [$restaurant->slug, basename($item->image)]) : null);
+            @endphp
+            @if ($dishImagePreview)
+                <img class="image-preview-image" src="{{ $dishImagePreview }}" alt="Current image for {{ $item->name }}" loading="lazy">
+            @else
+                <p class="image-preview-note">This image is not publicly visible yet. Choose a new image to preview it here.</p>
+            @endif
+        @else
+            <p class="image-preview-note">No image added yet. Choose a file to preview it before saving.</p>
+        @endif
+        <figure class="image-preview" data-image-preview-selected hidden>
+            <img class="image-preview-image" data-image-preview alt="Selected replacement image preview" hidden>
+            <figcaption data-image-preview-caption aria-live="polite">Selected replacement preview</figcaption>
+        </figure>
+    </div>
+    @once
+        <script src="{{ asset('js/image-preview.js') }}" defer></script>
+    @endonce
     <div class="editor-wide"><x-filament::button type="submit">{{ $item ? 'Save dish' : 'Add dish' }}</x-filament::button></div>
 </form>

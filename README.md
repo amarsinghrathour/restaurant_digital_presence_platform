@@ -19,6 +19,8 @@ php artisan serve
 
 On an existing checkout, keep the current `.env` and application key. If you already run MySQL, create the database and application user, set the connection values in `.env`, and skip the Docker Compose command. The platform administrator command prompts for a password without echoing it.
 
+Platform administrator MFA is required by default (`PLATFORM_MFA_REQUIRED=true`). For a local test environment where you want to skip authenticator enrollment, set it to `false`; enable it again for production. If configuration is cached, rebuild or clear the config cache after changing this value.
+
 1. Open [the platform panel](http://localhost:8000/platform) and sign in. Set up an authenticator app when prompted and store the recovery codes securely.
 2. Create a restaurant and its owner account. Restaurants can also sign up at [the registration page](http://localhost:8000/app/register) and verify their email before creating an account.
 3. Sign in to [the restaurant workspace](http://localhost:8000/app) as the owner. Add menus, categories and dishes, define availability, and preview and publish a theme. Menus can share dishes through placements.

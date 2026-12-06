@@ -25,13 +25,11 @@
         .pricing .pagination { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
     </style>
 </head>
-<body class="landing">
-    <header class="landing-nav">
-        <a class="wordmark" href="{{ route('home') }}">Tableleaf</a>
-        <a href="{{ route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]) }}">Back to restaurant workspace</a>
-    </header>
+<body class="landing workspace-page">
+@include('filament.workspace-navigation')
 
     <main class="pricing">
+        @include('filament.workspace-back-link')
         <h1>Pricing</h1>
         <p>{{ $restaurant->name }} · {{ $restaurant->currency }}</p>
 

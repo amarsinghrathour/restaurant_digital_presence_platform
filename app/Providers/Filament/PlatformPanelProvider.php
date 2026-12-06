@@ -12,12 +12,14 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Illuminate\View\View;
 
 class PlatformPanelProvider extends PanelProvider
 {
@@ -29,11 +31,17 @@ class PlatformPanelProvider extends PanelProvider
             ->path('platform')
             ->authGuard('platform')
             ->login()
-            ->multiFactorAuthentication(AppAuthentication::make()->recoverable(), isRequired: true)
+            ->multiFactorAuthentication(
+                AppAuthentication::make()->recoverable(),
+                isRequired: fn (): bool => (bool) config('platform.mfa_required'),
+            )
             ->colors([
                 'primary' => Color::Amber,
             ])
             ->brandName('Tableleaf')
+            ->brandLogo(fn (): View => view('filament.brand-logo'))
+            ->brandLogoHeight('2.5rem')
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): View => view('filament.brand-login'))
             ->pages([Restaurants::class, Plans::class])
             ->middleware([
                 EncryptCookies::class,

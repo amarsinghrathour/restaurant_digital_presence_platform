@@ -14,11 +14,10 @@
     <title>{{ $title }} · {{ $restaurant->name }}</title>
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
 </head>
-<body class="standalone-editor">
+<body class="standalone-editor workspace-page">
+@include('filament.workspace-navigation')
 <main class="editor-container">
-    <nav class="editor-actions" aria-label="Restaurant settings">
-        <a href="{{ route('workspace.qr-codes.index', $restaurant->slug) }}">QR codes</a>
-    </nav>
+    @include('filament.workspace-back-link')
     <h1>{{ $title }}</h1>
     <p>{{ $restaurant->name }}</p>
     @if ($errors->any())

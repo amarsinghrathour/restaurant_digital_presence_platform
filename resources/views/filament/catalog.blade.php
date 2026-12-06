@@ -6,9 +6,10 @@
     <title>Menus · {{ $restaurant->name }}</title>
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
 </head>
-<body class="standalone-editor">
+<body class="standalone-editor workspace-page">
+@include('filament.workspace-navigation')
 <main class="editor-container">
-    <a href="{{ route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]) }}">Restaurant workspace</a>
+    @include('filament.workspace-back-link')
     <h1>Menus for {{ $restaurant->name }}</h1>
     @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
     @if ($errors->any())

@@ -7,9 +7,10 @@
     <title>Staff | {{ $restaurant->name }}</title>
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
 </head>
-<body>
+<body class="standalone-editor workspace-page">
+@include('filament.workspace-navigation')
 <main>
-    <p><a href="{{ route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]) }}">Back to workspace</a></p>
+    @include('filament.workspace-back-link')
     <h1>{{ $restaurant->name }} staff</h1>
     @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
     @if ($errors->any())

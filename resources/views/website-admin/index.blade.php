@@ -6,15 +6,10 @@
     <title>Website settings · {{ $restaurant->name }}</title>
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
 </head>
-<body class="standalone-editor">
+<body class="standalone-editor workspace-page">
+@include('filament.workspace-navigation')
 <main class="editor-container">
-    <nav class="editor-actions" aria-label="Restaurant settings">
-        <a href="{{ route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]) }}">Restaurant workspace</a>
-        <a href="{{ route('restaurant-domains.index', $restaurant->slug) }}">Custom domains</a>
-        @if ($restaurant->published_at)
-            <a href="{{ route('menu.show', [$restaurant->slug, 'menu']) }}">View public menu</a>
-        @endif
-    </nav>
+    @include('filament.workspace-back-link')
     <h1>Website settings</h1>
     <p>{{ $restaurant->name }}</p>
     @if (session('status'))

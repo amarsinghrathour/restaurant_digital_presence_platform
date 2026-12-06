@@ -6,12 +6,10 @@
     <title>Custom domains · {{ $restaurant->name }}</title>
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
 </head>
-<body class="standalone-editor">
+<body class="standalone-editor workspace-page">
+@include('filament.workspace-navigation')
 <main class="editor-container">
-    <nav class="editor-actions" aria-label="Restaurant settings">
-        <a href="{{ route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]) }}">Restaurant workspace</a>
-        <a href="{{ route('website.index', $restaurant->slug) }}">Website settings</a>
-    </nav>
+    @include('filament.workspace-back-link')
     <h1>Custom domains</h1>
     <p>{{ $restaurant->name }}</p>
 

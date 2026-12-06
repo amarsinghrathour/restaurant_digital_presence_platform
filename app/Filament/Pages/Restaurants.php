@@ -74,7 +74,12 @@ class Restaurants extends Page
     private function requirePlatformAdmin(): User
     {
         $user = auth('platform')->user();
-        abort_unless($user instanceof User && $user->is_platform_admin && filled($user->getAppAuthenticationSecret()), 403);
+        abort_unless(
+            $user instanceof User
+                && $user->is_platform_admin
+                && (! config('platform.mfa_required') || filled($user->getAppAuthenticationSecret())),
+            403,
+        );
 
         return $user;
     }

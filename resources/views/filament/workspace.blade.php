@@ -1,12 +1,13 @@
 <x-filament-panels::page>
     @php($role = auth()->user()->restaurantRole($restaurant))
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
+    @include('filament.workspace-back-link')
     @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
     @if ($errors->any())
         <ul role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
     @endif
     @if ($restaurants->count() > 1)
-        <form method="get" action="{{ url('/app') }}" class="editor-actions">
+        <form method="get" action="{{ route('filament.restaurant.pages.workspace') }}" class="editor-actions">
             <label>Restaurant <select name="restaurant">
                 @foreach ($restaurants as $membership)
                     <option value="{{ $membership->slug }}" @selected($restaurant->is($membership))>{{ $membership->name }}</option>

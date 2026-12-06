@@ -17,12 +17,19 @@ class PlatformAuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_platform_admin_must_enroll_in_mfa_before_accessing_onboarding(): void
+    public function test_platform_mfa_setting_controls_onboarding_access(): void
     {
         $admin = User::factory()->create(['is_platform_admin' => true]);
 
-        $this->actingAs($admin, 'platform')->get('/platform')
-            ->assertRedirect('/platform/multi-factor-authentication/set-up');
+        $response = $this->actingAs($admin, 'platform')->get('/platform');
+
+        if (config('platform.mfa_required')) {
+            $response->assertRedirect('/platform/multi-factor-authentication/set-up');
+
+            return;
+        }
+
+        $response->assertOk();
     }
 
     public function test_platform_login_requires_a_valid_authenticator_code(): void
@@ -52,6 +59,24 @@ class PlatformAuthenticationTest extends TestCase
             ->assertHasNoErrors();
         $this->assertAuthenticatedAs($admin, 'platform');
         $this->assertGuest('web');
+    }
+
+    public function test_platform_admin_can_sign_in_without_an_authenticator_when_mfa_is_disabled(): void
+    {
+        config()->set('platform.mfa_required', false);
+        $admin = User::factory()->create([
+            'is_platform_admin' => true,
+            'password' => 'testing-admin-password',
+        ]);
+        Filament::setCurrentPanel(Filament::getPanel('platform'));
+
+        Livewire::test(Login::class)
+            ->set('data.email', $admin->email)
+            ->set('data.password', 'testing-admin-password')
+            ->call('authenticate')
+            ->assertHasNoErrors();
+
+        $this->assertAuthenticatedAs($admin, 'platform');
     }
 
     public function test_platform_recovery_codes_are_single_use(): void

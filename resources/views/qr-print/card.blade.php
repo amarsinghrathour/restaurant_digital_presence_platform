@@ -6,11 +6,13 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $label }} · {{ $restaurant->name }}</title>
     <link rel="stylesheet" href="{{ asset('css/qr-print.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
     <script src="{{ asset('js/qr-print.js') }}" defer></script>
 </head>
-<body>
+<body class="workspace-page">
+@include('filament.workspace-navigation')
 <header class="qr-print-controls">
-    <a href="{{ route('workspace.qr-codes.index', $restaurant->slug) }}">QR codes</a>
+    @include('filament.workspace-back-link')
     <button type="button" data-print-card hidden>Print card</button>
     <nav aria-label="QR code downloads">
         <a href="{{ route('workspace.qr-prints.download', [$restaurant->slug, $key, 'svg']) }}">Download SVG</a>

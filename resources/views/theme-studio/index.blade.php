@@ -8,14 +8,10 @@
     <link rel="stylesheet" href="{{ asset('css/theme-studio.css') }}">
     <script src="{{ asset('js/theme-studio.js') }}" defer></script>
 </head>
-<body class="standalone-editor">
+<body class="standalone-editor workspace-page">
+@include('filament.workspace-navigation')
 <main class="editor-container theme-studio" data-theme-studio data-palettes="{{ json_encode($paletteDefaults, JSON_THROW_ON_ERROR) }}">
-    <nav class="editor-actions" aria-label="Restaurant settings">
-        <a href="{{ route('filament.restaurant.pages.workspace', ['restaurant' => $restaurant->slug]) }}">Restaurant workspace</a>
-        @if ($restaurant->published_at)
-            <a href="{{ route('menu.show', $restaurant->slug) }}">View published menu</a>
-        @endif
-    </nav>
+    @include('filament.workspace-back-link')
     <header class="studio-heading">
         <div>
             <h1>Theme studio</h1>
