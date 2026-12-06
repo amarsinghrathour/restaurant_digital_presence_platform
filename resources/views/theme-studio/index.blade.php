@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
-@section('page_title', $restaurant->name)
+@section('page_title', 'Restaurant identity')
 @section('page_eyebrow', 'Theme studio')
-@section('page_description', 'Choose the look and content of your public menu.')
+@section('page_description', 'Shape your restaurant’s public home page and menu experience.')
 
 @push('admin_css')
     <link rel="stylesheet" href="{{ asset('css/theme-studio.css') }}?v={{ filemtime(public_path('css/theme-studio.css')) }}">
@@ -45,6 +45,27 @@
                         </label>
                     @endforeach
                 </fieldset>
+                <fieldset class="home-section-editor mb-3">
+                    <legend class="h6">Home page sections</legend>
+                    <p class="text-body-secondary small mb-3">Choose what guests see, then move sections into the order that tells your story.</p>
+                    <input type="hidden" name="home_sections_present" value="1">
+                    <ol class="studio-section-list" data-home-section-list>
+                        @foreach ($homeSections as $sectionId => $section)
+                            <li class="studio-section-row" data-home-section-row>
+                                <label class="studio-section-choice">
+                                    <input class="form-check-input" type="checkbox" name="home_sections[]" value="{{ $sectionId }}"
+                                        @checked(in_array($sectionId, $fieldValues['home_sections'], true))>
+                                    <span><strong>{{ $section['label'] }}</strong><small>{{ $section['hint'] }}</small></span>
+                                </label>
+                                <span class="studio-section-controls" role="group" aria-label="Reorder {{ strtolower($section['label']) }} section">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-section-move="up" aria-label="Move {{ strtolower($section['label']) }} up">↑</button>
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-section-move="down" aria-label="Move {{ strtolower($section['label']) }} down">↓</button>
+                                </span>
+                            </li>
+                        @endforeach
+                    </ol>
+                    <p class="visually-hidden" data-section-order-status aria-live="polite" aria-atomic="true"></p>
+                </fieldset>
                 <fieldset class="editor-grid mb-3">
                     <legend class="h6">Colors</legend>
                     @foreach ($colors as $field => $caption)
@@ -84,7 +105,7 @@
             </form>
         </x-admin.card>
 
-        <x-admin.card title="Menu preview" class="studio-preview">
+        <x-admin.card title="Restaurant home preview" class="studio-preview">
             <x-slot:header>
                 <div class="editor-actions" role="group" aria-label="Preview screen size" data-size-controls hidden>
                     <button class="btn btn-sm btn-outline-secondary" type="button" aria-pressed="true" data-preview-size="mobile">Mobile</button>
@@ -92,7 +113,7 @@
                 </div>
             </x-slot:header>
             <div class="studio-preview-viewport" data-preview-viewport data-mode="mobile">
-                <iframe class="studio-preview-frame" title="{{ $restaurant->name }} menu preview" name="restaurant-theme-preview"
+                <iframe class="studio-preview-frame" title="{{ $restaurant->name }} home page preview" name="restaurant-theme-preview"
                     sandbox="allow-same-origin" referrerpolicy="no-referrer" data-preview-frame></iframe>
             </div>
         </x-admin.card>

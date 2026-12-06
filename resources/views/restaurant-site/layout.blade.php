@@ -69,6 +69,13 @@
         </nav>
     @endif
 </footer>
+<nav class="site-mobile-nav" aria-label="Quick restaurant links">
+    <a @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}" @endunless @if ($activePage === 'home') aria-current="page" @endif><span aria-hidden="true">⌂</span>Home</a>
+    <a @unless ($isPreview) href="{{ $publicUrl('menu.show', [$restaurant->slug]) }}" @endunless @if ($activePage === 'menu') aria-current="page" @endif><span aria-hidden="true">≡</span>Menu</a>
+    @if (in_array('visit', $theme['home_sections'], true) && $siteProfile && ($siteProfile->address || $siteProfile->opening_hours || $siteProfile->phone || $siteProfile->reservation_url || $siteProfile->map_url))
+        <a @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}#visit-us" @endunless><span aria-hidden="true">⌖</span>Visit</a>
+    @endif
+</nav>
 @stack('scripts')
 </body>
 </html>

@@ -16,7 +16,7 @@ class ThemeStudioTest extends TestCase
     {
         [$owner, $restaurant] = $this->studioTenant();
         $this->actingAs($owner)->get(route('theme-studio.index', $restaurant->slug))->assertOk()
-            ->assertSee('Theme studio')->assertSee('Menu preview');
+            ->assertSee('Theme studio')->assertSee('Restaurant home preview');
         $preview = route('theme-studio.preview', $restaurant->slug);
         $this->post($preview, [
             'preset' => 'modern', 'accent' => '#123456', 'layout' => 'list',

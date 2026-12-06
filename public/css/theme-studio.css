@@ -6,6 +6,18 @@
 .studio-settings fieldset + fieldset { margin-top: .9rem; }
 .studio-settings .editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .studio-settings .editor-wide { grid-column: 1 / -1; }
+.home-section-editor { min-width: 0; padding: 1rem 0; margin: 0; border: 0; border-bottom: 1px solid var(--tableleaf-border); }
+.home-section-editor legend { padding: 0; font-weight: 700; }
+.studio-section-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.studio-section-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem .7rem; border: 1px solid var(--tableleaf-border); border-radius: .55rem; background: var(--bs-body-bg); }
+.studio-section-choice { display: flex; min-width: 0; align-items: flex-start; gap: .65rem; cursor: pointer; }
+.studio-section-choice .form-check-input { flex: 0 0 auto; margin-top: .2rem; }
+.studio-section-choice strong, .studio-section-choice small { display: block; }
+.studio-section-choice strong { font-size: .87rem; }
+.studio-section-choice small { margin-top: .15rem; color: var(--bs-secondary-color); font-size: .75rem; line-height: 1.35; }
+.studio-section-controls { display: flex; flex: 0 0 auto; gap: .3rem; }
+.studio-section-controls .btn { min-width: 2rem; min-height: 2rem; padding: .15rem .45rem; }
+.studio-section-controls .btn:disabled { opacity: .4; }
 .studio-settings input, .studio-settings select { box-sizing: border-box; }
 .studio-color { display: flex; align-items: end; gap: .35rem; min-width: 0; }
 .studio-color label { flex: 1 1 auto; min-width: 0; }

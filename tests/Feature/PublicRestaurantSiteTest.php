@@ -40,7 +40,7 @@ class PublicRestaurantSiteTest extends TestCase
 
         $response = $this->get('https://untrusted-host.example/r/harbor-pine')
             ->assertOk()
-            ->assertSee('View menu')
+            ->assertSee('Explore the menu')
             ->assertSee('https://menus.example/r/harbor-pine', false)
             ->assertSee('tel:+15551234567', false)
             ->assertSee('&lt;/script&gt;', false);

@@ -4,6 +4,7 @@ namespace App\Domain\Restaurants;
 
 use App\Domain\Availability\MenuAvailability;
 use App\Domain\Themes\MenuTheme;
+use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\Restaurant;
 use App\Models\RestaurantDomain;
@@ -64,18 +65,21 @@ class PublicRestaurantSite
         string $canonicalUrl,
         string $metaTitle,
         ?string $metaDescription = null,
+        bool $includeHomeGallery = false,
     ): array {
         $siteProfile = RestaurantSiteProfile::where('restaurant_id', $restaurant->id)->first();
         $sitePages = $this->pages($restaurant);
-        $types = ['logo', 'cover'];
-        if ($activePage === 'gallery') {
-            $types[] = 'gallery';
-        }
-        $images = RestaurantSiteImage::forRestaurant($restaurant)->whereIn('kind', $types)
+        $images = RestaurantSiteImage::forRestaurant($restaurant)->whereIn('kind', ['logo', 'cover'])
             ->orderBy('position')->orderBy('id')->get();
         $siteLogo = $images->firstWhere('kind', 'logo');
         $siteCover = $images->firstWhere('kind', 'cover');
-        $siteGallery = $images->where('kind', 'gallery');
+        $includeGallery = $activePage === 'gallery' || ($activePage === 'home' && $includeHomeGallery);
+        $galleryQuery = RestaurantSiteImage::forRestaurant($restaurant)->where('kind', 'gallery')
+            ->orderBy('position')->orderBy('id');
+        if ($activePage === 'home') {
+            $galleryQuery->limit(4);
+        }
+        $siteGallery = $includeGallery ? $galleryQuery->get() : new Collection;
         $theme = MenuTheme::resolve($restaurant->theme_published);
         $image = ($theme['show_images'] ? $siteCover : null) ?? ($theme['show_logo'] ? $siteLogo : null);
         $ogImage = $image ? $this->canonical('site.media.show', [$restaurant->slug, $image->key]) : null;
@@ -123,6 +127,18 @@ class PublicRestaurantSite
         return $restaurant->items()->where('featured', true)->where('available', true)
             ->whereHas('placedCategories', fn ($query) => $query->whereIn('menu_categories.id', $categoryIds))
             ->orderBy('id')->limit(6)->get();
+    }
+
+    /** @return Collection<int, MenuCategory> */
+    public function homeCategories(Restaurant $restaurant): Collection
+    {
+        $categoryIds = $this->menuVisibility->categoryIds($restaurant);
+
+        return $restaurant->categories()->whereIn('id', $categoryIds)
+            ->whereHas('placedItems', fn ($query) => $query->where('available', true))
+            ->with('menu')
+            ->withCount(['placedItems as available_items_count' => fn ($query) => $query->where('available', true)])
+            ->orderBy('position')->orderBy('id')->limit(6)->get();
     }
 
     /**

@@ -39,7 +39,14 @@ class MenuTheme
             'accent' => '#764203', 'background' => '#fff4cc', 'text' => '#30240d', 'surface' => '#fff9e5', 'muted' => '#5d4b25',
             'header_style' => 'classic', 'typography_heading' => 'sans', 'typography_body' => 'humanist', 'navigation' => 'compact',
         ],
+        'limestone' => [
+            'label' => 'Limestone & Indigo',
+            'accent' => '#0b1a7d', 'background' => '#fbf9f4', 'text' => '#1b1c19', 'surface' => '#ffffff', 'muted' => '#454652',
+            'header_style' => 'cover', 'typography_heading' => 'editorial', 'typography_body' => 'sans', 'radius' => 'soft',
+        ],
     ];
+
+    public const HOME_SECTIONS = ['hero', 'browse_categories', 'featured_dishes', 'story', 'gallery', 'visit'];
 
     public const OPTIONS = [
         'layout' => ['grid' => 'Grid', 'list' => 'List'],
@@ -74,6 +81,9 @@ class MenuTheme
         $rules = [
             'preset' => ['required', 'string', Rule::in(array_keys(self::PRESETS))],
             'description' => ['nullable', 'string', 'max:1000'],
+            'home_sections' => ['sometimes', 'array', 'min:1', 'max:'.count(self::HOME_SECTIONS)],
+            'home_sections.*' => ['string', 'distinct', Rule::in(self::HOME_SECTIONS)],
+            'home_sections_present' => ['nullable', 'boolean'],
         ];
 
         foreach (self::COLOR_FIELDS as $field) {
@@ -91,11 +101,17 @@ class MenuTheme
         return $rules;
     }
 
-    /** @return array<string, string|int|bool|null> */
+    /** @return array<string, mixed> */
     public static function validate(array $input): array
     {
         $validated = Validator::make($input, self::rules())->validate();
         $configuration = self::normalize($validated);
+        if (array_key_exists('home_sections_present', $validated) && $configuration['home_sections'] === []) {
+            throw ValidationException::withMessages([
+                'home_sections' => 'Keep at least one home page section visible.',
+            ]);
+        }
+
         $theme = self::resolve($configuration);
         $errors = [];
         foreach (['text', 'muted'] as $field) {
@@ -111,7 +127,7 @@ class MenuTheme
         return $configuration + ['description' => $validated['description'] ?? null];
     }
 
-    /** @return array<string, string|int|bool> */
+    /** @return array<string, mixed> */
     public static function normalize(array $input): array
     {
         $normalized = [
@@ -140,13 +156,27 @@ class MenuTheme
             }
         }
 
+        $homeSections = array_key_exists('home_sections_present', $input)
+            ? ($input['home_sections'] ?? [])
+            : ($input['home_sections'] ?? self::HOME_SECTIONS);
+        if (is_array($homeSections)) {
+            $normalized['home_sections'] = array_values(array_unique(array_filter(
+                $homeSections,
+                static fn (mixed $section): bool => is_string($section) && in_array($section, self::HOME_SECTIONS, true),
+            )));
+        }
+
         return $normalized;
     }
 
-    /** @return array<string, string|int|bool> */
+    /** @return array<string, mixed> */
     public static function resolve(?array $configuration): array
     {
-        $normalized = self::normalize($configuration ?? []);
+        $configuration ??= [];
+        $normalized = self::normalize($configuration);
+        if (! array_key_exists('preset', $configuration)) {
+            $normalized['preset'] = 'limestone';
+        }
         $preset = self::PRESETS[$normalized['preset']];
 
         if (($configuration['version'] ?? null) === 2) {
@@ -156,6 +186,8 @@ class MenuTheme
             $legacyOverrides = array_intersect_key($normalized, array_flip(['preset', 'accent', 'layout']));
             $theme = array_replace(self::DEFAULTS, $legacyColors, $legacyOverrides, ['version' => 1]);
         }
+
+        $theme['home_sections'] = $normalized['home_sections'];
 
         return $theme + [
             'accent_ink' => self::contrast($theme['accent'], '#000000') >= self::contrast($theme['accent'], '#ffffff')

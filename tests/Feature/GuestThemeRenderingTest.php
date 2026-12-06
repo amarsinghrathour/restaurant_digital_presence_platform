@@ -116,7 +116,7 @@ class GuestThemeRenderingTest extends TestCase
         ])->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('Theme preview')
             ->assertSee('data-theme-navigation="compact"', false)
-            ->assertSee('menu-header-with-cover')
+            ->assertSee('site-home-cover')
             ->assertSee(route('site.media.preview', [$restaurant->slug, $cover->key]), false)
             ->assertSee(route('site.media.preview', [$restaurant->slug, $dishImage->key]), false)
             ->assertDontSee($cover->publicUrl($restaurant))

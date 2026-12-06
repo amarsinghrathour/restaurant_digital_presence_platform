@@ -35,9 +35,12 @@ class RestaurantThemePublicationTest extends TestCase
         $this->assertSame(2, (int) $draft->theme_revision);
         $this->assertEquals([
             'version' => 2, 'preset' => 'garden', 'accent' => '#185a49', 'show_prices' => false,
+            'home_sections' => MenuTheme::HOME_SECTIONS,
             'description' => 'Private introduction',
         ], $draft->theme_draft);
-        $this->assertEquals(['version' => 2, 'preset' => 'modern'], $draft->theme_published);
+        $this->assertEquals([
+            'version' => 2, 'preset' => 'modern', 'home_sections' => MenuTheme::HOME_SECTIONS,
+        ], $draft->theme_published);
         $this->assertSame('Published introduction', $draft->description);
         $this->assertDatabaseCount('theme_publications', 1);
         $this->assertDatabaseHas('restaurant_audit_entries', [
