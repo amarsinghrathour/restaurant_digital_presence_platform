@@ -29,4 +29,5 @@
 ## Release status
 
 - No database or server-side order schema changes. The reminder stays local to each guest browser and restaurant.
-- Commit and remote CI status are recorded after push.
+- Pushed to `main` as [`ba10b67`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/ba10b67).
+- GitHub Actions status was not checked in this session.
