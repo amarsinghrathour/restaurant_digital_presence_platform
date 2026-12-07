@@ -30,12 +30,23 @@ class DemoRestaurantWebsiteSeeder extends Seeder
             'available' => true,
             'featured' => true,
         ]);
+        $restaurant->items()->firstOrCreate([
+            'menu_category_id' => $category->id,
+            'name' => 'Masala Paneer Wrap',
+        ], [
+            'description' => 'Toasted flatbread, spiced paneer, crunchy greens and coriander chutney.',
+            'price_minor' => 26500,
+            'food_type' => 'vegetarian',
+            'dietary_labels' => ['Kitchen favourite'],
+            'available' => true,
+            'featured' => true,
+        ]);
 
         foreach ([
-            ['name' => 'Tandoor & Grill', 'dish' => 'Tandoori Lamb Chops', 'description' => 'Ginger-garlic marinade over white-oak charcoal.', 'price_minor' => 38500, 'food_type' => 'non_vegetarian'],
-            ['name' => 'Signature Curries', 'dish' => 'Smoked Dal Makhani', 'description' => 'Slow-smoked black lentils finished with cultured butter.', 'price_minor' => 24500, 'food_type' => 'vegetarian'],
-            ['name' => 'Street & Chaat', 'dish' => 'Heirloom Burrata Chaat', 'description' => 'Creamy burrata, pomegranate and a bright tamarind drizzle.', 'price_minor' => 28000, 'food_type' => 'vegetarian'],
-            ['name' => 'Sweets & Kulfi', 'dish' => 'Rose Pistachio Kulfi', 'description' => 'Rose cream, toasted pistachio and saffron.', 'price_minor' => 14500, 'food_type' => 'vegetarian'],
+            ['name' => 'Tandoor & Grill', 'dish' => 'Tandoori Lamb Chops', 'description' => 'Ginger-garlic marinade over white-oak charcoal.', 'price_minor' => 38500, 'food_type' => 'non_vegetarian', 'second_dish' => 'Smoky Paneer Tikka', 'second_description' => 'Clay-oven paneer with peppers, onion and mint chutney.', 'second_price' => 28500],
+            ['name' => 'Signature Curries', 'dish' => 'Smoked Dal Makhani', 'description' => 'Slow-smoked black lentils finished with cultured butter.', 'price_minor' => 24500, 'food_type' => 'vegetarian', 'second_dish' => 'Paneer Lababdar', 'second_description' => 'Soft paneer in a silky tomato gravy with fresh coriander.', 'second_price' => 26500],
+            ['name' => 'Street & Chaat', 'dish' => 'Heirloom Burrata Chaat', 'description' => 'Creamy burrata, pomegranate and a bright tamarind drizzle.', 'price_minor' => 28000, 'food_type' => 'vegetarian', 'second_dish' => 'Crispy Papdi Aloo Chaat', 'second_description' => 'Golden papdi, spiced potato, cool yogurt and mint chutney.', 'second_price' => 19500],
+            ['name' => 'Sweets & Kulfi', 'dish' => 'Rose Pistachio Kulfi', 'description' => 'Rose cream, toasted pistachio and saffron.', 'price_minor' => 14500, 'food_type' => 'vegetarian', 'second_dish' => 'Mango Saffron Shrikhand', 'second_description' => 'Silky mango yogurt with saffron and crushed pistachio.', 'second_price' => 13500],
         ] as $position => $sample) {
             $sampleCategory = $restaurant->categories()->firstOrCreate(['name' => $sample['name']], [
                 'description' => ['Charcoal skewers & chops', 'Comforting house curries', 'Bright, bold small plates', 'A little something sweet'][$position],
@@ -49,6 +60,17 @@ class DemoRestaurantWebsiteSeeder extends Seeder
                 'description' => $sample['description'],
                 'price_minor' => $sample['price_minor'],
                 'food_type' => $sample['food_type'],
+                'available' => true,
+                'featured' => true,
+            ]);
+            $restaurant->items()->firstOrCreate([
+                'menu_category_id' => $sampleCategory->id,
+                'name' => $sample['second_dish'],
+            ], [
+                'description' => $sample['second_description'],
+                'price_minor' => $sample['second_price'],
+                'food_type' => 'vegetarian',
+                'dietary_labels' => ['Kitchen favourite'],
                 'available' => true,
                 'featured' => true,
             ]);
