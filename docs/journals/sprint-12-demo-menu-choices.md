@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-07  
 **Starting commit:** `1e8380b` (Sprint 11 documentation)  
-**Status:** Implementation complete; final verification and push pending.
+**Status:** Pushed to `main` in [`0322c6e`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/0322c6e).
 
 ## Goal
 
@@ -26,7 +26,7 @@ Make the public restaurant demo menu useful for comparing menu presentation and 
 ## Verification
 
 - `vendor/bin/pint --dirty --format agent` — passed.
-- `php artisan test --compact tests/Feature/DemoRestaurantMenuTest.php tests/Feature/PublicRestaurantSiteTest.php tests/Feature/GuestThemeRenderingTest.php` — 15 tests, 236 assertions passed.
+- `php artisan test --compact` — 145 tests, 1,565 assertions passed.
 - `git diff --check` — passed.
 - `php artisan config:show database.default` — `mysql` in the local application environment.
 - Seeded the local MySQL demo twice to confirm repeatability.
