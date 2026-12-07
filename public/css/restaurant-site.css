@@ -309,3 +309,72 @@
 @media (prefers-reduced-motion: reduce) {
     .restaurant-site *, .restaurant-site *::before, .restaurant-site *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Stitch restaurant identity page system: editorial type, quiet surfaces and consistent rhythm. */
+.restaurant-site { --heading-font: "Playfair Display", Georgia, serif; --body-font: "DM Sans", system-ui, sans-serif; --page-width: 75rem; }
+.restaurant-site[data-theme-heading="sans"] { --heading-font: var(--body-font); }
+.restaurant-site[data-theme-heading="editorial"] { --heading-font: "Playfair Display", Georgia, serif; }
+.restaurant-site :is(.site-content, .menu-body) { width: min(100% - 2rem, var(--page-width)); }
+.site-header { min-height: 4.5rem; background: color-mix(in srgb, var(--canvas), transparent 3%); }
+.site-header { position: sticky; top: 0; z-index: 20; }
+.site-nav a { border-radius: 999px; padding-inline: .95rem; color: var(--muted); text-decoration: none; }
+.site-nav a[aria-current="page"] { background: var(--surface); color: var(--accent); }
+.site-page { padding-block: clamp(2.5rem, 5vw, 4rem); }
+.site-page h1, .site-home-hero h1 { font-size: clamp(2.4rem, 4.3vw, 3.15rem); line-height: 1.08; letter-spacing: -.025em; }
+.site-home-hero { min-height: 0; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); }
+.site-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site-category-grid .site-category-card { min-height: 10rem; align-items: center; border-radius: 1rem; background: var(--surface); }
+.site-category-grid .site-category-card .site-category-image { inset: .65rem .65rem .65rem auto; width: 34%; height: calc(100% - 1.3rem); border-radius: .7rem; mask-image: none; }
+.site-category-grid .site-category-card .site-category-shade { display: none; }
+.site-category-grid .site-category-card.has-image .site-category-copy,
+.site-category-grid .site-category-card.has-image .site-category-copy > span,
+.site-category-grid .site-category-card.has-image .site-category-copy small { color: var(--ink); }
+.site-category-grid .site-category-copy { max-width: 64%; padding: 1.1rem 1.2rem; }
+.site-category-grid .site-category-copy strong { font-size: 1.25rem; }
+.site-category-grid .site-category-copy > span { color: var(--muted); }
+.site-category-grid .site-category-arrow { right: auto; bottom: .85rem; left: 1rem; width: auto; height: auto; border: 0; }
+.site-kitchen-craft-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.site-kitchen-craft-grid article { display: flex; gap: .9rem; min-width: 0; padding: 1.25rem; border: 1px solid color-mix(in srgb, var(--ink), transparent 88%); border-radius: 1rem; background: var(--surface); }
+.site-kitchen-craft-grid article > span { display: grid; flex: 0 0 2.5rem; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--copper), transparent 88%); color: var(--copper); font-size: 1.15rem; }
+.site-kitchen-craft-grid h3 { margin: 0; font-family: var(--heading-font); font-size: 1.15rem; font-weight: 600; }
+.site-kitchen-craft-grid p { margin-top: .4rem; color: var(--muted); font-size: .86rem; line-height: 1.55; }
+.site-about-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, .78fr); align-items: center; gap: clamp(2rem, 6vw, 5rem); }
+.site-about-copy { display: grid; justify-items: start; gap: 1rem; }
+.site-about-copy .site-home-kicker { margin: 0; }
+.site-about-copy .site-body { max-width: 52ch; color: var(--muted); font-size: 1.05rem; line-height: 1.75; }
+.site-about-photo { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: var(--card-radius); object-fit: cover; }
+.site-about-values { margin-top: clamp(2.5rem, 5vw, 4rem); gap: .8rem; }
+.site-about-value { display: flex; align-items: flex-start; gap: .85rem; padding: 1.15rem; border-radius: 1rem; }
+.site-about-value-number { flex: 0 0 auto; color: var(--copper); font-family: "DM Mono", monospace; font-size: .78rem; letter-spacing: .06em; }
+.site-about-value h2 { margin: -.1rem 0 .4rem; font-size: 1.22rem; }
+.site-about-value p { color: var(--muted); font-size: .84rem; line-height: 1.55; }
+.site-about-note { margin-top: 1rem; color: var(--muted); }
+.site-about-visit { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(16rem, .8fr); align-items: start; gap: 2rem; max-width: none; margin-top: clamp(2.5rem, 5vw, 4rem); padding: clamp(1.4rem, 4vw, 2.2rem); border: 1px solid color-mix(in srgb, var(--ink), transparent 88%); background: var(--surface); }
+.site-about-visit h2 { margin: 0; font-size: 1.8rem; }
+.site-about-visit address { margin-top: .65rem; color: var(--muted); font-style: normal; line-height: 1.6; }
+.site-about-visit .site-home-hours { border-color: color-mix(in srgb, var(--ink), transparent 86%); }
+.site-about-visit .site-home-hours > div { border-color: color-mix(in srgb, var(--ink), transparent 90%); }
+.site-about-visit .site-home-hours > div dd { color: var(--muted); }
+.restaurant-site :is(.dish-price, .site-featured-title > span) { font-family: "DM Mono", monospace; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 52rem) {
+    .site-home-hero { grid-template-columns: 1fr; }
+    .site-home-hero-media { order: 0; }
+    .site-about-intro { grid-template-columns: 1fr minmax(12rem, .75fr); gap: 1.5rem; }
+    .site-kitchen-craft-grid { grid-template-columns: 1fr; }
+    .site-about-values { grid-template-columns: 1fr; }
+}
+@media (max-width: 40rem) {
+    .site-header .site-nav { display: none; }
+    .site-header { min-height: 3.8rem; padding: .55rem 1rem; }
+    .site-brand { max-width: 72%; font-size: 1.05rem; }
+    .site-brand img { width: 2rem; height: 2rem; }
+    .site-page h1, .site-home-hero h1 { font-size: clamp(2rem, 9vw, 2.6rem); }
+    .site-category-grid { grid-template-columns: 1fr; }
+    .site-category-grid .site-category-card { min-height: 8.5rem; }
+    .site-kitchen-craft-grid { gap: .65rem; }
+    .site-kitchen-craft-grid article { padding: 1rem; }
+    .site-about-intro { grid-template-columns: 1fr; gap: 1.3rem; }
+    .site-about-photo { max-height: 14rem; aspect-ratio: 16 / 7; }
+    .site-about-visit { grid-template-columns: 1fr; gap: 1rem; }
+}

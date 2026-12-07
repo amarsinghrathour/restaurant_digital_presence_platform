@@ -54,6 +54,7 @@ class ThemeStudioController extends Controller
     private const HOME_SECTIONS = [
         'hero' => ['label' => 'Restaurant introduction', 'hint' => 'Brand, welcome message, photo and first actions.'],
         'browse_categories' => ['label' => 'Browse menu categories', 'hint' => 'Show guests a visual path into the menu.'],
+        'kitchen_craft' => ['label' => 'Kitchen craft', 'hint' => 'Share how your restaurant cooks and welcomes guests.'],
         'featured_dishes' => ['label' => 'Featured dishes', 'hint' => 'Highlight available dishes marked as featured.'],
         'story' => ['label' => 'Our story', 'hint' => 'Use the published About page content.'],
         'gallery' => ['label' => 'Photo gallery', 'hint' => 'Show published restaurant gallery photos.'],

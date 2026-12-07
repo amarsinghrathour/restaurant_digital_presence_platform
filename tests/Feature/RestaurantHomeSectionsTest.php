@@ -27,6 +27,11 @@ class RestaurantHomeSectionsTest extends TestCase
         [$owner, $restaurant] = $this->tenant();
         $preview = route('theme-studio.preview', $restaurant->slug);
 
+        $this->actingAs($owner)->get(route('theme-studio.index', $restaurant->slug))
+            ->assertOk()
+            ->assertSee('Kitchen craft')
+            ->assertSee('name="home_sections[]" value="kitchen_craft"', false);
+
         $this->actingAs($owner)->post($preview, [
             'preset' => 'modern',
             'home_sections' => ['hero', 'unknown'],
@@ -52,10 +57,11 @@ class RestaurantHomeSectionsTest extends TestCase
 
         $this->actingAs($owner)->post(route('theme-studio.preview', $restaurant->slug), [
             'preset' => 'modern',
-            'home_sections' => ['featured_dishes', 'hero'],
+            'home_sections' => ['featured_dishes', 'kitchen_craft', 'hero'],
         ])->assertOk()
             ->assertSeeInOrder([
                 'data-home-section="featured_dishes"',
+                'data-home-section="kitchen_craft"',
                 'data-home-section="hero"',
             ], false)
             ->assertDontSee('data-home-section="browse_categories"', false)

@@ -16,6 +16,9 @@
         <link rel="canonical" href="{{ $canonicalUrl }}">
     @endif
     <title>{{ $metaTitle }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/menu.css') }}?v={{ filemtime(public_path('css/menu.css')) }}-{{ filesize(public_path('css/menu.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/restaurant-site.css') }}?v={{ filemtime(public_path('css/restaurant-site.css')) }}-{{ filesize(public_path('css/restaurant-site.css')) }}">
     @unless ($isPreview ?? false)
@@ -81,7 +84,9 @@
 <nav class="site-mobile-nav" aria-label="Quick restaurant links">
     <a @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}" @endunless @if ($activePage === 'home') aria-current="page" @endif><span aria-hidden="true">⌂</span>Home</a>
     <a @unless ($isPreview) href="{{ $publicUrl('menu.show', [$restaurant->slug]) }}" @endunless @if ($activePage === 'menu') aria-current="page" @endif><span aria-hidden="true">≡</span>Menu</a>
-    @if (in_array('visit', $theme['home_sections'], true) && $siteProfile && ($siteProfile->address || $siteProfile->opening_hours || $siteProfile->phone || $siteProfile->reservation_url || $siteProfile->map_url))
+    @if ($sitePages->first(fn ($page) => $page->type->value === 'about'))
+        <a @unless ($isPreview) href="{{ $publicUrl('site.page', [$restaurant->slug, 'about']) }}" @endunless @if ($activePage === 'about') aria-current="page" @endif><span aria-hidden="true">✳</span>About</a>
+    @elseif (in_array('visit', $theme['home_sections'], true) && $siteProfile && ($siteProfile->address || $siteProfile->opening_hours || $siteProfile->phone || $siteProfile->reservation_url || $siteProfile->map_url))
         <a @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}#visit-us" @endunless><span aria-hidden="true">⌖</span>Visit</a>
     @endif
 </nav>

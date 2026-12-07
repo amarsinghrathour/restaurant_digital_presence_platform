@@ -2,8 +2,50 @@
 
 @section('content')
 <main class="site-content site-page">
-    <h1>{{ $page->title ?: $page->type->label() }}</h1>
-    @if ($page->body)<div class="site-body">{{ $page->body }}</div>@endif
+    @if ($page->type->value === 'about')
+        <section class="site-about-intro">
+            <div class="site-about-copy">
+                <p class="site-home-kicker">A little about us</p>
+                <h1>{{ $page->title ?: 'Made for gathering' }}</h1>
+                @if ($page->body)<div class="site-body">{{ $page->body }}</div>@endif
+            </div>
+            @if ($theme['show_images'] && ($aboutImage ?? null))
+                @include('restaurant-site.image', ['photo' => $aboutImage, 'photoClass' => 'site-about-photo', 'photoAlt' => $aboutImage->alt ?: $restaurant->name.' kitchen'])
+            @elseif ($theme['show_images'] && isset($demoAboutImageUrl))
+                <img class="site-about-photo" src="{{ $demoAboutImageUrl }}" alt="A sample dish from {{ $restaurant->name }}" data-demo-fallback-image>
+            @endif
+        </section>
+        <section class="site-about-values" aria-label="What makes us special">
+            @foreach ($aboutStories ?? [] as [$number, $title, $description])
+                <article class="site-about-value"><span class="site-about-value-number">{{ $number }}</span><div><h2>{{ $title }}</h2><p>{{ $description }}</p></div></article>
+            @endforeach
+        </section>
+        @if ($siteProfile?->amenities)
+            <p class="site-about-note">{{ implode(' · ', $siteProfile->amenities) }}</p>
+        @endif
+        <section class="site-about-visit" aria-labelledby="about-visit-title">
+            <div class="site-about-visit-copy">
+                <p class="site-home-kicker">A seat is waiting</p>
+                <h2 id="about-visit-title">Visit {{ $restaurant->name }}</h2>
+                @if ($siteProfile?->address)<address>{{ $siteProfile->address }}</address>@endif
+                <div class="site-home-actions">
+                    @if ($siteProfile?->map_url)<a class="site-home-primary" href="{{ $siteProfile->map_url }}">Get directions <span aria-hidden="true">↗</span></a>@endif
+                    <a class="site-home-secondary" href="{{ $publicUrl('menu.show', [$restaurant->slug]) }}">Browse menu</a>
+                </div>
+            </div>
+            @if ($siteProfile?->opening_hours)
+                <dl class="site-home-hours"><dt>Visit &amp; hours</dt>
+                    @foreach (\App\Models\RestaurantSiteProfile::DAYS as $day)
+                        @php($hours = $siteProfile->opening_hours[$day] ?? null)
+                        <div><dt>{{ ucfirst($day) }}</dt><dd>{{ $hours ? $hours['opens'].'–'.$hours['closes'] : 'Closed' }}</dd></div>
+                    @endforeach
+                </dl>
+            @endif
+        </section>
+    @else
+        <h1>{{ $page->title ?: $page->type->label() }}</h1>
+        @if ($page->body)<div class="site-body">{{ $page->body }}</div>@endif
+    @endif
 
     @switch($page->type->value)
         @case('gallery')
@@ -46,37 +88,6 @@
             @endif
             @break
         @case('about')
-            @if (isset($demoAboutImageUrl))
-                <figure class="site-about-hero">
-                    <img src="{{ $demoAboutImageUrl }}" alt="Contemporary Indian kitchen with an open clay tandoor" data-demo-fallback-image>
-                    <figcaption>Warm hospitality, thoughtful cooking.</figcaption>
-                </figure>
-                <div class="site-about-values">
-                    @foreach ($demoAboutStories as $story)
-                        <article class="site-about-value">
-                            <span aria-hidden="true">✳</span>
-                            <h2>{{ $story[0] }}</h2>
-                            <p>{{ $story[1] }}</p>
-                        </article>
-                    @endforeach
-                </div>
-                <section class="site-about-visit">
-                    <p class="site-home-kicker">A seat is waiting</p>
-                    <h2>Visit {{ $restaurant->name }}</h2>
-                    @if ($siteProfile?->opening_hours)
-                        <dl class="site-home-hours">
-                            @foreach (\App\Models\RestaurantSiteProfile::DAYS as $day)
-                                @php($hours = $siteProfile->opening_hours[$day] ?? null)
-                                <div><dt>{{ ucfirst($day) }}</dt><dd>{{ $hours ? $hours['opens'].'–'.$hours['closes'] : 'Closed' }}</dd></div>
-                            @endforeach
-                        </dl>
-                    @endif
-                </section>
-            @endif
-            @if ($siteProfile?->amenities)
-                <h2>Amenities</h2>
-                <p>{{ implode(' · ', $siteProfile->amenities) }}</p>
-            @endif
             @if ($siteProfile?->payment_methods)
                 <h2>Accepted payments</h2>
                 <p>{{ implode(' · ', $siteProfile->payment_methods) }}</p>

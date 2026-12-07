@@ -9,8 +9,8 @@
 @endphp
 <header @class(['menu-header', 'menu-header-with-cover' => $cover])>
     <div class="menu-header-copy">
-        <p>{{ $menu?->name ?? 'Menu' }}</p>
-        <h1>{{ $restaurant->name }}</h1>
+        <p>{{ $menu?->name ?? 'Our kitchen' }}</p>
+        <h1>Dining menu</h1>
         @if (($tableLabel ?? '') !== '')<p class="table-context">{{ $tableLabel }}</p>@endif
         @if ($restaurant->description)<p class="intro">{{ $restaurant->description }}</p>@endif
     </div>
@@ -26,6 +26,8 @@
         @endforeach
     </nav>
 @endif
+<div @class(['menu-layout', 'menu-layout-preview' => $isPreview])>
+<div class="menu-main-column">
 @if ($theme['navigation'] !== 'hidden' && $categories->isNotEmpty())
     <nav @class(['category-nav', 'category-nav-tabs' => $theme['navigation'] === 'tabs', 'category-nav-compact' => $theme['navigation'] === 'compact']) aria-label="Menu categories">
         @foreach ($categories as $category)
@@ -57,11 +59,6 @@
     @forelse ($categories as $category)
         <section id="category-{{ $category->id }}" data-category>
             <h2>{{ $category->name }}</h2>
-            @if ($theme['show_images'] && ($categoryImage = $categoryImages->get($category->id)?->first()))
-                @include('restaurant-site.image', ['photo' => $categoryImage, 'photoClass' => 'menu-category-photo'])
-            @elseif ($theme['show_images'] && isset($demoImageUrl))
-                <div class="menu-category-image-frame"><img class="menu-category-photo" src="{{ $category->demo_image_url ?? $demoImageUrl('category', $category) }}" alt="{{ $category->name }}" loading="lazy" data-demo-fallback-image></div>
-            @endif
             @if ($theme['show_descriptions'] && $category->description)<p class="category-intro">{{ $category->description }}</p>@endif
             <div @class(['dish-grid', 'dish-list' => $theme['layout'] === 'list'])>
                 @foreach ($category->placedItems as $item)
@@ -112,8 +109,21 @@
         <p>{{ ! $menuAvailable ? 'This menu is currently unavailable.' : (($query !== '' || $food !== '') ? 'No dishes match your filters.' : 'The menu is being updated. Please check back soon.') }}</p>
     @endforelse
 </main>
+ </div>
+ @unless ($isPreview)
+    <aside class="menu-order-panel" aria-labelledby="menu-order-title">
+        <div class="menu-order-panel-heading"><span aria-hidden="true">✳</span><p>Your table</p></div>
+        <h2 id="menu-order-title">My Order <span data-order-count>0</span></h2>
+        <p class="menu-order-panel-help">Save your favourites as you browse. Show your list to your waiter when you’re ready.</p>
+        <button class="menu-order-show-button" type="button" data-order-open>Show to my waiter</button>
+        <p class="order-reminder-empty" data-order-empty>No dishes added yet. Add a dish to start your reminder.</p>
+        <ul class="order-reminder-list" data-order-list></ul>
+        <div class="menu-order-panel-footer"><span data-order-summary>0 dishes</span><button type="button" data-order-clear>Clear list</button></div>
+    </aside>
+ @endunless
+ </div>
 @unless ($isPreview)
-    <button class="order-reminder-trigger" type="button" data-order-open hidden>
+    <button class="order-reminder-trigger" type="button" data-order-open data-order-trigger hidden>
         My Order <span class="order-reminder-count" data-order-count aria-live="polite">0</span>
     </button>
     <dialog class="order-reminder-dialog" data-order-dialog aria-labelledby="order-reminder-title">

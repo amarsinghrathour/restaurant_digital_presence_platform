@@ -53,13 +53,22 @@ class PublicRestaurantSiteController extends Controller
             $data['metaDescription'] = str($page->body)->squish()->limit(160)->toString();
         }
         $data['page'] = $page;
-        if ($type->value === 'about' && $restaurant->slug === 'tableleaf-demo') {
-            $data['demoAboutImageUrl'] = $this->samples->coverImageUrl();
-            $data['demoAboutStories'] = [
-                ['Single-origin roasting', 'We source carefully and roast in small batches for a cup with a clear sense of place.'],
-                ['Hand-thrown clay tandoor', 'Our open tandoor brings smoke, warmth and a little theatre to the heart of the kitchen.'],
-                ['Thoughtful table service', 'Seasonal plates, generous hospitality and time to settle in around the table.'],
-            ];
+        if ($type->value === 'about') {
+            $data['aboutStories'] = $restaurant->slug === 'tableleaf-demo'
+                ? [
+                    ['01', 'Spice craft', 'Carefully sourced spices are toasted in small batches to bring warmth and depth to every plate.'],
+                    ['02', 'Live fire', 'Our open tandoor brings smoke, warmth and a little theatre to the heart of the kitchen.'],
+                    ['03', 'Hospitality', 'Seasonal plates, generous hospitality and time to settle in around the table.'],
+                ]
+                : [
+                    ['01', 'Our ingredients', 'Get to know the ingredients and ideas behind the dishes on our menu.'],
+                    ['02', 'In the kitchen', 'Explore the care and creativity that go into preparing each plate.'],
+                    ['03', 'At the table', 'We look forward to welcoming you and sharing a meal together.'],
+                ];
+            $data['aboutImage'] = $data['siteGallery']->first() ?? $data['siteCover'];
+            if ($restaurant->slug === 'tableleaf-demo' && ! $data['aboutImage']) {
+                $data['demoAboutImageUrl'] = $this->samples->coverImageUrl();
+            }
         }
 
         return view('restaurant-site.page', $data);

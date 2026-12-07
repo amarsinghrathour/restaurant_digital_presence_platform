@@ -46,7 +46,7 @@ class MenuTheme
         ],
     ];
 
-    public const HOME_SECTIONS = ['hero', 'browse_categories', 'featured_dishes', 'story', 'gallery', 'visit'];
+    public const HOME_SECTIONS = ['hero', 'browse_categories', 'kitchen_craft', 'featured_dishes', 'story', 'gallery', 'visit'];
 
     public const OPTIONS = [
         'layout' => ['grid' => 'Grid', 'list' => 'List'],

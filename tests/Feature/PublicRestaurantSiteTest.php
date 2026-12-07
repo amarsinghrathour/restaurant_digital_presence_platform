@@ -171,8 +171,36 @@ class PublicRestaurantSiteTest extends TestCase
             ->assertSee('Grilled fish')
             ->assertSee('Add to My Order')
             ->assertSee('data-order-dialog', false)
+            ->assertSee('class="menu-layout', false)
+            ->assertSee('class="menu-order-panel"', false)
+            ->assertSee('Show to my waiter')
             ->assertSee('js/menu-order-reminder.js', false)
             ->assertSee('show it to your waiter');
+    }
+
+    public function test_about_page_uses_a_shared_story_values_and_visit_layout_for_restaurants(): void
+    {
+        $restaurant = Restaurant::create(['name' => 'Harbor', 'slug' => 'harbor', 'published_at' => now()]);
+        $this->sitePage($restaurant, 'about', 'A little about Harbor', body: 'Food made slowly and shared generously.');
+        RestaurantSiteProfile::forceCreate([
+            'restaurant_id' => $restaurant->id,
+            'address' => '1 Harbor Street',
+            'map_url' => 'https://maps.example/harbor',
+            'opening_hours' => ['monday' => ['opens' => '12:00', 'closes' => '22:00']],
+        ]);
+
+        $this->get('/r/harbor/about')->assertOk()
+            ->assertSee('site-about-intro', false)
+            ->assertSee('A little about Harbor')
+            ->assertSee('Food made slowly and shared generously.')
+            ->assertSee('Our ingredients')
+            ->assertSee('In the kitchen')
+            ->assertSee('At the table')
+            ->assertSee('Visit Harbor')
+            ->assertSee('Get directions')
+            ->assertSee('Browse menu')
+            ->assertSee('aria-label="Quick restaurant links"', false)
+            ->assertSee('>About</a>', false);
     }
 
     public function test_sample_content_is_available_on_the_demo_site_but_not_other_public_restaurants(): void
