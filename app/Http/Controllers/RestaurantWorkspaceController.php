@@ -6,6 +6,7 @@ use App\Domain\Plans\EnforceRestaurantPlanLimit;
 use App\Domain\Pricing\UpdateRestaurantPrices;
 use App\Domain\Restaurants\ManageRestaurantCatalog;
 use App\Domain\Restaurants\RecordRestaurantAudit;
+use App\Domain\Restaurants\StoreRestaurantSiteImage;
 use App\Models\Restaurant;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\SvgWriter;
@@ -31,9 +32,27 @@ class RestaurantWorkspaceController extends Controller
             'menu_id' => ['sometimes', 'required', 'integer', Rule::exists('menus', 'id')->where('restaurant_id', $restaurant->id)],
             'position' => 'required|integer|min:0|max:100000',
             'enabled' => 'required|boolean',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=6000,max_height=6000',
+            'remove_image' => 'sometimes|boolean',
         ]);
-
-        $record ? $record->update($data) : $restaurant->categories()->create($data);
+        $image = $data['image'] ?? null;
+        $removeImage = (bool) ($data['remove_image'] ?? false);
+        unset($data['image'], $data['remove_image']);
+        if ($record === null) {
+            $record = $restaurant->categories()->create($data);
+        } else {
+            $record->update($data);
+        }
+        $imageManager = app(StoreRestaurantSiteImage::class);
+        if ($removeImage) {
+            $imageManager->deleteAttached($restaurant, 'category', $record->id);
+        }
+        if ($image !== null) {
+            $imageManager->create($restaurant, $image, [
+                'kind' => 'category', 'menu_category_id' => $record->id,
+                'alt' => $record->name, 'position' => 0,
+            ]);
+        }
 
         if ($request->input('return_to') === 'catalog') {
             return redirect()->route('workspace.catalog.index', $restaurant->slug)->with('status', 'Category saved.');
@@ -46,7 +65,9 @@ class RestaurantWorkspaceController extends Controller
     {
         $restaurant = $this->restaurant($request, $slug);
         abort_unless($request->user()->restaurantRole($restaurant)?->canEditMenu(), 403);
-        $restaurant->categories()->findOrFail($category)->delete();
+        $record = $restaurant->categories()->findOrFail($category);
+        $record->delete();
+        app(StoreRestaurantSiteImage::class)->deleteAttached($restaurant, 'category', $record->id);
 
         return $this->back($restaurant, 'Category archived.');
     }
@@ -81,9 +102,18 @@ class RestaurantWorkspaceController extends Controller
             'allergens' => 'sometimes|nullable|string|max:400',
             'dietary_labels' => 'sometimes|nullable|string|max:400',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096|dimensions:max_width=4000,max_height=4000',
+            'site_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=6000,max_height=6000',
+            'remove_site_image' => 'sometimes|boolean',
+            'remove_image' => 'sometimes|boolean',
         ]);
+        $siteImage = $data['site_image'] ?? null;
+        $removeSiteImage = (bool) ($data['remove_site_image'] ?? false);
+        $removeLegacyImage = (bool) ($data['remove_image'] ?? false);
         $priceMinor = $canSetPrice ? $this->parsePrice($data['price']) : null;
-        unset($data['price'], $data['image']);
+        unset($data['price'], $data['image'], $data['site_image'], $data['remove_site_image'], $data['remove_image']);
+        if ($removeLegacyImage || $removeSiteImage || $siteImage !== null) {
+            $data['image'] = null;
+        }
         foreach (['allergens', 'dietary_labels'] as $field) {
             if (array_key_exists($field, $data)) {
                 $data[$field] = array_values(array_unique(array_filter(array_map('trim', explode(',', $data[$field] ?? '')))));
@@ -97,7 +127,7 @@ class RestaurantWorkspaceController extends Controller
         }
 
         try {
-            $previousImage = DB::transaction(function () use ($restaurant, $request, $data, $priceMinor, $record, $newImage): ?string {
+            $previousImage = DB::transaction(function () use ($restaurant, $request, $data, $priceMinor, &$record, $newImage, $siteImage, $removeLegacyImage, $removeSiteImage): ?string {
                 $prices = app(UpdateRestaurantPrices::class);
                 if ($record === null) {
                     $current = $restaurant->newQuery()->lockForUpdate()->findOrFail($restaurant->id);
@@ -105,6 +135,7 @@ class RestaurantWorkspaceController extends Controller
                     app(EnforceRestaurantPlanLimit::class)->ensureAvailable($current, 'dishes');
                     $created = $current->items()->create($data + ['price_minor' => $priceMinor]);
                     $prices->recordInitialBase($restaurant, $request->user(), $created);
+                    $record = $created;
 
                     return null;
                 }
@@ -125,7 +156,7 @@ class RestaurantWorkspaceController extends Controller
                     ]);
                 }
 
-                return $newImage !== null ? $previousImage : null;
+                return $newImage !== null || $removeLegacyImage || $removeSiteImage || $siteImage !== null ? $previousImage : null;
             });
         } catch (\Throwable $exception) {
             if ($newImage !== null) {
@@ -136,6 +167,15 @@ class RestaurantWorkspaceController extends Controller
         if ($previousImage !== null) {
             Storage::disk('local')->delete($previousImage);
         }
+        if ($removeSiteImage) {
+            app(StoreRestaurantSiteImage::class)->deleteAttached($restaurant, 'dish', $record->id);
+        }
+        if ($siteImage !== null) {
+            app(StoreRestaurantSiteImage::class)->create($restaurant, $siteImage, [
+                'kind' => 'dish', 'menu_item_id' => $record->id,
+                'alt' => $record->name, 'position' => 0, 'replace_existing' => true,
+            ]);
+        }
 
         return $this->back($restaurant, 'Dish saved.');
     }
@@ -144,7 +184,13 @@ class RestaurantWorkspaceController extends Controller
     {
         $restaurant = $this->restaurant($request, $slug);
         abort_unless($request->user()->restaurantRole($restaurant)?->canEditMenu(), 403);
-        $restaurant->items()->findOrFail($item)->delete();
+        $record = $restaurant->items()->findOrFail($item);
+        $legacyImage = $record->image;
+        $record->delete();
+        app(StoreRestaurantSiteImage::class)->deleteAttached($restaurant, 'dish', $record->id);
+        if ($legacyImage !== null) {
+            Storage::disk('local')->delete($legacyImage);
+        }
 
         return $this->back($restaurant, 'Dish archived.');
     }

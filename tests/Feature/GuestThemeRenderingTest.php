@@ -131,6 +131,56 @@ class GuestThemeRenderingTest extends TestCase
         $this->get(route('menu.show', $restaurant->slug))->assertNotFound();
     }
 
+    public function test_empty_theme_preview_uses_the_supplied_sample_content_and_exposes_catalog_variants(): void
+    {
+        $restaurant = $this->restaurant([], published: false);
+        $owner = User::factory()->create();
+        $restaurant->users()->attach($owner, ['role' => 'owner']);
+
+        $this->actingAs($owner)->post(route('theme-studio.preview', $restaurant->slug), [
+            'preset' => 'limestone',
+            'category_style' => 'overlay',
+            'dish_style' => 'row',
+            'story_style' => 'banner',
+            'brand_position' => 'centered',
+            'footer_style' => 'compact',
+        ])->assertOk()
+            ->assertSee('data-theme-category-style="overlay"', false)
+            ->assertSee('data-theme-dish-style="row"', false)
+            ->assertSee('data-theme-story-style="banner"', false)
+            ->assertSee('data-theme-brand-position="centered"', false)
+            ->assertSee('data-theme-footer-style="compact"', false)
+            ->assertSee('Tandoor &amp; Grill', false)
+            ->assertSee('Signature Curries')
+            ->assertSee('Tandoori Lamb Chops')
+            ->assertSee('data-demo-fallback-image', false)
+            ->assertSee('Sample content shown where restaurant details are missing');
+    }
+
+    public function test_theme_preview_renders_every_catalog_and_site_style_variant(): void
+    {
+        $restaurant = $this->restaurant([], published: false);
+        $owner = User::factory()->create();
+        $restaurant->users()->attach($owner, ['role' => 'owner']);
+
+        $this->actingAs($owner);
+
+        foreach ([
+            'category_style' => ['fade', 'overlay', 'compact'],
+            'dish_style' => ['action', 'row', 'minimal'],
+            'story_style' => ['banner', 'quote', 'feature'],
+            'brand_position' => ['split', 'centered'],
+            'footer_style' => ['hospitality', 'compact'],
+        ] as $field => $variants) {
+            foreach ($variants as $variant) {
+                $this->post(route('theme-studio.preview', $restaurant->slug), [
+                    'preset' => 'limestone',
+                    $field => $variant,
+                ])->assertOk()->assertSee('data-theme-'.str_replace('_', '-', $field).'="'.$variant.'"', false);
+            }
+        }
+    }
+
     private function restaurant(array $theme, bool $published = true): Restaurant
     {
         return Restaurant::create([

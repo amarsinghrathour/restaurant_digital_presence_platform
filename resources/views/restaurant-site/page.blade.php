@@ -46,6 +46,33 @@
             @endif
             @break
         @case('about')
+            @if (isset($demoAboutImageUrl))
+                <figure class="site-about-hero">
+                    <img src="{{ $demoAboutImageUrl }}" alt="Contemporary Indian kitchen with an open clay tandoor" data-demo-fallback-image>
+                    <figcaption>Warm hospitality, thoughtful cooking.</figcaption>
+                </figure>
+                <div class="site-about-values">
+                    @foreach ($demoAboutStories as $story)
+                        <article class="site-about-value">
+                            <span aria-hidden="true">✳</span>
+                            <h2>{{ $story[0] }}</h2>
+                            <p>{{ $story[1] }}</p>
+                        </article>
+                    @endforeach
+                </div>
+                <section class="site-about-visit">
+                    <p class="site-home-kicker">A seat is waiting</p>
+                    <h2>Visit {{ $restaurant->name }}</h2>
+                    @if ($siteProfile?->opening_hours)
+                        <dl class="site-home-hours">
+                            @foreach (\App\Models\RestaurantSiteProfile::DAYS as $day)
+                                @php($hours = $siteProfile->opening_hours[$day] ?? null)
+                                <div><dt>{{ ucfirst($day) }}</dt><dd>{{ $hours ? $hours['opens'].'–'.$hours['closes'] : 'Closed' }}</dd></div>
+                            @endforeach
+                        </dl>
+                    @endif
+                </section>
+            @endif
             @if ($siteProfile?->amenities)
                 <h2>Amenities</h2>
                 <p>{{ implode(' · ', $siteProfile->amenities) }}</p>

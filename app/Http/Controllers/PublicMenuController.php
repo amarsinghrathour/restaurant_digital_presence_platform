@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Restaurants\PublicMenuVisibility;
 use App\Domain\Restaurants\PublicRestaurantSite;
+use App\Domain\Restaurants\RestaurantDesignSamples;
 use App\Domain\Themes\MenuTheme;
 use App\Models\Menu;
 use App\Models\MenuCategory;
@@ -28,6 +29,7 @@ class PublicMenuController extends Controller
     public function __construct(
         private readonly PublicMenuVisibility $visibility,
         private readonly PublicRestaurantSite $site,
+        private readonly RestaurantDesignSamples $samples,
     ) {}
 
     public function default(Request $request, string $slug): View
@@ -135,6 +137,12 @@ class PublicMenuController extends Controller
             $categories = $this->filterDishes($categories, $query, $food, $theme['show_descriptions'], $theme['show_labels']);
         }
 
+        $usesDesignSamples = $previewTheme !== null || $restaurant->slug === 'tableleaf-demo';
+        if ($usesDesignSamples && $categories->isEmpty() && ($menuAvailable || $previewTheme !== null || $restaurant->slug === 'tableleaf-demo')) {
+            $categories = $this->samples->categories($restaurant);
+            $menuAvailable = true;
+        }
+
         $categoryIds = $categories->modelKeys();
         $dishIds = $categories->flatMap->placedItems->pluck('id')->unique()->values()->all();
         $images = RestaurantSiteImage::forRestaurant($restaurant)
@@ -146,6 +154,12 @@ class PublicMenuController extends Controller
             : $this->site->canonical('menu.show', [$restaurant->slug]);
 
         $siteData = $this->site->viewData($restaurant, 'menu', $canonical, ($menu?->name ?? 'Menu').' · '.$restaurant->name);
+        if ($usesDesignSamples) {
+            $siteData['demoImageUrl'] = fn (string $kind, $record): string => $kind === 'category'
+                ? $this->samples->categoryImageUrl($record)
+                : $this->samples->dishImageUrl($record);
+            $siteData['demoContentPreview'] = $previewTheme !== null;
+        }
         if ($previewTheme !== null) {
             $siteData['theme'] = $theme;
             $siteData['isPreview'] = true;

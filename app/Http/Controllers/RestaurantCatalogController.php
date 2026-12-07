@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Restaurants\ManageRestaurantCatalog;
 use App\Models\Restaurant;
+use App\Models\RestaurantSiteImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,12 @@ class RestaurantCatalogController extends Controller
         return view('filament.catalog', [
             'restaurant' => $restaurant,
             'menus' => $menus,
-            'dishes' => $restaurant->items()->orderBy('name')->get(['id', 'name', 'menu_category_id']),
+            'dishes' => $restaurant->items()->with('placedCategories')->orderBy('name')->get(),
+            'role' => $request->user()->restaurantRole($restaurant),
+            'categoryImages' => RestaurantSiteImage::forRestaurant($restaurant)->where('kind', 'category')
+                ->orderBy('position')->orderBy('id')->get()->keyBy('menu_category_id'),
+            'dishImages' => RestaurantSiteImage::forRestaurant($restaurant)->where('kind', 'dish')
+                ->orderBy('position')->orderBy('id')->get()->groupBy('menu_item_id')->map->first(),
         ]);
     }
 

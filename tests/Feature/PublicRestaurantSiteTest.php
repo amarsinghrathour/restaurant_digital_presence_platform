@@ -175,6 +175,45 @@ class PublicRestaurantSiteTest extends TestCase
             ->assertSee('show it to your waiter');
     }
 
+    public function test_sample_content_is_available_on_the_demo_site_but_not_other_public_restaurants(): void
+    {
+        Restaurant::create(['name' => 'Tableleaf Demo', 'slug' => 'tableleaf-demo', 'published_at' => now()]);
+        Restaurant::create(['name' => 'Harbor', 'slug' => 'harbor', 'published_at' => now()]);
+
+        $this->get('/r/tableleaf-demo')->assertOk()
+            ->assertSee('Tandoor &amp; Grill', false)
+            ->assertSee('Tandoori Lamb Chops')
+            ->assertSee('data-demo-fallback-image', false);
+        $this->get('/r/tableleaf-demo/menu')->assertOk()
+            ->assertSee('Signature Curries')
+            ->assertSee('Heirloom Burrata Chaat');
+        $this->get('/r/harbor')->assertOk()
+            ->assertDontSee('Tandoor &amp; Grill', false)
+            ->assertDontSee('Tandoori Lamb Chops')
+            ->assertDontSee('data-demo-fallback-image', false);
+    }
+
+    public function test_public_menu_renders_the_selected_dish_and_category_card_variants(): void
+    {
+        Restaurant::create([
+            'name' => 'Tableleaf Demo',
+            'slug' => 'tableleaf-demo',
+            'published_at' => now(),
+            'theme_published' => [
+                'version' => 2,
+                'preset' => 'limestone',
+                'category_style' => 'compact',
+                'dish_style' => 'minimal',
+            ],
+        ]);
+
+        $this->get('/r/tableleaf-demo/menu')->assertOk()
+            ->assertSee('data-theme-category-style="compact"', false)
+            ->assertSee('data-theme-dish-style="minimal"', false)
+            ->assertSee('category-style-compact', false)
+            ->assertSee('dish-style-minimal', false);
+    }
+
     private function sitePage(
         Restaurant $restaurant,
         string $type,

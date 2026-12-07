@@ -28,6 +28,11 @@ class ThemeStudioController extends Controller
         'header_style' => 'Header',
         'radius' => 'Corner style',
         'navigation' => 'Category navigation',
+        'category_style' => 'Category cards',
+        'dish_style' => 'Dish cards',
+        'story_style' => 'Story layout',
+        'brand_position' => 'Header brand position',
+        'footer_style' => 'Footer layout',
     ];
 
     private const COLORS = [

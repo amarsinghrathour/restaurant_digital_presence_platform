@@ -27,9 +27,9 @@
     </nav>
 @endif
 @if ($theme['navigation'] !== 'hidden' && $categories->isNotEmpty())
-    <nav class="category-nav" aria-label="Menu categories">
+    <nav @class(['category-nav', 'category-nav-tabs' => $theme['navigation'] === 'tabs', 'category-nav-compact' => $theme['navigation'] === 'compact']) aria-label="Menu categories">
         @foreach ($categories as $category)
-            <a class="category-card" href="#category-{{ $category->id }}">
+            <a @class(['category-card', 'category-style-'.$theme['category_style']]) href="#category-{{ $category->id }}">
                 <span class="category-card-name">{{ $category->name }}</span>
                 @if ($theme['show_descriptions'] && $category->description)
                     <span class="category-card-description">{{ $category->description }}</span>
@@ -59,16 +59,20 @@
             <h2>{{ $category->name }}</h2>
             @if ($theme['show_images'] && ($categoryImage = $categoryImages->get($category->id)?->first()))
                 @include('restaurant-site.image', ['photo' => $categoryImage, 'photoClass' => 'menu-category-photo'])
+            @elseif ($theme['show_images'] && isset($demoImageUrl))
+                <div class="menu-category-image-frame"><img class="menu-category-photo" src="{{ $category->demo_image_url ?? $demoImageUrl('category', $category) }}" alt="{{ $category->name }}" loading="lazy" data-demo-fallback-image></div>
             @endif
             @if ($theme['show_descriptions'] && $category->description)<p class="category-intro">{{ $category->description }}</p>@endif
             <div @class(['dish-grid', 'dish-list' => $theme['layout'] === 'list'])>
                 @foreach ($category->placedItems as $item)
-                    <article class="dish" data-dish>
-                        @if ($theme['show_images'])
+                    <article @class(['dish', 'dish-style-'.$theme['dish_style']]) data-dish>
+                        @if ($theme['show_images'] && $theme['dish_style'] !== 'minimal')
                             @if ($dishImage = $dishImages->get($item->id)?->first())
                                 @include('restaurant-site.image', ['photo' => $dishImage])
                             @elseif ($item->image)
                                 @include('restaurant-site.image', ['photo' => null, 'legacyPath' => $item->image])
+                            @elseif (isset($demoImageUrl) || $item->demo_image_url)
+                                <img class="dish-photo" src="{{ $item->demo_image_url ?? $demoImageUrl('dish', $item) }}" alt="{{ $item->name }}" loading="lazy" data-demo-fallback-image>
                             @endif
                         @endif
                         <div class="dish-copy">

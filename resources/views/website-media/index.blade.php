@@ -14,7 +14,7 @@
         @csrf
         <label class="form-label">Placement
             <select class="form-select" name="kind" required>
-                @foreach (App\Models\RestaurantSiteImage::KINDS as $kind => $label)
+                @foreach (['logo' => 'Logo', 'cover' => 'Cover photo', 'gallery' => 'Gallery photo'] as $kind => $label)
                     <option value="{{ $kind }}" @selected(old('kind') === $kind)>{{ $label }}</option>
                 @endforeach
             </select>
@@ -33,22 +33,6 @@
         <label class="form-label">Position <small>(lower appears first)</small>
             <input class="form-control" name="position" type="number" min="0" max="9999" value="{{ old('position', '0') }}" required>
         </label>
-        <label class="form-label">Category <small>(for category photos)</small>
-            <select class="form-select" name="menu_category_id">
-                <option value="">Select a category</option>
-                @foreach ($categories as $category)
-                    <option value="{{ $category->id }}" @selected((string) old('menu_category_id') === (string) $category->id)>{{ $category->name }}</option>
-                @endforeach
-            </select>
-        </label>
-        <label class="form-label">Dish <small>(for dish photos)</small>
-            <select class="form-select" name="menu_item_id">
-                <option value="">Select a dish</option>
-                @foreach ($items as $item)
-                    <option value="{{ $item->id }}" @selected((string) old('menu_item_id') === (string) $item->id)>{{ $item->name }}</option>
-                @endforeach
-            </select>
-        </label>
         <div class="tableleaf-form-wide"><button class="btn btn-primary" type="submit">Upload image</button></div>
     </form>
 </x-admin.card>
@@ -62,8 +46,6 @@
                         <h3 class="h6">{{ App\Models\RestaurantSiteImage::KINDS[$image->kind] }}</h3>
                         <img class="img-fluid rounded mb-3" src="{{ route('site.media.preview', [$restaurant->slug, $image->key]) }}" alt="{{ $image->alt ?? '' }}"
                             width="{{ $image->width }}" height="{{ $image->height }}" loading="lazy">
-                        @if ($image->menu_category_id)<p class="small text-body-secondary">{{ $categories->firstWhere('id', $image->menu_category_id)?->name ?? 'Archived category' }}</p>@endif
-                        @if ($image->menu_item_id)<p class="small text-body-secondary">{{ $items->firstWhere('id', $image->menu_item_id)?->name ?? 'Archived dish' }}</p>@endif
                         <form method="post" action="{{ route('site.media.update', [$restaurant->slug, $image->key]) }}" class="d-grid gap-2">
                             @csrf @method('PATCH')
                             <label class="form-label">Image description

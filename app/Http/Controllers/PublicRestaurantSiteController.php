@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Restaurants\PublicRestaurantSite;
+use App\Domain\Restaurants\RestaurantDesignSamples;
 use App\Domain\Restaurants\RestaurantPageType;
 use App\Domain\Themes\MenuTheme;
 use App\Models\Menu;
 use App\Models\Restaurant;
 use App\Models\RestaurantSiteImage;
+use App\Models\RestaurantSitePage;
+use App\Models\RestaurantSiteProfile;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -15,7 +18,10 @@ use Illuminate\View\View;
 
 class PublicRestaurantSiteController extends Controller
 {
-    public function __construct(private readonly PublicRestaurantSite $site) {}
+    public function __construct(
+        private readonly PublicRestaurantSite $site,
+        private readonly RestaurantDesignSamples $samples,
+    ) {}
 
     public function home(string $slug): View
     {
@@ -47,6 +53,14 @@ class PublicRestaurantSiteController extends Controller
             $data['metaDescription'] = str($page->body)->squish()->limit(160)->toString();
         }
         $data['page'] = $page;
+        if ($type->value === 'about' && $restaurant->slug === 'tableleaf-demo') {
+            $data['demoAboutImageUrl'] = $this->samples->coverImageUrl();
+            $data['demoAboutStories'] = [
+                ['Single-origin roasting', 'We source carefully and roast in small batches for a cup with a clear sense of place.'],
+                ['Hand-thrown clay tandoor', 'Our open tandoor brings smoke, warmth and a little theatre to the heart of the kitchen.'],
+                ['Thoughtful table service', 'Seasonal plates, generous hospitality and time to settle in around the table.'],
+            ];
+        }
 
         return view('restaurant-site.page', $data);
     }
@@ -101,6 +115,47 @@ class PublicRestaurantSiteController extends Controller
             : collect();
         $data['openNow'] = $this->site->openNow($restaurant, $data['siteProfile']);
         $data['storyPage'] = $data['sitePages']->first(fn ($page): bool => $page->type->value === 'about');
+        $useDemoContent = $preview || $restaurant->slug === 'tableleaf-demo';
+        $data['demoContentPreview'] = false;
+
+        if ($useDemoContent && $data['homeCategories']->isEmpty()) {
+            $sampleCategories = $this->samples->categories($restaurant);
+            $data['homeCategories'] = $sampleCategories;
+            $data['featuredDishes'] = $sampleCategories->flatMap->placedItems;
+            $data['demoContentPreview'] = true;
+        }
+
+        if ($useDemoContent && $data['storyPage'] === null) {
+            $data['storyPage'] = new RestaurantSitePage([
+                'title' => 'A table for good food and good company',
+                'body' => 'Seasonal ingredients, a glowing clay tandoor and thoughtful hospitality come together in a warm neighborhood dining room.',
+            ]);
+            $data['demoContentPreview'] = true;
+        }
+
+        if ($useDemoContent && $data['siteProfile'] === null) {
+            $data['siteProfile'] = new RestaurantSiteProfile([
+                'intro' => $restaurant->description ?: 'Modern Indian cooking, seasonal plates and a table worth gathering around.',
+                'cuisines' => ['Modern Indian'],
+                'opening_hours' => ['monday' => ['opens' => '12:00', 'closes' => '22:00']],
+            ]);
+            $data['demoContentPreview'] = true;
+        }
+
+        $data['demoCoverImageUrl'] = $useDemoContent && $theme['show_images'] && ! $data['siteCover']
+            ? $this->samples->coverImageUrl()
+            : null;
+        $data['demoGalleryImageUrls'] = $useDemoContent && $theme['show_images'] && $data['siteGallery']->isEmpty()
+            ? $this->samples->galleryImageUrls()
+            : [];
+        $data['demoContentPreview'] = $data['demoContentPreview'] || ($preview && $useDemoContent);
+        $data['demoImageUrl'] = $useDemoContent
+            ? fn (string $kind, $record): string => match ($kind) {
+                'category' => $this->samples->categoryImageUrl($record),
+                'dish' => $this->samples->dishImageUrl($record),
+                default => $this->samples->coverImageUrl(),
+            }
+        : null;
 
         if ($preview) {
             $data['isPreview'] = true;

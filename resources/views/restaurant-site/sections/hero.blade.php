@@ -1,4 +1,4 @@
-@php($showCover = $siteCover && $theme['show_images'])
+@php($showCover = ($siteCover || $demoCoverImageUrl) && $theme['show_images'])
 <section @class(['site-home-hero', 'site-home-hero-no-image' => ! $showCover]) data-home-section="hero">
     <div class="site-home-hero-copy">
         @if ($siteProfile?->cuisines)
@@ -31,7 +31,11 @@
     </div>
     @if ($showCover)
         <div class="site-home-hero-media">
-            @include('restaurant-site.image', ['photo' => $siteCover, 'photoClass' => 'site-home-cover', 'photoAlt' => $siteCover->alt ?: $restaurant->name.' dining', 'highPriority' => true])
+            @if ($siteCover)
+                @include('restaurant-site.image', ['photo' => $siteCover, 'photoClass' => 'site-home-cover', 'photoAlt' => $siteCover->alt ?: $restaurant->name.' dining', 'highPriority' => true])
+            @else
+                <img class="site-home-cover" src="{{ $demoCoverImageUrl }}" alt="Modern Indian dining spread with copper curry bowls and charred naan" fetchpriority="high" data-demo-fallback-image>
+            @endif
             <span class="site-home-media-caption">A table worth gathering around</span>
         </div>
     @endif

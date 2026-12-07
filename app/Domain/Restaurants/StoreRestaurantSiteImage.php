@@ -15,10 +15,12 @@ class StoreRestaurantSiteImage
 {
     private const MAX_SOURCE_PIXELS = 12_000_000;
 
-    /** @param array{kind: string, alt?: string|null, position: int, menu_category_id?: int|null, menu_item_id?: int|null} $attributes */
+    /** @param array{kind: string, alt?: string|null, position: int, menu_category_id?: int|null, menu_item_id?: int|null, replace_existing?: bool} $attributes */
     public function create(Restaurant $restaurant, UploadedFile $upload, array $attributes): RestaurantSiteImage
     {
         [$bytes, $width, $height] = $this->normalize($upload, $attributes['kind'] === 'logo' ? 600 : 1600);
+        $replaceExisting = (bool) ($attributes['replace_existing'] ?? false);
+        unset($attributes['replace_existing']);
         $image = new RestaurantSiteImage([
             'restaurant_id' => $restaurant->id,
             'key' => (string) Str::ulid(),
@@ -29,7 +31,7 @@ class StoreRestaurantSiteImage
         abort_unless($disk->put($image->path(), $bytes, 'private'), 503, 'Image storage is temporarily unavailable.');
 
         try {
-            $replaced = DB::transaction(function () use ($restaurant, $image) {
+            $replaced = DB::transaction(function () use ($restaurant, $image, $replaceExisting) {
                 $restaurant->newQuery()->lockForUpdate()->findOrFail($restaurant->id);
                 if ($image->kind === 'category') {
                     $restaurant->categories()->findOrFail($image->menu_category_id);
@@ -43,17 +45,20 @@ class StoreRestaurantSiteImage
                     'category' => $slot->where('menu_category_id', $image->menu_category_id)->first(),
                     default => null,
                 };
-                if ($image->kind === 'dish' && $slot->where('menu_item_id', $image->menu_item_id)->count() >= 8) {
-                    throw ValidationException::withMessages(['image' => 'Each dish can have up to eight photos.']);
+                $oldImages = collect([$old])->filter();
+                if ($image->kind === 'dish' && $replaceExisting) {
+                    $oldImages = $slot->where('menu_item_id', $image->menu_item_id)->get();
                 }
                 if ($image->kind === 'gallery' && $slot->count() >= 30) {
                     throw ValidationException::withMessages(['image' => 'The gallery can have up to 30 photos.']);
                 }
 
-                $old?->delete();
+                foreach ($oldImages as $oldImage) {
+                    $oldImage->delete();
+                }
                 $image->save();
 
-                return $old;
+                return $oldImages;
             });
         } catch (Throwable $error) {
             $disk->delete($image->path());
@@ -61,11 +66,29 @@ class StoreRestaurantSiteImage
             throw $error;
         }
 
-        if ($replaced !== null) {
-            $disk->delete($replaced->path());
+        foreach ($replaced as $replacedImage) {
+            $disk->delete($replacedImage->path());
         }
 
         return $image;
+    }
+
+    public function deleteAttached(Restaurant $restaurant, string $kind, int $targetId): void
+    {
+        $query = RestaurantSiteImage::forRestaurant($restaurant)->where('kind', $kind);
+        $query->when($kind === 'category', fn ($images) => $images->where('menu_category_id', $targetId))
+            ->when($kind === 'dish', fn ($images) => $images->where('menu_item_id', $targetId));
+        $images = $query->get();
+
+        DB::transaction(function () use ($images): void {
+            foreach ($images as $image) {
+                $image->delete();
+            }
+        });
+
+        foreach ($images as $image) {
+            Storage::disk('local')->delete($image->path());
+        }
     }
 
     /** @return array{string, int, int} */

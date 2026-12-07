@@ -16,8 +16,8 @@
         <link rel="canonical" href="{{ $canonicalUrl }}">
     @endif
     <title>{{ $metaTitle }}</title>
-    <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/restaurant-site.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/menu.css') }}?v={{ filemtime(public_path('css/menu.css')) }}-{{ filesize(public_path('css/menu.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/restaurant-site.css') }}?v={{ filemtime(public_path('css/restaurant-site.css')) }}-{{ filesize(public_path('css/restaurant-site.css')) }}">
     @unless ($isPreview ?? false)
         <script type="application/ld+json">@json($structuredData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
     @endunless
@@ -30,11 +30,16 @@
     data-theme-header="{{ $theme['header_style'] }}"
     data-theme-radius="{{ $theme['radius'] }}"
     data-theme-navigation="{{ $theme['navigation'] }}"
+    data-theme-category-style="{{ $theme['category_style'] }}"
+    data-theme-dish-style="{{ $theme['dish_style'] }}"
+    data-theme-story-style="{{ $theme['story_style'] }}"
+    data-theme-brand-position="{{ $theme['brand_position'] }}"
+    data-theme-footer-style="{{ $theme['footer_style'] }}"
     data-order-key="tableleaf-order-{{ $restaurant->slug }}"
     style="--canvas: {{ $theme['background'] }}; --ink: {{ $theme['text'] }}; --surface: {{ $theme['surface'] }}; --muted: {{ $theme['muted'] }}; --accent: {{ $theme['accent'] }}; --accent-ink: {{ $theme['accent_ink'] }}">
-@if ($isPreview)<p class="site-preview-status" role="status">Theme preview</p>@endif
+@if ($isPreview)<p class="site-preview-status" role="status">Theme preview{{ ($demoContentPreview ?? false) ? ' · Sample content shown where restaurant details are missing' : '' }}</p>@endif
 <a class="site-skip" href="#restaurant-content">Skip to restaurant content</a>
-<header class="site-header">
+<header @class(['site-header', 'site-header-centered' => $theme['brand_position'] === 'centered'])>
     <a class="site-brand" @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}" @endunless>
         @if ($siteLogo && $theme['show_logo'])
             @include('restaurant-site.image', ['photo' => $siteLogo, 'photoAlt' => '', 'lazy' => false])
@@ -58,6 +63,9 @@
     <div>
         <a class="site-footer-brand" @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}" @endunless>{{ $restaurant->name }}</a>
         @if ($siteProfile?->address)<p>{{ $siteProfile->address }}</p>@endif
+        @if ($theme['footer_style'] === 'hospitality' && $siteProfile?->opening_hours)
+            <p class="site-footer-hours">{{ collect($siteProfile->opening_hours)->take(2)->map(fn ($hours, $day) => ucfirst($day).' '.$hours['opens'].'–'.$hours['closes'])->implode(' · ') }}</p>
+        @endif
     </div>
     @php($legalPages = $sitePages->filter(fn ($page) => in_array($page->type->value, ['privacy', 'terms'], true)))
     @if ($legalPages->isNotEmpty())
@@ -68,6 +76,7 @@
             @endforeach
         </nav>
     @endif
+    @if ($theme['footer_style'] === 'hospitality')<span class="site-footer-credit">A warm welcome, powered by Tableleaf</span>@endif
 </footer>
 <nav class="site-mobile-nav" aria-label="Quick restaurant links">
     <a @unless ($isPreview) href="{{ $publicUrl('site.home', [$restaurant->slug]) }}" @endunless @if ($activePage === 'home') aria-current="page" @endif><span aria-hidden="true">⌂</span>Home</a>
@@ -77,5 +86,6 @@
     @endif
 </nav>
 @stack('scripts')
+<script src="{{ asset('js/restaurant-demo-images.js') }}" defer></script>
 </body>
 </html>

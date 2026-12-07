@@ -19,11 +19,10 @@ class RestaurantSiteMediaController extends Controller
     public function index(Request $request, string $slug): View
     {
         $restaurant = $this->restaurant($request, $slug);
-        $images = RestaurantSiteImage::forRestaurant($restaurant)->orderBy('position')->orderBy('id')->paginate(24);
-        $categories = $restaurant->categories()->orderBy('name')->get(['id', 'name']);
-        $items = $restaurant->items()->orderBy('name')->get(['id', 'name']);
+        $images = RestaurantSiteImage::forRestaurant($restaurant)->whereIn('kind', ['logo', 'cover', 'gallery'])
+            ->orderBy('position')->orderBy('id')->paginate(24);
 
-        return view('website-media.index', compact('restaurant', 'images', 'categories', 'items'));
+        return view('website-media.index', compact('restaurant', 'images'));
     }
 
     public function store(Request $request, string $slug): RedirectResponse
@@ -47,8 +46,12 @@ class RestaurantSiteMediaController extends Controller
 
     public function preview(Request $request, string $slug, string $key): StreamedResponse
     {
-        $restaurant = $this->restaurant($request, $slug);
+        $restaurant = $request->user()->restaurants()->where('slug', $slug)->firstOrFail();
         $image = RestaurantSiteImage::forRestaurant($restaurant)->where('key', $key)->firstOrFail();
+        $canManage = in_array($image->kind, ['category', 'dish'], true)
+            ? $request->user()->restaurantRole($restaurant)?->canEditMenu()
+            : $request->user()->restaurantRole($restaurant)?->canEditAppearance();
+        abort_unless($canManage, 403);
         $disk = Storage::disk('local');
         abort_unless($disk->exists($image->path()), 404);
 

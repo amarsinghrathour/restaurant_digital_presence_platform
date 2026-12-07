@@ -1,6 +1,7 @@
 @if ($storyPage && filled($storyPage->body))
     @php($storyImage = $theme['show_images'] ? $siteGallery->first() : null)
-    <section @class(['site-home-story', 'has-image' => $storyImage]) data-home-section="story">
+    @php($storyDemoImage = $theme['show_images'] && ! $storyImage ? ($demoGalleryImageUrls[0] ?? null) : null)
+    <section @class(['site-home-story', 'has-image' => $storyImage || $storyDemoImage, 'story-style-'.$theme['story_style']]) data-home-section="story">
         <div class="site-home-story-mark" aria-hidden="true">“</div>
         <div class="site-home-story-copy">
             <p class="site-home-kicker">The people and craft behind the plate</p>
@@ -10,6 +11,8 @@
         </div>
         @if ($storyImage)
             @include('restaurant-site.image', ['photo' => $storyImage, 'photoClass' => 'site-home-story-image'])
+        @elseif ($storyDemoImage)
+            <img class="site-home-story-image" src="{{ $storyDemoImage }}" alt="{{ $restaurant->name }} kitchen and dining room" loading="lazy" data-demo-fallback-image>
         @endif
     </section>
 @endif

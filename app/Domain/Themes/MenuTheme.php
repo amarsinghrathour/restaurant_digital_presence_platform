@@ -55,6 +55,11 @@ class MenuTheme
         'header_style' => ['classic' => 'Classic', 'minimal' => 'Minimal', 'cover' => 'Photo cover'],
         'radius' => ['square' => 'Square', 'soft' => 'Soft', 'round' => 'Rounded'],
         'navigation' => ['tabs' => 'Tabs', 'compact' => 'Compact', 'hidden' => 'Hidden'],
+        'category_style' => ['fade' => 'Split photo', 'overlay' => 'Full photo overlay', 'compact' => 'Compact thumbnail'],
+        'dish_style' => ['action' => 'Image card', 'row' => 'Compact row', 'minimal' => 'Editorial list'],
+        'story_style' => ['banner' => 'Image banner', 'quote' => 'Editorial quote', 'feature' => 'Image and story'],
+        'brand_position' => ['split' => 'Brand left', 'centered' => 'Centered brand'],
+        'footer_style' => ['hospitality' => 'Hospitality details', 'compact' => 'Compact footer'],
     ];
 
     public const COLOR_FIELDS = ['accent', 'background', 'text', 'surface', 'muted'];
@@ -68,6 +73,11 @@ class MenuTheme
         'header_style' => 'classic',
         'radius' => 'soft',
         'navigation' => 'tabs',
+        'category_style' => 'fade',
+        'dish_style' => 'action',
+        'story_style' => 'feature',
+        'brand_position' => 'split',
+        'footer_style' => 'hospitality',
         'show_logo' => true,
         'show_images' => true,
         'show_prices' => true,
