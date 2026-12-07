@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-07  
 **Starting commit:** `ef1cad3` (Sprint 12 journal update)  
-**Status:** Pushed to `main` in [`3fbb636`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/3fbb636).
+**Status:** Fix pushed to `main` in [`3fbb636`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/3fbb636); MySQL-only CI pushed in [`9ba9954`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/9ba9954).
 
 ## Goal
 
@@ -28,11 +28,11 @@ Fix CI's failing `RestaurantHomeSectionsTest` without weakening its assertion th
 - `php artisan test --compact` — 145 tests, 1,565 assertions passed.
 - `git diff --check` — passed.
 - Ruby YAML parser accepted `.github/workflows/ci.yml` after removing the MariaDB matrix entry.
-- GitHub Actions MySQL 8.4 run after the MySQL-only workflow change — pending; the unauthenticated GitHub Actions API returned a rate-limit response when queried.
+- GitHub Actions MySQL 8.4 run after the MySQL-only workflow change — pending. The GitHub CLI could not retrieve run status because the unauthenticated Actions API returned HTTP 403 rate limiting.
 
 ## Remaining risks
 
-- The local focused test does not reproduce the CI driver-specific key ordering, so CI behavior is covered by comparing the persisted associative object independent of top-level key order while preserving nested list order.
+- The local focused test does not reproduce the CI driver-specific key ordering, so database-independent behavior is covered by comparing the persisted associative object independent of top-level key order while preserving nested list order. Check the GitHub Actions status page when API access is available to confirm the final hosted result.
 
 ## Handoff
 
