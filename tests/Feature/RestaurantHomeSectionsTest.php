@@ -69,7 +69,11 @@ class RestaurantHomeSectionsTest extends TestCase
             ->assertDontSee('data-home-section="gallery"', false)
             ->assertDontSee('data-home-section="visit"', false);
 
-        $this->assertSame($originalTheme, $restaurant->fresh()->theme_published);
+        $publishedTheme = $restaurant->fresh()->theme_published;
+        ksort($originalTheme);
+        ksort($publishedTheme);
+
+        $this->assertSame($originalTheme, $publishedTheme);
         $this->assertNull($restaurant->fresh()->theme_draft);
         $this->assertSame(0, (int) $restaurant->fresh()->theme_revision);
     }

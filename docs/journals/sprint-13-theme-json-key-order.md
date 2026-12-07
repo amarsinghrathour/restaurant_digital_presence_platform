@@ -1,0 +1,35 @@
+# Sprint 13 — CI theme JSON key-order portability
+
+**Date:** 2026-12-07  
+**Starting commit:** `ef1cad3` (Sprint 12 journal update)  
+**Status:** Verified; push pending.
+
+## Goal
+
+Fix CI's failing `RestaurantHomeSectionsTest` without weakening its assertion that preview requests leave the published theme unchanged.
+
+## Delivery
+
+- Normalize only the top-level keys of the expected and persisted theme arrays before the strict equality assertion.
+- Preserve strict comparisons for every value and retain ordering inside nested lists, including configured home-section order.
+- No production code or dependency changed; the failure comes from database JSON object key order being reflected in PHP associative arrays.
+
+## Ownership and review
+
+- Lead implementation: `/root`.
+- QA review: `/root/theme_ci_qa` (read-only); confirmed that the diff is key order and recommended top-level-only normalization.
+
+## Verification
+
+- `vendor/bin/pint --dirty --format agent` — passed.
+- `php artisan test --compact tests/Feature/RestaurantHomeSectionsTest.php` — 5 tests, 35 assertions passed.
+- `php artisan test --compact` — 145 tests, 1,565 assertions passed.
+- `git diff --check` — passed.
+
+## Remaining risks
+
+- The local focused test does not reproduce the CI driver-specific key ordering, so CI behavior is covered by comparing the persisted associative object independent of top-level key order while preserving nested list order.
+
+## Handoff
+
+The assertion is in `tests/Feature/RestaurantHomeSectionsTest.php`, in the preview immutability test. The theme JSON cast is defined on `App\Models\Restaurant`.

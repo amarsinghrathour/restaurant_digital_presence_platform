@@ -18,5 +18,6 @@ The [release roadmap](../roadmap.md) defines scope and release gates. Every spri
 | 10. Shared workspace components and navigation | Pushed | [Sprint 10](sprint-10.md) · [7614591](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/7614591) |
 | 11. Restaurant Home, Menu and About design alignment | Pushed | [Sprint 11](sprint-11-restaurant-page-design.md) · [4c4a105](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/4c4a105) |
 | 12. Demo menu choice and dish photography | Pushed | [Sprint 12](sprint-12-demo-menu-choices.md) · [0322c6e](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/0322c6e) |
+| 13. CI theme JSON key-order portability | In progress | [Sprint 13](sprint-13-theme-json-key-order.md) |
 
 A handoff includes the feature entry points, changed schema or configuration, commands and results, and remaining work. A reviewer records the final disposition of each risk before release.
