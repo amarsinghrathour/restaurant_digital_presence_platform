@@ -41,7 +41,7 @@
             <x-admin.card title="Manage {{ $restaurant->name }}" description="Your changes appear on the guest menu when published.">
                 <div class="row g-3">
                     @if ($role?->canEditMenu())
-                        <div class="col-12 col-md-6"><a class="workspace-admin-action" href="{{ route('workspace.catalog.index', $restaurant->slug) }}"><i class="bi bi-journal-richtext" aria-hidden="true"></i><span><strong>Menus and dishes</strong><small>Edit menus, categories, and dishes</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+                        <div class="col-12 col-md-6"><a class="workspace-admin-action" href="{{ route('workspace.catalog.index', $restaurant->slug) }}"><i class="bi bi-journal-richtext" aria-hidden="true"></i><span><strong>Menus</strong><small>Manage menus; use the sidebar for categories and dishes</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
                         <div class="col-12 col-md-6"><a class="workspace-admin-action" href="{{ route('availability.index', $restaurant->slug) }}"><i class="bi bi-clock-history" aria-hidden="true"></i><span><strong>Availability</strong><small>Set serving schedules and overrides</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
                     @endif
                     @if ($role?->canEditPrices())

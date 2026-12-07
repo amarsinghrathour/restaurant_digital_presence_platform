@@ -54,11 +54,7 @@ class RestaurantWorkspaceController extends Controller
             ]);
         }
 
-        if ($request->input('return_to') === 'catalog') {
-            return redirect()->route('workspace.catalog.index', $restaurant->slug)->with('status', 'Category saved.');
-        }
-
-        return $this->back($restaurant, 'Category saved.');
+        return $this->catalogBack($request, $restaurant, 'overview', 'Category saved.');
     }
 
     public function archiveCategory(Request $request, string $slug, int $category): RedirectResponse
@@ -69,7 +65,7 @@ class RestaurantWorkspaceController extends Controller
         $record->delete();
         app(StoreRestaurantSiteImage::class)->deleteAttached($restaurant, 'category', $record->id);
 
-        return $this->back($restaurant, 'Category archived.');
+        return $this->catalogBack($request, $restaurant, 'overview', 'Category archived.');
     }
 
     public function item(Request $request, string $slug, ?int $item = null): RedirectResponse
@@ -86,7 +82,7 @@ class RestaurantWorkspaceController extends Controller
             $data = $request->validate(['price' => ['required', self::PRICE_PATTERN]]);
             app(UpdateRestaurantPrices::class)->updateBase($restaurant, $request->user(), $record->getKey(), $this->parsePrice($data['price']));
 
-            return $this->back($restaurant, 'Price saved.');
+            return $this->catalogBack($request, $restaurant, 'overview', 'Price saved.');
         }
         $data = $request->validate([
             'menu_category_id' => ['required', 'integer', Rule::exists('menu_categories', 'id')
@@ -177,7 +173,7 @@ class RestaurantWorkspaceController extends Controller
             ]);
         }
 
-        return $this->back($restaurant, 'Dish saved.');
+        return $this->catalogBack($request, $restaurant, 'overview', 'Dish saved.');
     }
 
     public function archiveItem(Request $request, string $slug, int $item): RedirectResponse
@@ -192,7 +188,7 @@ class RestaurantWorkspaceController extends Controller
             Storage::disk('local')->delete($legacyImage);
         }
 
-        return $this->back($restaurant, 'Dish archived.');
+        return $this->catalogBack($request, $restaurant, 'overview', 'Dish archived.');
     }
 
     public function qr(Request $request, string $slug): Response
@@ -219,9 +215,27 @@ class RestaurantWorkspaceController extends Controller
         return $request->user()->restaurants()->where('slug', $slug)->firstOrFail();
     }
 
-    private function back(Restaurant $restaurant, string $message): RedirectResponse
+    private function catalogBack(Request $request, Restaurant $restaurant, string $fallback, string $message): RedirectResponse
     {
-        return redirect()->route('workspace.overview', ['restaurant' => $restaurant->slug])
-            ->with('status', $message);
+        $section = $request->input('return_to', $fallback);
+        $route = match ($section) {
+            'menus', 'catalog' => 'workspace.catalog.index',
+            'categories' => 'workspace.catalog.categories',
+            'dishes' => 'workspace.catalog.dishes',
+            'pricing' => 'workspace.pricing.index',
+            'overview' => 'workspace.overview',
+            default => match ($fallback) {
+                'categories' => 'workspace.catalog.categories',
+                'dishes' => 'workspace.catalog.dishes',
+                'pricing' => 'workspace.pricing.index',
+                default => 'workspace.overview',
+            },
+        };
+
+        $routeParameters = $route === 'workspace.overview'
+            ? ['restaurant' => $restaurant->slug]
+            : ['slug' => $restaurant->slug];
+
+        return redirect()->route($route, $routeParameters)->with('status', $message);
     }
 }

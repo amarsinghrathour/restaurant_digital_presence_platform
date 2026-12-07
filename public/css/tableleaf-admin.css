@@ -47,6 +47,11 @@
 .tableleaf-admin-body .app-content-header { padding: 1.4rem 1.25rem .5rem; }
 .tableleaf-admin-body .app-content { padding: 0 1.25rem 2rem; }
 .tableleaf-content-width { width: min(100%, var(--tableleaf-content-width)); margin-inline: auto; }
+.tableleaf-media-preview { max-width: 28rem; padding: 1rem; border: 1px solid var(--tableleaf-border); border-radius: var(--tableleaf-radius-md); background: var(--bs-tertiary-bg); }
+.tableleaf-media-preview img { display: block; width: 100%; max-height: 20rem; object-fit: contain; }
+.tableleaf-media-preview figcaption { color: var(--tableleaf-muted); font-size: .875rem; }
+.category-form, .dish-form { min-width: 0; }
+.category-form .form-text, .dish-form .form-text { margin-top: .35rem; }
 
 .tableleaf-page-header {
     display: flex;

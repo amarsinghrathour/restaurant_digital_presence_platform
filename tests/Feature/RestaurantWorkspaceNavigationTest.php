@@ -23,6 +23,8 @@ class RestaurantWorkspaceNavigationTest extends TestCase
         $response = $this->actingAs($user, 'web')->get('/app?restaurant=selected-cafe')->assertOk();
 
         $response->assertSee(route('workspace.catalog.index', $restaurant->slug), false)
+            ->assertSee(route('workspace.catalog.categories', $restaurant->slug), false)
+            ->assertSee(route('workspace.catalog.dishes', $restaurant->slug), false)
             ->assertSee(route('workspace.pricing.index', $restaurant->slug), false)
             ->assertSee(route('website.index', $restaurant->slug), false)
             ->assertSee(route('site.media.index', $restaurant->slug), false)
@@ -46,7 +48,11 @@ class RestaurantWorkspaceNavigationTest extends TestCase
 
         $this->actingAs($menuEditor, 'web')->get('/app?restaurant=menu-cafe')->assertOk()
             ->assertSee(route('workspace.catalog.index', $menuRestaurant->slug), false)
-            ->assertSee('Menus and dishes')
+            ->assertSee(route('workspace.catalog.categories', $menuRestaurant->slug), false)
+            ->assertSee(route('workspace.catalog.dishes', $menuRestaurant->slug), false)
+            ->assertSee('Menu management')
+            ->assertSee('Categories')
+            ->assertSee('Dishes')
             ->assertDontSee('Pricing')
             ->assertDontSee('Website content')
             ->assertDontSee('Staff');
@@ -59,7 +65,8 @@ class RestaurantWorkspaceNavigationTest extends TestCase
         $viewerRestaurant->users()->attach($viewer, ['role' => RestaurantRole::Viewer->value]);
 
         $this->actingAs($viewer, 'web')->get('/app?restaurant=viewer-cafe')->assertOk()
-            ->assertDontSee('Menus and dishes')
+            ->assertDontSee('workspace/catalog')
+            ->assertDontSee('Menu management')
             ->assertDontSee('Availability')
             ->assertDontSee('Pricing')
             ->assertDontSee('Website content')
@@ -97,5 +104,44 @@ class RestaurantWorkspaceNavigationTest extends TestCase
                 ->assertDontSee('Back to menus')
                 ->assertDontSee('Back to pricing');
         }
+    }
+
+    public function test_menu_categories_and_dishes_have_separate_restaurant_pages(): void
+    {
+        $user = User::factory()->create();
+        $restaurant = Restaurant::create(['name' => 'Green Room', 'slug' => 'green-room']);
+        $restaurant->users()->attach($user, ['role' => RestaurantRole::Owner->value]);
+        $menu = $restaurant->menus()->firstOrFail();
+        $restaurant->menus()->create(['name' => 'Dinner', 'slug' => 'dinner', 'position' => 1, 'enabled' => true]);
+        $category = $restaurant->categories()->create(['name' => 'Seasonal plates', 'menu_id' => $menu->id]);
+        $restaurant->items()->create([
+            'menu_category_id' => $category->id,
+            'name' => 'Roasted tomato toast',
+            'price_minor' => 24000,
+            'available' => true,
+        ]);
+
+        $this->actingAs($user, 'web');
+
+        $this->get(route('workspace.catalog.index', $restaurant->slug))->assertOk()
+            ->assertSee('Add a menu')
+            ->assertSee('Menus')
+            ->assertDontSee('Add a dish')
+            ->assertDontSee('Category name');
+
+        $this->get(route('workspace.catalog.categories', $restaurant->slug))->assertOk()
+            ->assertSee('Categories')
+            ->assertSee('Seasonal plates')
+            ->assertSee('Add category')
+            ->assertSee('<option value="'.$menu->id.'" selected>', false)
+            ->assertDontSee('Add a menu')
+            ->assertDontSee('Dish name');
+
+        $this->get(route('workspace.catalog.dishes', $restaurant->slug))->assertOk()
+            ->assertSee('Dishes')
+            ->assertSee('Roasted tomato toast')
+            ->assertSee('Add a dish')
+            ->assertDontSee('Add a menu')
+            ->assertDontSee('Category name');
     }
 }

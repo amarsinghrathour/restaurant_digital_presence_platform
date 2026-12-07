@@ -50,7 +50,7 @@ class RestaurantCatalogFlowTest extends TestCase
 
         $this->post(route('workspace.catalog.place', [$restaurant->slug, $lunchCategory->id]), [
             'dish' => $item->id, 'position' => 1,
-        ])->assertRedirectToRoute('workspace.catalog.index', $restaurant->slug);
+        ])->assertRedirectToRoute('workspace.catalog.categories', $restaurant->slug);
         $this->assertDatabaseCount('menu_items', 1);
         $this->get('/r/green-room/menu')->assertOk()->assertSee('Tomato toast')->assertSee('Wheat, Soy');
         $this->get('/r/green-room/menus/lunch')->assertOk()->assertSee('Lunch specials')->assertSee('Tomato toast');
@@ -62,7 +62,7 @@ class RestaurantCatalogFlowTest extends TestCase
         $this->get('/r/green-room/menu')->assertOk()->assertSee('Lunch dishes');
 
         $this->delete(route('workspace.catalog.remove', [$restaurant->slug, $lunchCategory->id, $item->id]))
-            ->assertRedirectToRoute('workspace.catalog.index', $restaurant->slug);
+            ->assertRedirectToRoute('workspace.catalog.categories', $restaurant->slug);
         $this->get('/r/green-room/menu')->assertOk()->assertDontSee('Tomato toast');
         $this->get($media)->assertOk();
 

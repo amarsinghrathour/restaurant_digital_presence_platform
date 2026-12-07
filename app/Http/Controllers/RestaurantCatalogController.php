@@ -17,16 +17,37 @@ class RestaurantCatalogController extends Controller
     public function index(Request $request, string $slug): View
     {
         $restaurant = $this->restaurant($request, $slug);
-        $menus = $restaurant->menus()->orderBy('position')->orderBy('id')
-            ->with(['categories' => fn ($query) => $query->orderBy('position')->orderBy('id')->with('placedItems')])->get();
+        $menus = $restaurant->menus()->orderBy('position')->orderBy('id')->withCount('categories')->get();
 
         return view('filament.catalog', [
             'restaurant' => $restaurant,
             'menus' => $menus,
-            'dishes' => $restaurant->items()->with('placedCategories')->orderBy('name')->get(),
-            'role' => $request->user()->restaurantRole($restaurant),
+        ]);
+    }
+
+    public function categories(Request $request, string $slug): View
+    {
+        $restaurant = $this->restaurant($request, $slug);
+        $menus = $restaurant->menus()->orderBy('position')->orderBy('id')
+            ->with(['categories' => fn ($query) => $query->orderBy('position')->orderBy('id')->with('placedItems')])->get();
+
+        return view('filament.categories', [
+            'restaurant' => $restaurant,
+            'menus' => $menus,
+            'dishes' => $restaurant->items()->orderBy('name')->get(),
             'categoryImages' => RestaurantSiteImage::forRestaurant($restaurant)->where('kind', 'category')
                 ->orderBy('position')->orderBy('id')->get()->keyBy('menu_category_id'),
+        ]);
+    }
+
+    public function dishes(Request $request, string $slug): View
+    {
+        $restaurant = $this->restaurant($request, $slug);
+
+        return view('filament.dishes', [
+            'restaurant' => $restaurant->load(['categories' => fn ($query) => $query->orderBy('name')->with('menu')]),
+            'dishes' => $restaurant->items()->with(['placedCategories.menu'])->orderBy('name')->get(),
+            'role' => $request->user()->restaurantRole($restaurant),
             'dishImages' => RestaurantSiteImage::forRestaurant($restaurant)->where('kind', 'dish')
                 ->orderBy('position')->orderBy('id')->get()->groupBy('menu_item_id')->map->first(),
         ]);
@@ -75,7 +96,7 @@ class RestaurantCatalogController extends Controller
         $dish = $restaurant->items()->findOrFail($data['dish']);
         $this->catalog->placeItem($placementCategory, $dish, $data['position']);
 
-        return $this->back($restaurant, 'Dish placement saved.');
+        return redirect()->route('workspace.catalog.categories', $restaurant->slug)->with('status', 'Dish placement saved.');
     }
 
     public function remove(Request $request, string $slug, int $category, int $dish): RedirectResponse
@@ -83,7 +104,7 @@ class RestaurantCatalogController extends Controller
         $restaurant = $this->restaurant($request, $slug);
         $this->catalog->removePlacement($restaurant->categories()->findOrFail($category), $restaurant->items()->findOrFail($dish));
 
-        return $this->back($restaurant, 'Dish removed from this category.');
+        return redirect()->route('workspace.catalog.categories', $restaurant->slug)->with('status', 'Dish removed from this category.');
     }
 
     private function restaurant(Request $request, string $slug): Restaurant

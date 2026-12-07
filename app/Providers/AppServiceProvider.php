@@ -56,7 +56,15 @@ class AppServiceProvider extends ServiceProvider
 
             if ($role?->canEditMenu()) {
                 $menu[] = ['header' => 'MENU MANAGEMENT'];
-                $menu[] = ['text' => 'Menus and dishes', 'route' => ['workspace.catalog.index', ['slug' => $slug]], 'icon' => 'bi bi-journal-richtext'];
+                $menu[] = [
+                    'text' => 'Menu management',
+                    'icon' => 'bi bi-journal-richtext',
+                    'submenu' => [
+                        ['text' => 'Menus', 'route' => ['workspace.catalog.index', ['slug' => $slug]], 'icon' => 'bi bi-book'],
+                        ['text' => 'Categories', 'route' => ['workspace.catalog.categories', ['slug' => $slug]], 'icon' => 'bi bi-grid-3x3-gap'],
+                        ['text' => 'Dishes', 'route' => ['workspace.catalog.dishes', ['slug' => $slug]], 'icon' => 'bi bi-egg-fried'],
+                    ],
+                ];
                 $menu[] = ['text' => 'Availability', 'route' => ['availability.index', ['slug' => $slug]], 'icon' => 'bi bi-clock-history'];
             }
 

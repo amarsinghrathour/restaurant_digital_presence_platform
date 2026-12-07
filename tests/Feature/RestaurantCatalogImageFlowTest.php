@@ -98,8 +98,10 @@ class RestaurantCatalogImageFlowTest extends TestCase
         $restaurant->users()->attach($editor, ['role' => 'menu_editor']);
         $this->actingAs($editor);
 
-        $this->get(route('workspace.catalog.index', $restaurant->slug))->assertOk()
-            ->assertSee('Dish image')->assertSee('Category image');
+        $this->get(route('workspace.catalog.dishes', $restaurant->slug))->assertOk()
+            ->assertSee('Dish image')->assertDontSee('Category image');
+        $this->get(route('workspace.catalog.categories', $restaurant->slug))->assertOk()
+            ->assertSee('Category image')->assertDontSee('Dish image');
         $this->get(route('site.media.index', $restaurant->slug))->assertForbidden();
 
         $this->actingAs($owner)->get(route('site.media.index', $restaurant->slug))
