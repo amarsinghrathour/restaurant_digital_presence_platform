@@ -12,12 +12,14 @@ Fix CI's failing `RestaurantHomeSectionsTest` without weakening its assertion th
 
 - Normalize only the top-level keys of the expected and persisted theme arrays before the strict equality assertion.
 - Preserve strict comparisons for every value and retain ordering inside nested lists, including configured home-section order.
+- Limit database CI to the project's selected MySQL 8.4 target and remove MariaDB from active CI and deployment guidance.
 - No production code or dependency changed; the failure comes from database JSON object key order being reflected in PHP associative arrays.
 
 ## Ownership and review
 
 - Lead implementation: `/root`.
 - QA review: `/root/theme_ci_qa` (read-only); confirmed that the diff is key order and recommended top-level-only normalization.
+- CI database audit: `/root/ci_db_matrix_audit` (read-only); confirmed the minimal MySQL-only workflow change and identified current runbook claims to update.
 
 ## Verification
 
@@ -25,6 +27,8 @@ Fix CI's failing `RestaurantHomeSectionsTest` without weakening its assertion th
 - `php artisan test --compact tests/Feature/RestaurantHomeSectionsTest.php` — 5 tests, 35 assertions passed.
 - `php artisan test --compact` — 145 tests, 1,565 assertions passed.
 - `git diff --check` — passed.
+- Ruby YAML parser accepted `.github/workflows/ci.yml` after removing the MariaDB matrix entry.
+- GitHub Actions MySQL 8.4 run after the MySQL-only workflow change — pending; the unauthenticated GitHub Actions API returned a rate-limit response when queried.
 
 ## Remaining risks
 

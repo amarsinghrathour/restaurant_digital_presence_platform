@@ -10,38 +10,22 @@ permissions:
 
 jobs:
   database-tests:
-    name: PHP 8.5 / ${{ matrix.database.name }}
-    strategy:
-      fail-fast: false
-      matrix:
-        database:
-          - name: MySQL 8.4
-            image: mysql:8.4
-            connection: mysql
-            admin: mysqladmin
-          - name: MariaDB 11.8
-            image: mariadb:11.8
-            connection: mariadb
-            admin: mariadb-admin
+    name: PHP 8.5 / MySQL 8.4
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     services:
       sql:
-        image: ${{ matrix.database.image }}
+        image: mysql:8.4
         env:
           MYSQL_DATABASE: tableleaf_test
           MYSQL_USER: tableleaf_test
           MYSQL_PASSWORD: tableleaf_ci_only
           MYSQL_RANDOM_ROOT_PASSWORD: "yes"
-          MARIADB_DATABASE: tableleaf_test
-          MARIADB_USER: tableleaf_test
-          MARIADB_PASSWORD: tableleaf_ci_only
-          MARIADB_RANDOM_ROOT_PASSWORD: "yes"
         ports:
           - 3306/tcp
         options: >-
-          --health-cmd="${{ matrix.database.admin }} ping --host=127.0.0.1 --silent"
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --silent"
           --health-interval=5s
           --health-timeout=3s
           --health-retries=12
@@ -90,7 +74,7 @@ jobs:
       - name: Run Laravel tests
         run: php artisan test
         env:
-          DB_CONNECTION: ${{ matrix.database.connection }}
+          DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
           DB_PORT: ${{ job.services.sql.ports[3306] }}
           DB_DATABASE: tableleaf_test

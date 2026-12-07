@@ -4,7 +4,7 @@ This runbook describes a manual backup procedure for the current Laravel applica
 
 ## What to protect
 
-- The MySQL or MariaDB database, including restaurant records, menus, staff memberships, QR keys, plan assignments, domain verification state, and audit data.
+- The MySQL database, including restaurant records, menus, staff memberships, QR keys, plan assignments, domain verification state, and audit data.
 - `storage/app/private`, which contains tenant media served through authorized Laravel routes. Also include `storage/app/public` if it contains deployed data.
 - The exact release source/commit and production `.env` values, especially `APP_KEY`, `APP_URL`, `APP_TRUSTED_HOSTS`, and database connection settings. Keep `.env` and the app key in an encrypted secrets manager; do not place them in a web-accessible backup archive.
 - Custom-domain DNS records and hPanel domain/TLS configuration notes. These are external to the database backup.

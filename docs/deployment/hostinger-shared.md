@@ -1,6 +1,6 @@
 # Hostinger shared hosting deployment
 
-This runbook describes the production deployment for Tableleaf, a Laravel 13 application tested with PHP 8.5, MySQL 8.4, and MariaDB 11.8. It assumes an existing Hostinger shared-hosting account. Confirm the capabilities of that exact plan before scheduling a launch; no account-specific setting or live deployment has been tested yet.
+This runbook describes the production deployment for Tableleaf, a Laravel 13 application tested with PHP 8.5 and MySQL 8.4. It assumes an existing Hostinger shared-hosting account. Confirm the capabilities of that exact plan before scheduling a launch; no account-specific setting or live deployment has been tested yet.
 
 ## Confirm the hosting plan first
 
@@ -65,7 +65,7 @@ LOG_LEVEL=warning
 MAIL_MAILER=<configured-transactional-mailer>
 ```
 
-`APP_TRUSTED_HOSTS` contains only the platform site's own host aliases. Restaurant custom domains are registered and verified in the application and must not be added as platform aliases. Do not trust forwarded host/protocol headers unless the reverse-proxy path is known and configured deliberately. Use `DB_CONNECTION=mysql` for Hostinger's MySQL service. The application also has MariaDB compatibility coverage in CI, but do not choose that driver name unless the target server is actually MariaDB. Use the host, port, and version shown by hPanel rather than assuming `127.0.0.1`.
+`APP_TRUSTED_HOSTS` contains only the platform site's own host aliases. Restaurant custom domains are registered and verified in the application and must not be added as platform aliases. Do not trust forwarded host/protocol headers unless the reverse-proxy path is known and configured deliberately. Use `DB_CONNECTION=mysql` for Hostinger's MySQL service. Use the host, port, and version shown by hPanel rather than assuming `127.0.0.1`.
 
 The default filesystem disk is private local storage rooted at `storage/app/private`. Keep this directory outside the document root, persistent across releases, writable by the PHP user, and included in the backup plan. Restaurant images are served through tenant-scoped Laravel routes. Do not run `storage:link` for the private disk.
 
