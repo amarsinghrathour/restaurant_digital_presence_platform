@@ -34,4 +34,4 @@ No Sprint 20 blocker remains. Sprint 21 must implement the transactional guest c
 
 ## Release
 
-Implementation commit: pending. The sprint journal index will record the pushed implementation and documentation commits.
+Implementation commit: [`1f13990`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/1f13990). The sprint journal index records this stage as pushed.
