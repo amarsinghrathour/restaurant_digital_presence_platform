@@ -1,0 +1,156 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use App\Domain\Availability\MenuAvailability;
+use App\Domain\Restaurants\PublicMenuVisibility;
+use App\Models\MenuCategory;
+use App\Models\MenuItem;
+use App\Models\MenuItemVariant;
+use App\Models\Restaurant;
+use App\Models\RestaurantOrder;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class PlaceGuestRestaurantOrder
+{
+    public function __construct(
+        private readonly PublicMenuVisibility $visibility,
+        private readonly MenuAvailability $availability,
+    ) {}
+
+    /**
+     * @param  array{menu_id: int, table_key: string, request_token: string, items: list<array{public_id: string, quantity: int, variant_id?: int|null}>}  $input
+     */
+    public function __invoke(Restaurant $restaurant, array $input): RestaurantOrder
+    {
+        $requestTokenHash = hash('sha256', $input['request_token']);
+
+        try {
+            return DB::transaction(function () use ($restaurant, $input, $requestTokenHash): RestaurantOrder {
+                $currentRestaurant = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
+                $existingOrder = RestaurantOrder::query()->where('request_token_hash', $requestTokenHash)->first();
+                if ($existingOrder !== null) {
+                    if ($existingOrder->restaurant_id !== $currentRestaurant->id) {
+                        throw ValidationException::withMessages(['request_token' => 'This request token has already been used. Refresh the menu and try again.']);
+                    }
+
+                    return $existingOrder;
+                }
+
+                abort_unless($currentRestaurant->serviceFeatureEnabled('guest_ordering'), 404);
+
+                $table = $currentRestaurant->tables()->where('public_key', strtoupper($input['table_key']))
+                    ->lockForUpdate()->first();
+                if ($table === null || ! $table->active) {
+                    throw ValidationException::withMessages(['table_key' => 'Choose an active table in this restaurant.']);
+                }
+
+                $menu = $currentRestaurant->menus()->whereKey($input['menu_id'])->where('enabled', true)
+                    ->lockForUpdate()->first();
+                if ($menu === null || ! $this->availability->available($currentRestaurant, $menu)) {
+                    throw ValidationException::withMessages(['menu_id' => 'This menu is not currently available for ordering.']);
+                }
+
+                $submittedIds = collect($input['items'])->pluck('public_id')->unique()->values();
+                $items = $currentRestaurant->items()->whereIn('public_id', $submittedIds)
+                    ->lockForUpdate()->get()->keyBy('public_id');
+                $candidateCategories = $menu->categories()->where('enabled', true)
+                    ->whereHas('placedItems', fn ($query) => $query->whereIn('menu_items.public_id', $submittedIds))
+                    ->with('placedItems')->orderBy('position')->orderBy('id')->lockForUpdate()->get();
+                $visibleCategories = $this->visibility->categories($currentRestaurant, $candidateCategories, now());
+                $visibleCategoryIds = $visibleCategories->modelKeys();
+                $placements = DB::table('menu_category_item')->where('restaurant_id', $currentRestaurant->id)
+                    ->whereIn('menu_category_id', $visibleCategoryIds)->whereIn('menu_item_id', $items->modelKeys())
+                    ->orderBy('menu_category_id')->get()->groupBy('menu_item_id');
+                $variants = MenuItemVariant::query()->where('restaurant_id', $currentRestaurant->id)
+                    ->whereIn('menu_item_id', $items->modelKeys())->lockForUpdate()->get()->groupBy('menu_item_id');
+
+                $lines = [];
+                $subtotal = 0;
+                foreach ($input['items'] as $index => $submittedLine) {
+                    $item = $items->get($submittedLine['public_id']);
+                    if (! $item instanceof MenuItem || ! $item->available) {
+                        throw ValidationException::withMessages([
+                            'items.'.$index.'.public_id' => 'One of these dishes is no longer available. Refresh the menu and try again.',
+                        ]);
+                    }
+
+                    $placement = $placements->get($item->id)?->first();
+                    $category = $placement === null ? null : $visibleCategories->firstWhere('id', $placement->menu_category_id);
+                    if (! $category instanceof MenuCategory) {
+                        throw ValidationException::withMessages([
+                            'items.'.$index.'.public_id' => 'One of these dishes is not on this available menu. Refresh the menu and try again.',
+                        ]);
+                    }
+
+                    $itemVariants = $variants->get($item->id, collect());
+                    $variant = null;
+                    if (isset($submittedLine['variant_id'])) {
+                        $variant = $itemVariants->firstWhere('id', $submittedLine['variant_id']);
+                        if (! $variant instanceof MenuItemVariant) {
+                            throw ValidationException::withMessages([
+                                'items.'.$index.'.variant_id' => 'Choose a valid serving size for this dish.',
+                            ]);
+                        }
+                    } elseif ($itemVariants->isNotEmpty()) {
+                        throw ValidationException::withMessages([
+                            'items.'.$index.'.variant_id' => 'Choose a serving size for this dish.',
+                        ]);
+                    }
+
+                    $unitPrice = $variant?->discount_price_minor ?? $variant?->price_minor
+                        ?? $item->discount_price_minor ?? $item->price_minor;
+                    $quantity = $submittedLine['quantity'];
+                    $lineTotal = $unitPrice * $quantity;
+                    $subtotal += $lineTotal;
+                    $lines[] = [
+                        'restaurant_id' => $currentRestaurant->id,
+                        'menu_item_id' => $item->id,
+                        'menu_item_variant_id' => $variant?->id,
+                        'menu_name' => $menu->name,
+                        'category_name' => $category->name,
+                        'item_name' => $item->name,
+                        'variant_name' => $variant?->name,
+                        'quantity' => $quantity,
+                        'unit_price_minor' => $unitPrice,
+                        'line_total_minor' => $lineTotal,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+                }
+
+                $order = $currentRestaurant->orders()->create([
+                    'restaurant_table_id' => $table->id,
+                    'menu_id' => $menu->id,
+                    'order_number' => (string) Str::ulid(),
+                    'request_token_hash' => $requestTokenHash,
+                    'status' => 'submitted',
+                    'restaurant_name' => $currentRestaurant->name,
+                    'menu_name' => $menu->name,
+                    'table_name' => $table->name,
+                    'currency' => $currentRestaurant->currency,
+                    'subtotal_minor' => $subtotal,
+                    'total_minor' => $subtotal,
+                    'placed_at' => now(),
+                ]);
+                $order->lines()->createMany($lines);
+
+                return $order;
+            }, 3);
+        } catch (QueryException $exception) {
+            $existingOrder = RestaurantOrder::query()->where('request_token_hash', $requestTokenHash)->first();
+            if ($existingOrder === null) {
+                throw $exception;
+            }
+
+            if ($existingOrder->restaurant_id !== $restaurant->id) {
+                throw ValidationException::withMessages(['request_token' => 'This request token has already been used. Refresh the menu and try again.']);
+            }
+
+            return $existingOrder;
+        }
+    }
+}

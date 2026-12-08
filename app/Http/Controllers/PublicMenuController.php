@@ -164,6 +164,9 @@ class PublicMenuController extends Controller
             $menuAvailable = true;
         }
 
+        $canPlaceGuestOrder = $guestOrderingEnabled && $table !== null && $menuAvailable && $previewTheme === null;
+        $requestToken = $canPlaceGuestOrder ? Str::random(64) : null;
+
         $categoryIds = $categories->modelKeys();
         $dishIds = $categories->flatMap->placedItems->pluck('id')->unique()->values()->all();
         $images = RestaurantSiteImage::forRestaurant($restaurant)
@@ -201,6 +204,8 @@ class PublicMenuController extends Controller
             'tableLabel' => $tableLabel,
             'tableKey' => $tableKey,
             'guestOrderingEnabled' => $guestOrderingEnabled,
+            'canPlaceGuestOrder' => $canPlaceGuestOrder,
+            'requestToken' => $requestToken,
             'activeTables' => $activeTables,
             'requiresTableSelection' => $requiresTableSelection,
             'foodTypes' => self::FOOD_TYPES,

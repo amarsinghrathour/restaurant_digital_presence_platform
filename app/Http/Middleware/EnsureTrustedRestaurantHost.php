@@ -51,6 +51,8 @@ class EnsureTrustedRestaurantHost
 
         $pageTypes = 'about|gallery|contact|location|hours|offers|privacy|terms';
         $patterns = [
+            '/\Aorders\z/',
+            '/\Aorder\/[A-Za-z0-9]{64}\z/',
             '/\Amenu\z/',
             '/\Amenus\/[a-z0-9-]{1,100}\z/i',
             '/\Adish\/[0-9A-HJKMNP-TV-Z]{26}\z/i',
@@ -63,6 +65,10 @@ class EnsureTrustedRestaurantHost
 
         foreach ($patterns as $pattern) {
             if (preg_match($pattern, $path) === 1) {
+                if ($path === 'orders') {
+                    return $request->isMethod('POST');
+                }
+
                 return in_array($request->method(), ['GET', 'HEAD'], true);
             }
         }

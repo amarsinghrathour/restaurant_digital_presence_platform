@@ -2,6 +2,7 @@
 
 use App\Domain\Restaurants\RestaurantPageType;
 use App\Http\Controllers\CustomRestaurantPublicController;
+use App\Http\Controllers\GuestRestaurantOrderController;
 use App\Http\Controllers\RestaurantDomainController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,10 @@ Route::middleware('throttle:120,1,custom-domain-site:')->controller(CustomRestau
         Route::get('/menu', 'menu')->name('menu');
         Route::get('/menus/{menuSlug}', 'alternateMenu')->where('menuSlug', '[a-z0-9-]{1,100}')->name('alternate-menu');
         Route::get('/dish/{publicId}', 'dish')->whereUlid('publicId')->name('dish');
+        Route::post('/orders', [GuestRestaurantOrderController::class, 'storeOnCustomDomain'])
+            ->middleware('throttle:10,1,guest-order:')->name('orders');
+        Route::get('/order/{requestToken}', [GuestRestaurantOrderController::class, 'confirmation'])
+            ->where('requestToken', '[A-Za-z0-9]{64}')->name('order-confirmation');
         Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
         Route::get('/site-media/{key}', 'siteMedia')->whereUlid('key')->name('site-media');
         Route::get('/legacy-media/{file}', 'legacyMedia')

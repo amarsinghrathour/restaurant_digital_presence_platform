@@ -7,6 +7,7 @@
     $isPreview = $isPreview ?? false;
     $cover = $theme['header_style'] === 'cover' && $theme['show_images'] ? $siteCover : null;
     $tableQuery = filled($tableKey ?? null) ? '?'.http_build_query(['table_key' => $tableKey]) : '';
+    $canPlaceGuestOrder = $guestOrderingEnabled && filled($tableKey) && $menuAvailable && ! $isPreview;
 @endphp
 <header @class(['menu-header', 'menu-header-with-cover' => $cover])>
     <div class="menu-header-copy">
@@ -138,12 +139,21 @@
                                 </ul>
                             @endif
                             @include('restaurant-site.serving-sizes', ['variants' => $item->variants])
+                            @if ($canPlaceGuestOrder && $item->variants->isNotEmpty())
+                                <label class="guest-order-variant-label" for="order-variant-{{ $item->public_id }}">Choose a serving</label>
+                                <select class="guest-order-variant" id="order-variant-{{ $item->public_id }}" data-order-variant required>
+                                    <option value="">Choose a serving</option>
+                                    @foreach ($item->variants as $variant)
+                                        <option value="{{ $variant->id }}" data-variant-name="{{ $variant->name }}" data-price-minor="{{ $variant->discount_price_minor ?? $variant->price_minor }}">{{ $variant->name }} · {{ $restaurant->currency === 'INR' ? '₹' : $restaurant->currency.' ' }}{{ number_format(($variant->discount_price_minor ?? $variant->price_minor) / 100, 2) }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
                             @if ($theme['show_descriptions'] && $item->description)<p>{{ $item->description }}</p>@endif
                             @if ($item->allergens)<p class="dish-meta">Allergens: {{ implode(', ', $item->allergens) }}</p>@endif
                             @if ($item->preparation_minutes)<p class="dish-meta">{{ $item->preparation_minutes }} min preparation</p>@endif
                             @unless ($item->available)<span class="availability">Currently unavailable</span>@endunless
                             @if (! $isPreview && $item->available && $item->public_id)
-                                <button class="dish-order-add" type="button" data-order-add data-order-id="{{ $item->public_id }}" data-order-name="{{ $item->name }}" hidden>Add to My Order</button>
+                                <button class="dish-order-add" type="button" data-order-add data-order-id="{{ $item->public_id }}" data-order-name="{{ $item->name }}" data-order-price-minor="{{ $item->discount_price_minor ?? $item->price_minor }}" data-order-currency="{{ $restaurant->currency }}" hidden>{{ $canPlaceGuestOrder ? 'Add to order' : 'Add to My Order' }}</button>
                             @endif
                         </div>
                     </article>
@@ -159,9 +169,9 @@
     <aside class="menu-order-panel" aria-labelledby="menu-order-title">
         <div class="menu-order-panel-heading"><span aria-hidden="true">✳</span><p>Your table</p></div>
         <h2 id="menu-order-title">My Order <span data-order-count>0</span></h2>
-        <p class="menu-order-panel-help">Save your favourites as you browse. Show your list to your waiter when you’re ready.</p>
-        <button class="menu-order-show-button" type="button" data-order-open>Show to my waiter</button>
-        <p class="order-reminder-empty" data-order-empty>No dishes added yet. Add a dish to start your reminder.</p>
+        <p class="menu-order-panel-help">{{ $canPlaceGuestOrder ? 'Review your choices before sending them to the kitchen.' : 'Save your favourites as you browse. Show your list to your waiter when you’re ready.' }}</p>
+        <button class="menu-order-show-button" type="button" data-order-open>{{ $canPlaceGuestOrder ? 'Review your order' : 'Show to my waiter' }}</button>
+        <p class="order-reminder-empty" data-order-empty>{{ $canPlaceGuestOrder ? 'No dishes added yet. Add dishes to build your order.' : 'No dishes added yet. Add a dish to start your reminder.' }}</p>
         <ul class="order-reminder-list" data-order-list></ul>
         <div class="menu-order-panel-footer"><span data-order-summary>0 dishes</span><button type="button" data-order-clear>Clear list</button></div>
     </aside>
@@ -169,18 +179,33 @@
  </div>
 @unless ($isPreview)
     <button class="order-reminder-trigger" type="button" data-order-open data-order-trigger hidden>
-        My Order <span class="order-reminder-count" data-order-count aria-live="polite">0</span>
+        {{ $canPlaceGuestOrder ? 'Review order' : 'My Order' }} <span class="order-reminder-count" data-order-count aria-live="polite">0</span>
     </button>
     <dialog class="order-reminder-dialog" data-order-dialog aria-labelledby="order-reminder-title">
         <div class="order-reminder-heading">
             <div>
-                <p class="order-reminder-eyebrow">Your table reminder</p>
-                <h2 id="order-reminder-title">My Order</h2>
+                <p class="order-reminder-eyebrow">{{ $canPlaceGuestOrder ? 'Table service' : 'Your table reminder' }}</p>
+                <h2 id="order-reminder-title">{{ $canPlaceGuestOrder ? 'Review your order' : 'My Order' }}</h2>
             </div>
             <button class="order-reminder-close" type="button" data-order-close aria-label="Close order reminder">×</button>
         </div>
-        <p class="order-reminder-help">Use this list to remember what you would like and show it to your waiter.</p>
-        <p class="order-reminder-empty" data-order-empty>No dishes added yet. Add dishes from the menu to build your reminder.</p>
+        <p class="order-reminder-help">{{ $canPlaceGuestOrder ? 'Check the items and quantities below. The restaurant confirms current prices when you submit.' : 'Use this list to remember what you would like and show it to your waiter.' }}</p>
+        @if ($canPlaceGuestOrder)
+            <form class="guest-order-submit" method="post" action="{{ $publicUrl('guest-orders.store', [$restaurant->slug]) }}" data-guest-order-form data-order-error="{{ $errors->any() ? 'true' : 'false' }}" data-order-storage-key="tableleaf-order-{{ $restaurant->slug }}-{{ $tableKey }}-{{ $menu->id }}">
+                @csrf
+                <input type="hidden" name="table_key" value="{{ $tableKey }}">
+                <input type="hidden" name="menu_id" value="{{ $menu->id }}">
+                <input type="hidden" name="request_token" value="{{ old('request_token', $requestToken) }}">
+                <div data-order-inputs></div>
+                @foreach ($errors->all() as $error)
+                    <p class="guest-order-error" role="alert">{{ $error }}</p>
+                @endforeach
+                <p class="guest-order-feedback" data-order-feedback role="status" hidden></p>
+                <button class="menu-order-show-button guest-order-submit-button" type="submit" data-order-submit disabled>Place order</button>
+            </form>
+            <noscript><p class="guest-order-feedback">Turn on JavaScript to add dishes to your order.</p></noscript>
+        @endif
+        <p class="order-reminder-empty" data-order-empty>{{ $canPlaceGuestOrder ? 'No dishes added yet. Add dishes from the menu to build your order.' : 'No dishes added yet. Add dishes from the menu to build your reminder.' }}</p>
         <ul class="order-reminder-list" data-order-list></ul>
         <div class="order-reminder-footer"><span data-order-summary>0 dishes</span><button type="button" data-order-clear>Clear list</button></div>
     </dialog>

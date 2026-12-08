@@ -128,6 +128,11 @@ class Restaurant extends Model
         return $this->hasMany(RestaurantTable::class);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(RestaurantOrder::class);
+    }
+
     public function menus(): HasMany
     {
         return $this->hasMany(Menu::class);
