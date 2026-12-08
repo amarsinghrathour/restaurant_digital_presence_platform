@@ -23,6 +23,6 @@ The [release roadmap](../roadmap.md) defines scope and release gates. Every spri
 | 15. Plan upgrades and expiry-based downgrades | Pushed | [Sprint 15](sprint-15-plan-change-lifecycle.md) · [c0f2a32](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/c0f2a32) |
 | 16. Controlled pilot hardening and launch assessment | Pushed | [Sprint 16](sprint-16-launch-hardening.md) · [ef1732f](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/ef1732f) |
 | 17. External scheduler trigger and mail setup | Pushed | [Sprint 17](sprint-17-scheduler-trigger-and-mail-setup.md) · [85f20b8](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/85f20b8) |
-| 18. Commented environment reference | In progress | [Sprint 18](sprint-18-environment-reference.md) |
+| 18. Commented environment reference | Pushed | [Sprint 18](sprint-18-environment-reference.md) · [26a4b49](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/26a4b49) |
 
 A handoff includes the feature entry points, changed schema or configuration, commands and results, and remaining work. A reviewer records the final disposition of each risk before release.

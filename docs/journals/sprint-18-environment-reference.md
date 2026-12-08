@@ -24,3 +24,7 @@
 
 - SMTP host, port, scheme, credentials, and sender still must come from the actual provider.
 - Keep production `.env` private and outside the document root. Use the app's MySQL connection; optional alternative backends are documented but are not required for the Hostinger profile.
+
+## Release
+
+Implementation commit: [`26a4b49`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/26a4b49). The sprint journal index records this stage as pushed.
