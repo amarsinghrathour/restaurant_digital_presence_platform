@@ -46,4 +46,4 @@ Implement unauthenticated guest submission from the restaurant menu using Larave
 
 Tables remain paused/restored instead of hard deleted, so the order table foreign key preserves historical table references. Actual kitchen queue/status and guest item tracking remain Sprint 22; order receipts remain Sprint 23. This stage does not add payments, taxes, customer account data, or a customer cancellation path.
 
-Implementation commit: pending QA journal/index update.
+Implementation commit: [`1f24722`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/1f24722).
