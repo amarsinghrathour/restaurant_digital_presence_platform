@@ -28,8 +28,9 @@ class RestaurantOrderWorkflowController extends Controller
         abort_unless($restaurant->serviceFeatureEnabled('kitchen_display'), 404);
         $orders = $this->openOrders($restaurant);
         $pollUrl = route('restaurant-orders.kitchen.poll', $restaurant->slug);
+        $receiptsEnabled = $restaurant->serviceFeatureEnabled('order_receipts');
 
-        return view('restaurant-orders.kitchen', compact('restaurant', 'orders', 'pollUrl'));
+        return view('restaurant-orders.kitchen', compact('restaurant', 'orders', 'pollUrl', 'receiptsEnabled'));
     }
 
     public function kitchenPoll(Request $request, string $slug): JsonResponse
@@ -38,7 +39,10 @@ class RestaurantOrderWorkflowController extends Controller
         $this->authorizeKitchenAccess($request, $restaurant);
         abort_unless($restaurant->serviceFeatureEnabled('kitchen_display'), 404);
 
-        return response()->json(['data' => $this->orderList($this->openOrders($restaurant))])
+        return response()->json([
+            'data' => $this->orderList($this->openOrders($restaurant)),
+            'receipts_enabled' => $restaurant->serviceFeatureEnabled('order_receipts'),
+        ])
             ->header('Cache-Control', 'private, no-store');
     }
 

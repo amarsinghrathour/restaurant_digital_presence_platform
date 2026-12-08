@@ -49,9 +49,13 @@ class GuestRestaurantOrderController extends Controller
             : 'restaurant-domain-public.order-confirmation';
         $canonical = $this->site->canonical($routeName, ['requestToken' => $requestToken]);
         $customerTrackingEnabled = $restaurant->serviceFeatureEnabled('customer_order_tracking');
+        $receiptsEnabled = $restaurant->serviceFeatureEnabled('order_receipts');
         $statusRoute = $this->domains->isPlatformHost($request->getHost())
             ? 'guest-orders.status'
             : 'restaurant-domain-public.order-status';
+        $receiptRoute = $this->domains->isPlatformHost($request->getHost())
+            ? 'guest-orders.receipt'
+            : 'restaurant-domain-public.order-receipt';
 
         return response()->view('guest-orders.confirmation', $this->site->viewData(
             $restaurant,
@@ -70,6 +74,10 @@ class GuestRestaurantOrderController extends Controller
             'customerTrackingEnabled' => $customerTrackingEnabled,
             'statusUrl' => $customerTrackingEnabled
                 ? $this->site->publicUrl($statusRoute, ['requestToken' => $requestToken])
+                : null,
+            'receiptsEnabled' => $receiptsEnabled,
+            'receiptUrl' => $receiptsEnabled
+                ? $this->site->publicUrl($receiptRoute, ['requestToken' => $requestToken])
                 : null,
         ], headers: [
             'Cache-Control' => 'private, no-store',

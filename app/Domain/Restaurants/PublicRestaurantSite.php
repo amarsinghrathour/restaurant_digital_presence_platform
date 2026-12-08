@@ -115,6 +115,7 @@ class PublicRestaurantSite
             'guest-orders.store' => '/orders',
             'guest-orders.confirmation', 'restaurant-domain-public.order-confirmation' => '/order/'.($last()),
             'guest-orders.status', 'restaurant-domain-public.order-status' => '/order/'.($last()).'/status',
+            'guest-orders.receipt', 'restaurant-domain-public.order-receipt' => '/order/'.($last()).'/receipt.pdf',
             'site.media.show' => '/site-media/'.($last()),
             'menu.media' => '/legacy-media/'.rawurlencode(basename((string) end($values))),
             'menu.qr' => '/q/'.($last()),

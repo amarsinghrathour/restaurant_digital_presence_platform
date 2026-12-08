@@ -10,6 +10,10 @@
     };
     let polling = false;
 
+    const removeReceiptActions = () => {
+        document.querySelectorAll('[data-receipt-action]').forEach((action) => action.remove());
+    };
+
     const setBadge = (element, status) => {
         if (!element) {
             return;
@@ -134,11 +138,17 @@
                 headers: { Accept: 'application/json' },
             });
             if (!response.ok) {
+                if (kitchen && [403, 404].includes(response.status)) {
+                    removeReceiptActions();
+                }
                 throw new Error(`Status request failed (${response.status}).`);
             }
 
             const payload = await response.json();
             if (kitchen) {
+                if (payload.receipts_enabled === false) {
+                    removeReceiptActions();
+                }
                 refreshKitchen(payload.data);
                 const updated = kitchen.querySelector('[data-kitchen-updated]');
                 if (updated) {

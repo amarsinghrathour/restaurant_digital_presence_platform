@@ -53,6 +53,8 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertSee('Large')
             ->assertSee('2×')
             ->assertSee('data-poll-url="'.route('restaurant-orders.kitchen.poll', $restaurant->slug).'"', false)
+            ->assertSee('Download receipt')
+            ->assertSee(route('restaurant-orders.receipt', [$restaurant->slug, $order->id]), false)
             ->assertSee('name="status" value="preparing"', false)
             ->assertSee(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), false)
             ->assertSee('Start preparing')
@@ -65,6 +67,13 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertOk()
             ->assertSee('name="status" value="served"', false)
             ->assertSee('Mark served');
+
+        $restaurant->feature_preferences = array_merge($restaurant->feature_preferences, ['order_receipts' => false]);
+        $restaurant->save();
+
+        $this->get(route('restaurant-orders.kitchen', $restaurant->slug))
+            ->assertOk()
+            ->assertDontSee('Download receipt');
     }
 
     public function test_guest_confirmation_shows_per_item_live_status_only_when_tracking_is_enabled(): void
@@ -103,6 +112,8 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertSee('data-line-id="'.$line->id.'"', false)
             ->assertSee('data-line-status data-status="ready"', false)
             ->assertSee('aria-current="step"', false)
+            ->assertSee('Download receipt')
+            ->assertSee(route('guest-orders.receipt', $requestToken), false)
             ->assertSee('Ready')
             ->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -111,7 +122,7 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             'guest_ordering' => true,
             'kitchen_display' => true,
             'customer_order_tracking' => false,
-            'order_receipts' => true,
+            'order_receipts' => false,
         ];
         $restaurant->save();
 
@@ -119,6 +130,7 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertOk()
             ->assertDontSee('Follow your order')
             ->assertDontSee('data-guest-order-tracking', false)
+            ->assertDontSee('Download receipt')
             ->assertSee('Your order is with the team');
     }
 

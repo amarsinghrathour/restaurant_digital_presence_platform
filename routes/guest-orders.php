@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\GuestRestaurantOrderController;
+use App\Http\Controllers\RestaurantOrderReceiptController;
 use App\Http\Controllers\RestaurantOrderWorkflowController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,11 @@ Route::get('/o/{requestToken}/status', [RestaurantOrderWorkflowController::class
     ->middleware('throttle:120,1,guest-order-status:')
     ->name('guest-orders.status');
 
+Route::get('/o/{requestToken}/receipt.pdf', [RestaurantOrderReceiptController::class, 'guest'])
+    ->where('requestToken', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:30,1,guest-order-receipt:')
+    ->name('guest-orders.receipt');
+
 Route::middleware('auth:web')->prefix('app/manage/{slug}/orders')->name('restaurant-orders.')
     ->controller(RestaurantOrderWorkflowController::class)->group(function (): void {
         Route::get('/kitchen', 'kitchen')->name('kitchen');
@@ -25,4 +31,7 @@ Route::middleware('auth:web')->prefix('app/manage/{slug}/orders')->name('restaur
         Route::post('/{order}/lines/{line}/status', 'updateLineStatus')
             ->where(['order' => '[0-9]{1,18}', 'line' => '[0-9]{1,18}'])
             ->middleware('throttle:60,1,kitchen-status:')->name('lines.status');
+        Route::get('/{order}/receipt.pdf', [RestaurantOrderReceiptController::class, 'staff'])
+            ->where('order', '[0-9]{1,18}')
+            ->middleware('throttle:30,1,restaurant-order-receipt:')->name('receipt');
     });

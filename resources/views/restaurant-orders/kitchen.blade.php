@@ -26,6 +26,13 @@
                     </header>
                     <p class="kitchen-order-time">Placed <time datetime="{{ $order->placed_at->toIso8601String() }}">{{ $order->placed_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') }}</time></p>
 
+                    @if ($receiptsEnabled)
+                        <a class="kitchen-order-receipt-action" data-receipt-action href="{{ route('restaurant-orders.receipt', [$restaurant->slug, $order->id]) }}" aria-label="Download receipt for order {{ $order->order_number }}">
+                            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                            <span>Download receipt</span>
+                        </a>
+                    @endif
+
                     <ul class="kitchen-order-lines" aria-label="Items in order">
                         @foreach ($order->lines as $line)
                             @php

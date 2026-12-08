@@ -9,6 +9,13 @@
         <p>Order <strong>{{ $order->order_number }}</strong> · {{ $order->table_name }}</p>
         <p>Placed with {{ $order->restaurant_name }}. Show this page to restaurant staff if you need help with your order.</p>
 
+        @if ($receiptsEnabled && $receiptUrl)
+            <a class="guest-order-receipt-action" data-receipt-action href="{{ $receiptUrl }}" aria-label="Download receipt for order {{ $order->order_number }}">
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                <span>Download receipt</span>
+            </a>
+        @endif
+
         @if ($customerTrackingEnabled)
             <section class="guest-order-tracking" data-guest-order-tracking data-status-url="{{ $statusUrl }}" aria-labelledby="guest-order-tracking-title">
                 <div class="guest-order-tracking-heading">

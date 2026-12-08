@@ -127,6 +127,10 @@ h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06; }
 .guest-order-confirmation-body { width: min(100% - 2rem, 58rem); margin: clamp(1rem, 4vw, 2.5rem) auto 3rem; display: grid; gap: 1rem; }
 .guest-order-confirmation-body > h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
 .guest-order-confirmation-body > p { color: var(--muted); }
+.guest-order-receipt-action { display: inline-flex; width: fit-content; max-width: 100%; align-items: center; justify-content: center; gap: .55rem; min-height: 2.75rem; padding: .65rem 1rem; border: 1px solid color-mix(in srgb, var(--ink), transparent 78%); border-radius: .7rem; color: var(--ink); background: var(--surface); font-weight: 700; text-decoration: none; }
+.guest-order-receipt-action:hover { border-color: var(--ink); }
+.guest-order-receipt-action:focus-visible { outline: 3px solid var(--accent, #bc7a42); outline-offset: 3px; }
+.guest-order-receipt-action i { font-size: 1.1rem; }
 .guest-order-confirmation-lines, .guest-order-tracking { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid color-mix(in srgb, var(--ink), transparent 88%); border-radius: 1rem; background: var(--surface); }
 .guest-order-confirmation-lines h2, .guest-order-tracking h2 { font-size: 1.35rem; }
 .guest-order-confirmation-lines ul, .guest-order-tracking-lines { display: grid; gap: .65rem; margin: 1rem 0 0; padding: 0; list-style: none; }
