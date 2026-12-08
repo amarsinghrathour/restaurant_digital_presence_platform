@@ -25,6 +25,6 @@ The [release roadmap](../roadmap.md) defines scope and release gates. Every spri
 | 17. External scheduler trigger and mail setup | Pushed | [Sprint 17](sprint-17-scheduler-trigger-and-mail-setup.md) · [85f20b8](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/85f20b8) |
 | 18. Commented environment reference | Pushed | [Sprint 18](sprint-18-environment-reference.md) · [26a4b49](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/26a4b49) |
 | 19. Premium table-ordering plan entitlements | Pushed | [Sprint 19](sprint-19-ordering-entitlements.md) · [d3f169b](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/d3f169b) |
-| 20. Restaurant opt-in, managed tables, and QR entry | Pushed | [Sprint 20](sprint-20-restaurant-tables-and-qr.md) · [1f13990](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/1f13990) |
+| 20. Restaurant opt-in, managed tables, and QR entry | Pushed | [Sprint 20](sprint-20-restaurant-tables-and-qr.md) · [1f13990](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/1f13990) · [3a3b0e1](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/3a3b0e1) |
 
 A handoff includes the feature entry points, changed schema or configuration, commands and results, and remaining work. A reviewer records the final disposition of each risk before release.
