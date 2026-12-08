@@ -15,9 +15,21 @@ class RestaurantPlanLifecycleTest extends TestCase
     public function test_due_scheduled_plan_change_applies_its_approved_snapshot_once(): void
     {
         $restaurant = Restaurant::create(['name' => 'Harbor Table', 'slug' => 'harbor-table']);
+        $sourcePlan = RestaurantPlan::factory()->create([
+            'max_menus' => 10,
+            'features' => [
+                'table_management' => true,
+                'guest_ordering' => true,
+                'kitchen_display' => true,
+            ],
+        ]);
+        $restaurant->plan()->associate($sourcePlan);
+        $restaurant->save();
         $targetPlan = RestaurantPlan::factory()->create([
             'name' => 'Seasonal Plan',
             'duration_days' => 90,
+            'max_menus' => 5,
+            'features' => ['table_management' => true, 'guest_ordering' => true],
         ]);
         $effectiveAt = now()->subDay()->startOfSecond();
         $approvedSnapshot = $targetPlan->assignmentSnapshot();
@@ -36,7 +48,10 @@ class RestaurantPlanLifecycleTest extends TestCase
             'effective_at' => $effectiveAt,
         ]);
 
-        $targetPlan->update(['name' => 'Seasonal Plan Revised']);
+        $targetPlan->update([
+            'name' => 'Seasonal Plan Revised',
+            'features' => [],
+        ]);
 
         $this->artisan('plans:activate-scheduled')->assertSuccessful();
 
@@ -44,6 +59,9 @@ class RestaurantPlanLifecycleTest extends TestCase
         $change->refresh();
         $this->assertSame($targetPlan->id, $restaurant->restaurant_plan_id);
         $this->assertSame('Seasonal Plan at Approval', $restaurant->restaurant_plan_snapshot['name']);
+        $this->assertTrue($restaurant->restaurant_plan_snapshot['features']['table_management']);
+        $this->assertTrue($restaurant->restaurant_plan_snapshot['features']['guest_ordering']);
+        $this->assertFalse($restaurant->restaurant_plan_snapshot['features']['kitchen_display']);
         $this->assertSame($effectiveAt->toISOString(), $restaurant->restaurant_plan_snapshot['assigned_at']);
         $this->assertTrue($restaurant->plan_expires_at->equalTo($effectiveAt->copy()->addDays(90)));
         $this->assertSame(RestaurantPlanChange::STATUS_APPLIED, $change->status);
@@ -105,5 +123,33 @@ class RestaurantPlanLifecycleTest extends TestCase
 
         $this->assertSame($replacementSourcePlan->id, $restaurant->fresh()->restaurant_plan_id);
         $this->assertSame(RestaurantPlanChange::STATUS_CANCELLED, $change->fresh()->status);
+    }
+
+    public function test_legacy_scheduled_plan_snapshot_applies_with_new_features_disabled(): void
+    {
+        $restaurant = Restaurant::create(['name' => 'Harbor Table', 'slug' => 'harbor-table']);
+        $targetPlan = RestaurantPlan::factory()->create();
+        $effectiveAt = now()->subDay()->startOfSecond();
+        $legacySnapshot = $targetPlan->assignmentSnapshot();
+        unset($legacySnapshot['features']);
+        $restaurant->forceFill(['plan_expires_at' => $effectiveAt])->save();
+
+        RestaurantPlanChange::query()->create([
+            'restaurant_id' => $restaurant->id,
+            'source_plan_id' => $restaurant->restaurant_plan_id,
+            'target_plan_id' => $targetPlan->id,
+            'change_type' => 'downgrade',
+            'status' => RestaurantPlanChange::STATUS_SCHEDULED,
+            'target_plan_snapshot' => $legacySnapshot,
+            'requested_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDay(),
+            'effective_at' => $effectiveAt,
+        ]);
+
+        $this->artisan('plans:activate-scheduled')->assertSuccessful();
+
+        $this->assertSame(array_fill_keys([
+            'table_management', 'guest_ordering', 'kitchen_display', 'customer_order_tracking', 'order_receipts',
+        ], false), $restaurant->fresh()->planSnapshot()['features']);
     }
 }

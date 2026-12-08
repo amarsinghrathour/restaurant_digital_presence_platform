@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Plans\RestaurantPlanFeatures;
 use App\Models\RestaurantPlanChange;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -61,6 +62,8 @@ class ApplyScheduledRestaurantPlanChanges extends Command
 
             $snapshot = $change->target_plan_snapshot;
             $this->assertAssignmentSnapshot($snapshot);
+            $snapshot['features'] = RestaurantPlanFeatures::normalize($snapshot['features'] ?? null);
+            $snapshot['version'] = max(2, (int) $snapshot['version']);
             $effectiveAt = $change->effective_at;
             $snapshot['assigned_at'] = $effectiveAt->toISOString();
             $newExpiry = $effectiveAt->addDays($snapshot['duration_days']);

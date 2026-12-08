@@ -19,7 +19,8 @@ class PlatformPlansTest extends TestCase
         $growth = RestaurantPlan::query()->where('slug', 'growth')->firstOrFail();
 
         $this->actingAs($admin, 'platform')->get('/platform/plans')
-            ->assertOk()->assertSee('Plans and limits')->assertSee('Billing and payment collection are disabled');
+            ->assertOk()->assertSee('Plans and limits')->assertSee('Billing and payment collection are disabled')
+            ->assertSee('Premium service features')->assertSee('Show item preparation status to guests');
 
         $this->post(route('platform.admin.plans.save'), $this->planForm([
             'plan_id' => $growth->id,
@@ -55,6 +56,7 @@ class PlatformPlansTest extends TestCase
             'name' => 'Growth Original',
             'description' => 'Original offer',
             'max_menus' => 8,
+            'features' => ['table_management' => true, 'guest_ordering' => true],
         ]);
         $this->actingAs($admin, 'platform');
 
@@ -68,6 +70,8 @@ class PlatformPlansTest extends TestCase
         $this->assertSame('Growth Original', $originalSnapshot['name']);
         $this->assertSame(8, $originalSnapshot['max_menus']);
         $this->assertSame(30, $originalSnapshot['duration_days']);
+        $this->assertTrue($originalSnapshot['features']['table_management']);
+        $this->assertTrue($originalSnapshot['features']['guest_ordering']);
 
         $this->post(route('platform.admin.plans.save'), $this->planForm([
             'plan_id' => $plan->id,
@@ -76,6 +80,7 @@ class PlatformPlansTest extends TestCase
             'description' => 'Revised offer',
             'max_menus' => 4,
             'duration_days' => 120,
+            'features' => ['table_management' => 1, 'guest_ordering' => 1, 'order_receipts' => 1],
         ]))->assertSessionHasNoErrors();
 
         $this->assertSame($originalSnapshot, $restaurant->fresh()->restaurant_plan_snapshot);
@@ -93,7 +98,42 @@ class PlatformPlansTest extends TestCase
         $this->assertSame('Revised offer', $newSnapshot['description']);
         $this->assertSame(4, $newSnapshot['max_menus']);
         $this->assertSame(120, $newSnapshot['duration_days']);
+        $this->assertTrue($newSnapshot['features']['order_receipts']);
         $this->assertNotSame($originalSnapshot['assigned_at'], $newSnapshot['assigned_at']);
+    }
+
+    public function test_platform_admin_cannot_grant_dependent_features_without_required_features(): void
+    {
+        $this->actingAs($this->platformAdmin(), 'platform');
+
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'features' => ['guest_ordering' => 1],
+        ]))->assertSessionHasErrors('features.guest_ordering');
+
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'features' => ['table_management' => 1, 'guest_ordering' => 1, 'kitchen_display' => 1],
+        ]))->assertSessionHasNoErrors();
+    }
+
+    public function test_feature_entitlements_participate_in_plan_upgrade_and_downgrade_comparisons(): void
+    {
+        $currentPlan = RestaurantPlan::factory()->create([
+            'max_menus' => 5,
+            'features' => ['table_management' => true, 'guest_ordering' => true],
+        ]);
+        $upgradePlan = RestaurantPlan::factory()->create([
+            'max_menus' => 5,
+            'features' => ['table_management' => true, 'guest_ordering' => true, 'kitchen_display' => true],
+        ]);
+        $downgradePlan = RestaurantPlan::factory()->create([
+            'max_menus' => 4,
+            'features' => [],
+        ]);
+
+        $this->assertTrue($upgradePlan->isHigherCapacityThan($currentPlan->assignmentSnapshot()));
+        $this->assertFalse($currentPlan->isHigherCapacityThan($upgradePlan->assignmentSnapshot()));
+        $this->assertTrue($downgradePlan->isLowerCapacityThan($currentPlan->assignmentSnapshot()));
+        $this->assertFalse($currentPlan->isLowerCapacityThan($downgradePlan->assignmentSnapshot()));
     }
 
     public function test_platform_admin_can_create_an_unlimited_plan_without_enabling_payments(): void
@@ -198,6 +238,7 @@ class PlatformPlansTest extends TestCase
             'max_staff' => '',
             'max_qr_codes' => '',
             'max_custom_domains' => 0,
+            'features' => [],
             'active' => 1,
         ], $overrides);
     }

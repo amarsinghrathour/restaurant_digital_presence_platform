@@ -26,6 +26,14 @@
                                 <div><dt>QR codes</dt><dd>{{ $plan->max_qr_codes ?? 'Unlimited' }}</dd></div>
                                 <div><dt>Custom domains</dt><dd>{{ $plan->max_custom_domains ?? 'Unlimited' }}</dd></div>
                             </dl>
+                            <div class="d-flex flex-wrap gap-2 mb-3" aria-label="Included features">
+                                @php($includedFeatures = collect($plan->features ?? [])->filter())
+                                @forelse ($includedFeatures as $featureKey => $enabled)
+                                    <span class="badge text-bg-primary">{{ $featureDefinitions[$featureKey] ?? str($featureKey)->headline() }}</span>
+                                @empty
+                                    <span class="small text-body-secondary">No premium service features</span>
+                                @endforelse
+                            </div>
                             <a class="btn btn-outline-primary btn-sm" href="{{ route('platform.admin.plans', ['edit' => $plan->id]) }}#plan-form">Edit plan</a>
                         </article>
                     </div>
@@ -34,7 +42,7 @@
         @endif
     </x-admin.card>
 
-    <x-admin.card id="plan-form" :title="$editingPlan ? 'Edit '.$editingPlan->name : 'Create a plan'" description="Plan limits are enforced when new records are created. Reassign a restaurant to apply later plan edits.">
+    <x-admin.card id="plan-form" :title="$editingPlan ? 'Edit '.$editingPlan->name : 'Create a plan'" description="Plan limits are enforced server-side. Feature grants are copied into each restaurant's immutable plan snapshot; reassign to apply later catalogue changes.">
         <form method="post" action="{{ route('platform.admin.plans.save') }}" class="tableleaf-form-grid">
             @csrf
             <input type="hidden" name="plan_id" value="{{ old('plan_id', $editingPlan?->id) }}">
@@ -48,12 +56,27 @@
             <div><label class="form-label" for="plan-staff">Staff accounts</label><input class="form-control" id="plan-staff" name="max_staff" type="number" value="{{ old('max_staff', $editingPlan?->max_staff) }}" min="0"><div class="form-text">Blank means unlimited.</div></div>
             <div><label class="form-label" for="plan-qr-codes">QR codes</label><input class="form-control" id="plan-qr-codes" name="max_qr_codes" type="number" value="{{ old('max_qr_codes', $editingPlan?->max_qr_codes) }}" min="0"><div class="form-text">Blank means unlimited.</div></div>
             <div><label class="form-label" for="plan-domains">Custom domains</label><input class="form-control" id="plan-domains" name="max_custom_domains" type="number" value="{{ old('max_custom_domains', $editingPlan?->max_custom_domains ?? ($editingPlan ? '' : 0)) }}" min="0"><div class="form-text">Blank means unlimited.</div></div>
+            <fieldset class="tableleaf-form-wide">
+                <legend class="form-label">Premium service features</legend>
+                <p class="form-text">These grants only make features available. Restaurant owners or managers opt in separately. Dependent features require table management and guest ordering.</p>
+                <div class="row g-2">
+                    @foreach ($featureDefinitions as $featureKey => $featureLabel)
+                        <div class="col-12 col-md-6">
+                            <div class="form-check">
+                                <input type="hidden" name="features[{{ $featureKey }}]" value="0">
+                                <input class="form-check-input" id="plan-feature-{{ $featureKey }}" name="features[{{ $featureKey }}]" value="1" type="checkbox" @checked((bool) old('features.'.$featureKey, $editingPlan?->features[$featureKey] ?? false))>
+                                <label class="form-check-label" for="plan-feature-{{ $featureKey }}">{{ $featureLabel }}</label>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </fieldset>
             <div class="tableleaf-form-wide"><input type="hidden" name="active" value="0"><div class="form-check"><input class="form-check-input" id="plan-active" name="active" value="1" type="checkbox" @checked((bool) old('active', $editingPlan?->active ?? true))><label class="form-check-label" for="plan-active">Available for new assignments</label></div></div>
             <div class="tableleaf-form-wide tableleaf-form-actions"><button class="btn btn-primary" type="submit">{{ $editingPlan ? 'Save plan' : 'Create plan' }}</button>@if ($editingPlan)<a class="btn btn-outline-secondary" href="{{ route('platform.admin.plans') }}">Cancel</a>@endif</div>
         </form>
     </x-admin.card>
 
-    <x-admin.card title="Assign a plan" description="Assignments save a snapshot of the plan name, description, and limits. Reassign to apply plan catalogue changes; existing restaurant records are preserved.">
+    <x-admin.card title="Assign a plan" description="Assignments snapshot plan limits and premium feature grants. Reassign to apply plan catalogue changes; existing restaurant records are preserved.">
         <form method="get" action="{{ route('platform.admin.plans') }}" class="d-flex flex-wrap align-items-end gap-3 mb-4">
             <div class="flex-grow-1" style="max-width: 34rem"><label class="form-label" for="restaurant-search">Find restaurants</label><input class="form-control" id="restaurant-search" name="search" value="{{ request('search') }}" maxlength="100" placeholder="Restaurant name or slug"></div>
             <button class="btn btn-outline-primary" type="submit">Search</button>
@@ -71,6 +94,7 @@
                 <h3>{{ $selectedRestaurant->name }} current usage</h3>
                 <p>Assigned plan: <strong>{{ $selectedPlanSnapshot['name'] ?? 'Unassigned' }}</strong></p>
                 <p>Expires: <strong>{{ $selectedRestaurant->plan_expires_at?->format('M j, Y') ?? 'No expiry recorded' }}</strong></p>
+                <p>Premium features: <strong>{{ collect($selectedPlanSnapshot['features'] ?? [])->filter()->keys()->map(fn ($key) => $featureDefinitions[$key] ?? str($key)->headline())->implode(', ') ?: 'None' }}</strong></p>
                 <dl class="platform-capacity-grid">
                     @foreach ($capacityKeys as $usageKey => $limitKey)
                         @php($limit = $selectedPlanSnapshot[$limitKey] ?? null)

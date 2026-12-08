@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Plans\RestaurantPlanFeatures;
 use App\Domain\Plans\RestaurantPlanUsage;
 use App\Domain\Restaurants\OnboardRestaurant;
 use App\Domain\Restaurants\RecordRestaurantAudit;
@@ -84,6 +85,7 @@ class PlatformAdminController extends Controller
                 'qr_codes' => 'max_qr_codes',
                 'custom_domains' => 'max_custom_domains',
             ],
+            'featureDefinitions' => RestaurantPlanFeatures::definitions(),
             'editingPlan' => $request->filled('edit') ? RestaurantPlan::query()->findOrFail($request->integer('edit')) : null,
         ]);
     }
@@ -103,8 +105,15 @@ class PlatformAdminController extends Controller
             'max_staff' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'max_qr_codes' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'max_custom_domains' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            'features' => ['sometimes', 'array:table_management,guest_ordering,kitchen_display,customer_order_tracking,order_receipts'],
+            'features.table_management' => ['sometimes', 'boolean'],
+            'features.guest_ordering' => ['sometimes', 'boolean'],
+            'features.kitchen_display' => ['sometimes', 'boolean'],
+            'features.customer_order_tracking' => ['sometimes', 'boolean'],
+            'features.order_receipts' => ['sometimes', 'boolean'],
             'active' => ['required', 'boolean'],
         ]);
+        $features = RestaurantPlanFeatures::fromInput($data['features'] ?? []);
         $data['slug'] = Str::slug($data['slug'] ?: $data['name']);
         validator(['slug' => $data['slug']], [
             'slug' => ['required', 'max:80', Rule::unique('restaurant_plans', 'slug')->ignore($editingPlanId)],
@@ -135,6 +144,7 @@ class PlatformAdminController extends Controller
             'max_staff' => $this->nullableCapacity($data['max_staff'] ?? null),
             'max_qr_codes' => $this->nullableCapacity($data['max_qr_codes'] ?? null),
             'max_custom_domains' => $this->nullableCapacity($data['max_custom_domains'] ?? null),
+            'features' => $features,
             'active' => $data['active'],
         ];
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Plans\RestaurantPlanFeatures;
 use App\Domain\Restaurants\ManageRestaurantCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -73,7 +74,7 @@ class Restaurant extends Model
         return $this->hasOne(RestaurantPlanChange::class)->whereIn('status', ['pending', 'scheduled']);
     }
 
-    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, duration_days: int, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, assigned_at: string} */
+    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, duration_days: int, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, features: array<string, bool>, assigned_at: string} */
     public function planSnapshot(): array
     {
         $snapshot = $this->restaurant_plan_snapshot;
@@ -99,6 +100,8 @@ class Restaurant extends Model
                 throw new \LogicException('A restaurant plan snapshot contains an invalid limit.');
             }
         }
+
+        $snapshot['features'] = RestaurantPlanFeatures::normalize($snapshot['features'] ?? null);
 
         return $snapshot;
     }

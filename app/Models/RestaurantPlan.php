@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Plans\RestaurantPlanFeatures;
 use Database\Factories\RestaurantPlanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,10 +15,10 @@ class RestaurantPlan extends Model
 
     protected $fillable = [
         'name', 'slug', 'description', 'position', 'max_menus', 'max_dishes',
-        'max_staff', 'max_qr_codes', 'max_custom_domains', 'duration_days', 'active',
+        'max_staff', 'max_qr_codes', 'max_custom_domains', 'features', 'duration_days', 'active',
     ];
 
-    protected $attributes = ['position' => 0, 'active' => true];
+    protected $attributes = ['position' => 0, 'features' => '[]', 'active' => true];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -30,6 +31,7 @@ class RestaurantPlan extends Model
             'max_staff' => 'integer',
             'max_qr_codes' => 'integer',
             'max_custom_domains' => 'integer',
+            'features' => 'array',
             'active' => 'boolean',
         ];
     }
@@ -82,6 +84,17 @@ class RestaurantPlan extends Model
             }
         }
 
+        $thisFeatures = RestaurantPlanFeatures::normalize($this->features);
+        $otherFeatures = RestaurantPlanFeatures::normalize($otherPlanSnapshot['features'] ?? null);
+        foreach ($thisFeatures as $feature => $enabled) {
+            if ($enabled && ! $otherFeatures[$feature]) {
+                return false;
+            }
+            if (! $enabled && $otherFeatures[$feature]) {
+                $strictlyLower = true;
+            }
+        }
+
         return $strictlyLower;
     }
 
@@ -108,14 +121,25 @@ class RestaurantPlan extends Model
             }
         }
 
+        $thisFeatures = RestaurantPlanFeatures::normalize($this->features);
+        $otherFeatures = RestaurantPlanFeatures::normalize($otherPlanSnapshot['features'] ?? null);
+        foreach ($thisFeatures as $feature => $enabled) {
+            if ($otherFeatures[$feature] && ! $enabled) {
+                return false;
+            }
+            if ($enabled && ! $otherFeatures[$feature]) {
+                $strictlyHigher = true;
+            }
+        }
+
         return $strictlyHigher;
     }
 
-    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, duration_days: int, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, assigned_at: string} */
+    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, duration_days: int, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, features: array<string, bool>, assigned_at: string} */
     public function assignmentSnapshot(): array
     {
         return [
-            'version' => 1,
+            'version' => 2,
             'plan_id' => (int) $this->getKey(),
             'name' => $this->name,
             'slug' => $this->slug,
@@ -126,6 +150,7 @@ class RestaurantPlan extends Model
             'max_staff' => $this->max_staff,
             'max_qr_codes' => $this->max_qr_codes,
             'max_custom_domains' => $this->max_custom_domains,
+            'features' => RestaurantPlanFeatures::normalize($this->features),
             'assigned_at' => now()->toISOString(),
         ];
     }

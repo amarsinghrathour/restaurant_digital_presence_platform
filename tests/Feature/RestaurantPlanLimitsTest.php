@@ -35,6 +35,22 @@ class RestaurantPlanLimitsTest extends TestCase
             ->ensureAvailable($restaurant->fresh(), 'menus');
     }
 
+    public function test_legacy_plan_snapshots_receive_no_new_feature_grants(): void
+    {
+        $restaurant = $this->restaurant();
+        $legacySnapshot = $restaurant->restaurant_plan_snapshot;
+        unset($legacySnapshot['features']);
+        $restaurant->forceFill(['restaurant_plan_snapshot' => $legacySnapshot])->save();
+
+        $this->assertSame([
+            'table_management' => false,
+            'guest_ordering' => false,
+            'kitchen_display' => false,
+            'customer_order_tracking' => false,
+            'order_receipts' => false,
+        ], $restaurant->fresh()->planSnapshot()['features']);
+    }
+
     public function test_plan_limit_blocks_new_menus_but_preserves_existing_rows_after_downgrade(): void
     {
         [$restaurant, $owner] = $this->restaurantWithOwner();
