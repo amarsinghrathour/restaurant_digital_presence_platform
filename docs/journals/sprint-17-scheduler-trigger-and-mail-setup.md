@@ -40,3 +40,7 @@
 - The user has not provided the actual trigger vendor or mail provider. The documented SMTP values are a template, not live credentials or delivery evidence.
 - Hostinger proxy/HTTPS behavior and trigger-service connectivity must be checked at staging before treating the scheduler as operational.
 - Public registration must remain disabled until production mail delivery is verified to a controlled mailbox.
+
+## Release
+
+Implementation commit: [`85f20b8`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/85f20b8). The sprint journal index records this stage as pushed.
