@@ -24,6 +24,12 @@ class RestaurantRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('platform.public_registration_enabled', true);
+    }
+
     public function test_email_confirmation_creates_a_verified_owner_and_draft_restaurant(): void
     {
         Notification::fake();

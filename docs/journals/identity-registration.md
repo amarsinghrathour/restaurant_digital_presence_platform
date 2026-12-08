@@ -14,6 +14,6 @@ The feature suite covers verified signup, account creation only after confirmati
 
 ## Operations handoff
 
-Set `APP_URL` to the external HTTPS origin, including a nondefault port when applicable. Applications behind TLS termination need the correct trusted proxy settings so the reset request sees that external origin. Configure a real transactional mail transport before launch. Keep the scheduler running to remove expired pending registrants and keep the queue worker running to deliver Filament reset notifications. Redact signed-link query strings from access logs. Verify mail delivery in staging with a mailbox controlled by the release team.
+Set `APP_URL` to the external HTTPS origin, including a nondefault port when applicable. Applications behind TLS termination need the correct trusted proxy settings so the reset request sees that external origin. Configure a real transactional mail transport before public signup. Notifications currently send synchronously; no persistent queue worker is required. Keep the scheduler running to remove expired pending registrants. Redact signed-link query strings from access logs. Verify mail delivery in staging with a mailbox controlled by the release team.
 
 The implementation uses Laravel's signed-route validation and Filament's built-in recovery components. [Laravel signed URLs](https://laravel.com/docs/13.x/urls#signed-urls), [Filament authentication](https://filamentphp.com/docs/5.x/users/overview#authentication-features).

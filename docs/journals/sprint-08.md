@@ -10,7 +10,7 @@
 
 - Generated a transparent Tableleaf mark and a branded administrator login illustration. The same identity appears on the platform administrator and restaurant Filament panels.
 - Added login branding hooks and shared logo presentation using Filament 5.12 APIs.
-- Made platform administrator MFA configurable through `PLATFORM_MFA_REQUIRED`. It remains required by default in `.env.example` and production guidance; local testing can set it to `false` to skip enrollment. Restore `true` for production.
+- Made platform administrator MFA configurable through `PLATFORM_MFA_REQUIRED`. The local `.env.example` keeps it disabled to support the owner's local workflow. The Hostinger production runbook requires `PLATFORM_MFA_REQUIRED=true` and platform-admin enrollment before client review or public launch.
 - No database migration or runtime dependency was added.
 
 ## Image previews

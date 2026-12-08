@@ -58,6 +58,9 @@ jobs:
           composer install --prefer-dist --no-interaction --no-progress
           composer check-platform-reqs --no-interaction
 
+      - name: Audit locked Composer dependencies
+        run: composer audit --locked --no-interaction
+
       - name: Install and build frontend assets
         run: |
           npm ci --ignore-scripts

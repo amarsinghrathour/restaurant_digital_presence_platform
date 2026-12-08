@@ -27,11 +27,15 @@ class RestaurantRegistrationController extends Controller
 {
     public function create(): View
     {
+        $this->ensurePublicRegistrationEnabled();
+
         return view('registration.create');
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $this->ensurePublicRegistrationEnabled();
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:100', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'],
@@ -69,6 +73,7 @@ class RestaurantRegistrationController extends Controller
 
     public function show(Request $request, string $registration): Response
     {
+        $this->ensurePublicRegistrationEnabled();
         $pending = $this->findPending($registration);
 
         return response()->view('registration.verify', [
@@ -86,6 +91,7 @@ class RestaurantRegistrationController extends Controller
         OnboardRestaurant $onboard,
         RecordRestaurantAudit $recordAudit,
     ): RedirectResponse {
+        $this->ensurePublicRegistrationEnabled();
         $data = $request->validate([
             'password' => ['bail', 'required', 'string', 'confirmed', Password::min(12),
                 function (string $attribute, string $value, Closure $fail): void {
@@ -151,5 +157,10 @@ class RestaurantRegistrationController extends Controller
         abort_if($pending === null, 410, 'This registration link is no longer available.');
 
         return $pending;
+    }
+
+    private function ensurePublicRegistrationEnabled(): void
+    {
+        abort_unless(config('platform.public_registration_enabled'), 404);
     }
 }

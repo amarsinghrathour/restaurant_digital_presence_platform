@@ -47,6 +47,8 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://menu.example.com
 APP_TRUSTED_HOSTS=localhost,127.0.0.1,::1,menu.example.com,www.menu.example.com
+PLATFORM_MFA_REQUIRED=true
+PLATFORM_PUBLIC_REGISTRATION_ENABLED=false
 
 DB_CONNECTION=mysql
 DB_HOST=<database-host-from-hPanel>
@@ -93,9 +95,15 @@ The default filesystem disk is private local storage rooted at `storage/app/priv
    php artisan platform:admin
    ```
 
-6. Configure a real transactional mail transport and deliver a registration, invitation, and password-reset message to controlled test mailboxes.
+6. Before public signup opens, configure a real transactional mail transport and deliver registration, invitation, and password-reset messages to controlled test mailboxes. During the email-free client pilot, keep public registration disabled and use platform-assisted onboarding instead.
 7. Add the minute-level Laravel scheduler described below. Check the hPanel cron output after the first runs.
-8. Run smoke checks: platform home, restaurant registration and login, tenant role boundaries, menu create/edit, private image upload and delivery, scheduled price activation, QR SVG/PNG/PDF download, QR scan redirect, error logging, and a custom domain only after DNS and TLS are configured.
+8. Run pilot smoke checks: platform login, platform-assisted restaurant onboarding and owner login, tenant role boundaries, menu create/edit, private image upload and delivery, scheduled price activation, QR SVG/PNG/PDF download, QR scan redirect, and error logging. After mail is verified and public registration is enabled, repeat the registration/invitation/password-reset checks. Test a custom domain only after DNS and TLS are configured.
+
+## Controlled client-review pilot
+
+The first Hostinger deployment can be a limited client-review pilot before public signup opens. Keep `PLATFORM_PUBLIC_REGISTRATION_ENABLED=false` so visitors cannot start a registration without working email delivery. Create each pilot workspace through the platform admin, use an owner-only account until staff invitations can be delivered, and share credentials through a secure out-of-band channel. Set `PLATFORM_MFA_REQUIRED=true` and enroll the platform administrator before putting the URL in front of clients. Public restaurant menus remain reachable for QR and guest-flow review; do not use private customer data until the pilot notice, access policy, and retention expectations are approved.
+
+Record each pilot restaurant's reviewer, start/end date, expected feedback, and any sample data used. Monitor support tickets manually because they do not send email notifications. Before enabling public registration, configure and verify transactional mail, publish reviewed Tableleaf privacy and terms pages, define support ownership/response times, and complete the launch gates below. This pilot process does not replace the public-launch review.
 
 ## Scheduler and bounded background work
 

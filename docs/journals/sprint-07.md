@@ -12,7 +12,7 @@ Started 2026-12-01 from `192cead` after Sprint 6 and its GitHub Actions run pass
 
 ## Decisions
 
-- Hostinger's shared web plans provide MySQL. Use `DB_CONNECTION=mysql` for deployment; MariaDB remains a tested compatibility driver in CI.
+- Hostinger's shared web plans provide MySQL. Use `DB_CONNECTION=mysql` for deployment. The MariaDB compatibility runs recorded below are historical only; Sprint 13 removed MariaDB from the supported CI matrix in favor of MySQL 8.4.
 - Node is only the Vite build tool. It builds the app's existing static CSS, small browser scripts and font assets into `public/build`. Production runs the Laravel application with PHP and does not run Node or a separate frontend server.
 - CI now uses a committed `package-lock.json`, installs with `npm ci`, and runs `npm run build`. The deploy guide requires uploading `public/build` in the release package.
 - Keep `.env`, the Laravel source, `vendor/`, `storage/`, and private media outside the public document root. Serve only Laravel's `public/` directory. If the Hostinger plan cannot map the document root safely, confirm and rehearse an alternate layout before launch.
@@ -24,6 +24,7 @@ Started 2026-12-01 from `192cead` after Sprint 6 and its GitHub Actions run pass
 - `npm run build` completed with Vite 8.4.0 and produced the manifest, CSS, browser script, and font assets in `public/build`.
 - `composer validate --strict --no-check-publish` passed. `php artisan schedule:list` against disposable MySQL confirmed daily registration/invitation cleanup, minute-level price activation, and hourly QR retention cleanup.
 - The PHP, MySQL 8.4 and MariaDB 11.8 feature suites each passed 115 tests and 1,266 assertions immediately before the Sprint 7 workflow/docs changes.
+- The MariaDB 11.8 result is historical evidence and does not represent the current supported database target.
 - The font plugin reported its optional `fontaine` fallback-metrics enhancement is unavailable; the production Vite build still completed successfully.
 - GitHub Actions passed for [commit `58f50d3`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/58f50d3c6b7418e4826cd364c0212513dfc7a476): PHP 8.5 with MySQL 8.4 and MariaDB 11.8, including locked dependency installation, Node 24 asset builds, Pint, and the Laravel suite ([run 46708508142](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/actions/runs/46708508142)). CI explicitly installs PHP's `curl` extension.
 

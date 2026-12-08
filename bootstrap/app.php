@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureTrustedRestaurantHost;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request): string => route(
             $request->is('platform*') ? 'filament.platform.auth.login' : 'filament.restaurant.auth.login',
         ));
+        $middleware->prepend(AddSecurityHeaders::class);
         $middleware->append(EnsureTrustedRestaurantHost::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
