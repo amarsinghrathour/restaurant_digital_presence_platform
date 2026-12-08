@@ -47,7 +47,7 @@ class PublicMenuController extends Controller
         return $this->render($request, $restaurant, $menu);
     }
 
-    public function dish(string $slug, string $publicId): View
+    public function dish(Request $request, string $slug, string $publicId): View
     {
         $restaurant = $this->site->restaurant($slug);
         $visible = $this->visibility->categoryIds($restaurant);
@@ -57,6 +57,14 @@ class PublicMenuController extends Controller
             ->firstOrFail();
         $category = $dish->placedCategories->firstWhere('id', $dish->menu_category_id) ?? $dish->placedCategories->first();
         $menuUrl = $this->menuUrl($restaurant, $category?->menu);
+        $tableKey = null;
+        $tableInput = $request->query('table_key');
+        if ($restaurant->serviceFeatureEnabled('table_management') && is_string($tableInput) && Str::isUlid($tableInput)) {
+            $tableKey = $restaurant->tables()->where('public_key', strtoupper($tableInput))->where('active', true)->value('public_key');
+        }
+        if ($tableKey !== null) {
+            $menuUrl .= '?'.http_build_query(['table_key' => $tableKey], '', '&', PHP_QUERY_RFC3986);
+        }
         $canonical = $this->site->canonical('menu.dish', [$restaurant->slug, $dish->public_id]);
 
         $theme = MenuTheme::resolve($restaurant->theme_published);
@@ -126,10 +134,23 @@ class PublicMenuController extends Controller
         $query = is_string($input) ? Str::limit(trim($input), 100, '') : '';
         $filter = $request->query('food');
         $food = $theme['show_labels'] && is_string($filter) && isset(self::FOOD_TYPES[$filter]) ? $filter : '';
-        $tableInput = $request->query('table');
-        $tableLabel = is_string($tableInput) && mb_strlen($tableInput) <= 80
-            ? trim(preg_replace('/[\x00-\x1F\x7F]/u', '', $tableInput) ?? '')
-            : '';
+        $tableManagementEnabled = $restaurant->serviceFeatureEnabled('table_management');
+        $tableInput = $request->query('table_key');
+        $table = $tableManagementEnabled && is_string($tableInput) && Str::isUlid($tableInput)
+            ? $restaurant->tables()->where('public_key', strtoupper($tableInput))->where('active', true)->first()
+            : null;
+        if ($tableManagementEnabled && $table === null && is_string($request->query('table'))) {
+            $legacyTableName = Str::limit(trim(preg_replace('/[\x00-\x1F\x7F]/u', '', $request->query('table')) ?? ''), 80, '');
+            $table = $legacyTableName === '' ? null : $restaurant->tables()
+                ->where('name', $legacyTableName)->where('active', true)->first();
+        }
+        $tableKey = $table?->public_key;
+        $tableLabel = $table?->name ?? '';
+        $guestOrderingEnabled = $restaurant->serviceFeatureEnabled('guest_ordering');
+        $activeTables = $guestOrderingEnabled
+            ? $restaurant->tables()->where('active', true)->orderBy('position')->orderBy('id')->get()
+            : new Collection;
+        $requiresTableSelection = $guestOrderingEnabled && $table === null;
         if ($menuAvailable) {
             $candidates = $menu->categories()->where('enabled', true)->whereHas('placedItems')
                 ->orderBy('position')->orderBy('id')->with('placedItems.variants')->get();
@@ -178,6 +199,10 @@ class PublicMenuController extends Controller
             'query' => $query,
             'food' => $food,
             'tableLabel' => $tableLabel,
+            'tableKey' => $tableKey,
+            'guestOrderingEnabled' => $guestOrderingEnabled,
+            'activeTables' => $activeTables,
+            'requiresTableSelection' => $requiresTableSelection,
             'foodTypes' => self::FOOD_TYPES,
         ]);
     }

@@ -58,15 +58,23 @@ class ResolveRestaurantQrCode
 
     private function tableLocation(Restaurant $restaurant, RestaurantQrCode $code, CarbonInterface $at): ?string
     {
-        if (blank($code->table_label)) {
-            return null;
-        }
-
         $location = $code->menu_id === null
             ? $this->availableDefaultMenuLocation($restaurant, $at)
             : $this->specificMenuLocation($restaurant, $code, $at);
+        if ($location === null) {
+            return null;
+        }
 
-        return $location === null ? null : $location.'?'.http_build_query(['table' => $code->table_label], '', '&', PHP_QUERY_RFC3986);
+        if (! $restaurant->serviceFeatureEnabled('table_management')) {
+            return $location;
+        }
+
+        $table = $restaurant->tables()->whereKey($code->table_id)->where('active', true)->first();
+        if ($table === null) {
+            return $location;
+        }
+
+        return $location.'?'.http_build_query(['table_key' => $table->public_key], '', '&', PHP_QUERY_RFC3986);
     }
 
     private function availableDefaultMenuLocation(Restaurant $restaurant, CarbonInterface $at): ?string

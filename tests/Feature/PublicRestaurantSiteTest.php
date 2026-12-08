@@ -178,6 +178,42 @@ class PublicRestaurantSiteTest extends TestCase
             ->assertSee('show it to your waiter');
     }
 
+    public function test_guest_ordering_requires_an_active_managed_table_and_preserves_its_context(): void
+    {
+        $restaurant = Restaurant::create(['name' => 'Harbor', 'slug' => 'harbor', 'published_at' => now()]);
+        $table = $restaurant->tables()->create(['name' => 'Patio 4']);
+        $snapshot = $restaurant->planSnapshot();
+        $snapshot['features']['table_management'] = true;
+        $snapshot['features']['guest_ordering'] = true;
+        $restaurant->forceFill([
+            'restaurant_plan_snapshot' => $snapshot,
+            'feature_preferences' => ['table_management' => true, 'guest_ordering' => true],
+        ])->save();
+        $category = $restaurant->categories()->create(['name' => 'Plates']);
+        $dish = $restaurant->items()->create([
+            'menu_category_id' => $category->id,
+            'name' => 'Grilled fish',
+            'price_minor' => 2200,
+        ]);
+
+        $this->get('/r/harbor/menu')->assertOk()
+            ->assertSee('Which table are you at?')
+            ->assertSee('Patio 4')
+            ->assertDontSee('Ordering for <strong>Patio 4</strong>', false);
+
+        $this->get('/r/harbor/menu?table_key='.$table->public_key)->assertOk()
+            ->assertSee('Ordering for <strong>Patio 4</strong>', false)
+            ->assertSee('table_key='.$table->public_key, false)
+            ->assertSee(route('menu.dish', [$restaurant->slug, $dish->public_id]).'?table_key='.$table->public_key, false);
+        $this->get(route('menu.dish', [$restaurant->slug, $dish->public_id]).'?table_key='.$table->public_key)
+            ->assertOk()->assertSee('/r/harbor/menu?table_key='.$table->public_key, false);
+
+        $table->update(['active' => false]);
+        $this->get('/r/harbor/menu?table_key='.$table->public_key)->assertOk()
+            ->assertSee('Which table are you at?')
+            ->assertDontSee('Ordering for <strong>Patio 4</strong>', false);
+    }
+
     public function test_about_page_uses_a_shared_story_values_and_visit_layout_for_restaurants(): void
     {
         $restaurant = Restaurant::create(['name' => 'Harbor', 'slug' => 'harbor', 'published_at' => now()]);

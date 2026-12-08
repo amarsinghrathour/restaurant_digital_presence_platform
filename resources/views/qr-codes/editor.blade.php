@@ -52,9 +52,14 @@
                     <div class="form-text">Used for category codes.</div>
                 </div>
                 <div>
-                    <label class="form-label" for="table_label">Table label</label>
-                    <input class="form-control" id="table_label" name="table_label" maxlength="80" value="{{ $inputValue('table_label', $code->table_label) }}">
-                    <div class="form-text">Optional label for table specific codes.</div>
+                    <label class="form-label" for="table_id">Dining table</label>
+                    <select class="form-select" id="table_id" name="table_id">
+                        <option value="">Choose a table</option>
+                        @foreach ($tables as $table)
+                            <option value="{{ $table->id }}" @selected($inputValue('table_id', $code->table_id) === (string) $table->id)>{{ $table->name }}{{ $table->active ? '' : ' (inactive)' }}</option>
+                        @endforeach
+                    </select>
+                    <div class="form-text">Table destinations use a managed table. Create or activate tables in Dining tables first.</div>
                 </div>
                 <div class="row g-3">
                     <div class="col-6">

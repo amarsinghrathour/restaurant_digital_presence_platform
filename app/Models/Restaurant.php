@@ -23,6 +23,7 @@ class Restaurant extends Model
             'theme_draft' => 'array',
             'theme_published' => 'array',
             'restaurant_plan_snapshot' => 'array',
+            'feature_preferences' => 'array',
             'plan_expires_at' => 'datetime',
             'published_at' => 'datetime',
         ];
@@ -104,6 +105,27 @@ class Restaurant extends Model
         $snapshot['features'] = RestaurantPlanFeatures::normalize($snapshot['features'] ?? null);
 
         return $snapshot;
+    }
+
+    public function serviceFeatureEnabled(string $feature): bool
+    {
+        if (! array_key_exists($feature, RestaurantPlanFeatures::definitions())) {
+            throw new \InvalidArgumentException('Unsupported restaurant service feature.');
+        }
+
+        if ($this->plan_expires_at !== null && ! $this->plan_expires_at->isFuture()) {
+            return false;
+        }
+
+        $granted = $this->planSnapshot()['features'];
+        $preferences = RestaurantPlanFeatures::normalize($this->feature_preferences);
+
+        return $granted[$feature] && $preferences[$feature];
+    }
+
+    public function tables(): HasMany
+    {
+        return $this->hasMany(RestaurantTable::class);
     }
 
     public function menus(): HasMany

@@ -61,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
             if ($role?->canManageStaff()) {
                 $menu[] = ['header' => 'ACCOUNT'];
                 $menu[] = ['text' => 'Plan and upgrades', 'route' => ['restaurant-plans.index', ['slug' => $slug]], 'icon' => 'bi bi-layers-half'];
+                $menu[] = ['text' => 'Ordering features', 'route' => ['workspace.features.edit', ['slug' => $slug]], 'icon' => 'bi bi-toggles'];
+                if ($restaurant->serviceFeatureEnabled('table_management')) {
+                    $menu[] = ['text' => 'Dining tables', 'route' => ['restaurant-tables.index', ['slug' => $slug]], 'icon' => 'bi bi-grid-3x3'];
+                }
             }
 
             if ($role?->canEditMenu()) {

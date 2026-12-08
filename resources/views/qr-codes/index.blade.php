@@ -42,7 +42,7 @@
                         <h3>{{ $code->name }}</h3>
                         <p class="text-body-secondary mb-0">
                             {{ $code->destination->label() }}
-                            @if ($code->table_label) · {{ $code->table_label }} @endif
+                            @if ($code->table) · {{ $code->table->name }} @elseif ($code->table_label) · {{ $code->table_label }} @endif
                             @if ($code->menu) · {{ $code->menu->name }} @endif
                             @if ($code->category) · {{ $code->category->name }} @endif
                         </p>

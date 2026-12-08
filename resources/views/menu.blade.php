@@ -6,6 +6,7 @@
 @php
     $isPreview = $isPreview ?? false;
     $cover = $theme['header_style'] === 'cover' && $theme['show_images'] ? $siteCover : null;
+    $tableQuery = filled($tableKey ?? null) ? '?'.http_build_query(['table_key' => $tableKey]) : '';
 @endphp
 <header @class(['menu-header', 'menu-header-with-cover' => $cover])>
     <div class="menu-header-copy">
@@ -18,10 +19,54 @@
         @include('restaurant-site.image', ['photo' => $cover, 'photoClass' => 'menu-header-photo', 'highPriority' => true])
     @endif
 </header>
+@if ($guestOrderingEnabled && ! $isPreview)
+    <section class="menu-table-picker" aria-label="Choose a table for ordering">
+        @if ($requiresTableSelection)
+            <div>
+                <p class="menu-table-picker-eyebrow">Table service</p>
+                <h2>Which table are you at?</h2>
+                <p>Choose your table so the menu is ready for table service. If you scanned a table QR code, it is selected automatically.</p>
+            </div>
+            @if ($activeTables->isNotEmpty())
+                <form method="get" action="{{ request()->url() }}" class="menu-table-picker-form">
+                    <label for="table-key">Your table</label>
+                    <select id="table-key" name="table_key" required>
+                        <option value="">Choose a table</option>
+                        @foreach ($activeTables as $activeTable)
+                            <option value="{{ $activeTable->public_key }}">{{ $activeTable->name }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit">Continue to menu</button>
+                </form>
+            @else
+                <p class="menu-table-picker-unavailable" role="status">Table ordering is not ready yet. Please ask restaurant staff to set up the tables.</p>
+            @endif
+        @else
+            <div>
+                <p class="menu-table-picker-eyebrow">Table service</p>
+                <p class="menu-table-picker-current" role="status">Ordering for <strong>{{ $tableLabel }}</strong></p>
+            </div>
+            @if ($activeTables->count() > 1)
+                <details class="menu-table-picker-change">
+                    <summary>Change table</summary>
+                    <form method="get" action="{{ request()->url() }}" class="menu-table-picker-form">
+                        <label for="change-table-key">Your table</label>
+                        <select id="change-table-key" name="table_key" required>
+                            @foreach ($activeTables as $activeTable)
+                                <option value="{{ $activeTable->public_key }}" @selected($activeTable->public_key === $tableKey)>{{ $activeTable->name }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit">Update table</button>
+                    </form>
+                </details>
+            @endif
+        @endif
+    </section>
+@endif
 @if ($menus->count() > 1 || (! $menuAvailable && $menus->isNotEmpty()))
     <nav class="menu-options" aria-label="Available menus">
         @foreach ($menus as $option)
-            <a @unless ($isPreview) href="{{ ($option->is_default ? $publicUrl('menu.show', [$restaurant->slug]) : $publicUrl('menu.alternate', [$restaurant->slug, $option->slug])).(($tableLabel ?? '') !== '' ? '?table='.urlencode($tableLabel) : '') }}" @endunless
+            <a @unless ($isPreview) href="{{ ($option->is_default ? $publicUrl('menu.show', [$restaurant->slug]) : $publicUrl('menu.alternate', [$restaurant->slug, $option->slug])).$tableQuery }}" @endunless
                 @if ($option->is($menu)) aria-current="page" @endif>{{ $option->name }}</a>
         @endforeach
     </nav>
@@ -44,7 +89,7 @@
 <main class="menu-body">
     @if ($menuAvailable)
         <form class="menu-filters" method="get" @unless ($isPreview) action="{{ $menuUrl }}" @endunless>
-            @if (($tableLabel ?? '') !== '')<input type="hidden" name="table" value="{{ $tableLabel }}">@endif
+            @if (filled($tableKey ?? null))<input type="hidden" name="table_key" value="{{ $tableKey }}">@endif
             <label>Search dishes<input type="search" name="q" value="{{ $query }}" maxlength="100" placeholder="Dish name or ingredient" @disabled($isPreview)></label>
             @if ($theme['show_labels'])
                 <label>Food type<select name="food" @disabled($isPreview)>
@@ -53,7 +98,7 @@
                 </select></label>
             @endif
             <button type="submit" @disabled($isPreview)>Apply filters</button>
-            @if (! $isPreview && ($query !== '' || $food !== ''))<a href="{{ $menuUrl }}{{ ($tableLabel ?? '') !== '' ? '?table='.urlencode($tableLabel) : '' }}">Clear filters</a>@endif
+            @if (! $isPreview && ($query !== '' || $food !== ''))<a href="{{ $menuUrl }}{{ $tableQuery }}">Clear filters</a>@endif
         </form>
     @endif
     @forelse ($categories as $category)
@@ -76,7 +121,7 @@
                             <div class="dish-head">
                                 <h3>
                                     @if ($item->public_id && ! $isPreview)
-                                        <a href="{{ $publicUrl('menu.dish', [$restaurant->slug, $item->public_id]) }}">{{ $item->name }}</a>
+                                        <a href="{{ $publicUrl('menu.dish', [$restaurant->slug, $item->public_id]).$tableQuery }}">{{ $item->name }}</a>
                                     @else
                                         {{ $item->name }}
                                     @endif

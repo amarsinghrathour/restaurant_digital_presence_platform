@@ -27,7 +27,7 @@ class RestaurantQrCodeController extends Controller
     public function index(Request $request, string $slug): View
     {
         $restaurant = $this->restaurant($request, $slug);
-        $codes = RestaurantQrCode::forRestaurant($restaurant)->with(['menu', 'category'])->orderByDesc('id')->paginate(15);
+        $codes = RestaurantQrCode::forRestaurant($restaurant)->with(['menu', 'category', 'table'])->orderByDesc('id')->paginate(15);
 
         return view('qr-codes.index', compact('restaurant', 'codes'));
     }
@@ -40,10 +40,12 @@ class RestaurantQrCodeController extends Controller
     public function store(Request $request, string $slug): RedirectResponse
     {
         $restaurant = $this->restaurant($request, $slug);
+        $this->assertTableDestinationAvailable($restaurant, $request);
         $data = $this->validated($request, $restaurant);
 
         $this->manage($request, $restaurant, function (Restaurant $current) use ($request, $data): void {
             $this->planLimits->ensureAvailable($current, 'qr_codes');
+            $this->assertTableAssignmentAvailable($current, $data);
             $record = RestaurantQrCode::create(['restaurant_id' => $current->id] + $data);
             ($this->audit)($current, $request->user(), 'qr.created', ['code_id' => $record->id]);
         });
@@ -61,11 +63,13 @@ class RestaurantQrCodeController extends Controller
     public function update(Request $request, string $slug, int $code): RedirectResponse
     {
         $restaurant = $this->restaurant($request, $slug);
-        RestaurantQrCode::forRestaurant($restaurant)->findOrFail($code);
-        $data = $this->validated($request, $restaurant);
+        $existingCode = RestaurantQrCode::forRestaurant($restaurant)->findOrFail($code);
+        $this->assertTableDestinationAvailable($restaurant, $request, $existingCode);
+        $data = $this->validated($request, $restaurant, $existingCode);
 
         $this->manage($request, $restaurant, function (Restaurant $current) use ($request, $code, $data): void {
             $record = RestaurantQrCode::forRestaurant($current)->lockForUpdate()->findOrFail($code);
+            $this->assertTableAssignmentAvailable($current, $data, $record);
             $record->update($data);
 
             if ($record->wasChanged()) {
@@ -111,18 +115,28 @@ class RestaurantQrCodeController extends Controller
 
     private function editor(Restaurant $restaurant, RestaurantQrCode $code): View
     {
+        $tables = $restaurant->tables();
+        if ($code->table_id !== null) {
+            $tables->where(function ($query) use ($code): void {
+                $query->where('active', true)->orWhereKey($code->table_id);
+            });
+        } else {
+            $tables->where('active', true);
+        }
+
         return view('qr-codes.editor', [
             'restaurant' => $restaurant,
             'code' => $code,
             'menus' => $restaurant->menus()->orderBy('position')->orderBy('id')->get(),
             'categories' => $restaurant->categories()->whereNotNull('menu_id')->orderBy('position')->orderBy('id')->with('menu')->get(),
+            'tables' => $tables->orderBy('position')->orderBy('id')->get(),
             'hasLogo' => $this->hasLogo($restaurant),
             'destinations' => RestaurantQrDestination::cases(),
         ]);
     }
 
     /** @return array<string, string|bool|int|null> */
-    private function validated(Request $request, Restaurant $restaurant): array
+    private function validated(Request $request, Restaurant $restaurant, ?RestaurantQrCode $existingCode = null): array
     {
         $color = ['required', 'string', 'regex:/\A#[0-9a-f]{6}\z/i'];
         $data = $request->validate([
@@ -137,7 +151,10 @@ class RestaurantQrCodeController extends Controller
                 Rule::exists('menu_categories', 'id')->where('restaurant_id', $restaurant->id)
                     ->whereNotNull('menu_id')->withoutTrashed(),
             ],
-            'table_label' => 'exclude_unless:destination,table|required|string|max:80',
+            'table_id' => [
+                'exclude_unless:destination,table', 'required', 'integer', 'min:1',
+                Rule::exists('restaurant_tables', 'id')->where('restaurant_id', $restaurant->id),
+            ],
             'foreground' => $color,
             'background' => $color,
             'use_logo' => 'sometimes|boolean',
@@ -153,9 +170,15 @@ class RestaurantQrCodeController extends Controller
             throw ValidationException::withMessages(['use_logo' => 'Upload a restaurant logo before enabling it on a QR code.']);
         }
 
+        $table = isset($data['table_id']) ? $restaurant->tables()->findOrFail($data['table_id']) : null;
+        if ($table !== null && ! $table->active && $existingCode?->table_id !== $table->id) {
+            throw ValidationException::withMessages(['table_id' => 'Choose an active table for a new or changed table QR code.']);
+        }
+
         return array_merge(
-            ['menu_id' => null, 'menu_category_id' => null, 'table_label' => null, 'use_logo' => false],
+            ['menu_id' => null, 'menu_category_id' => null, 'table_id' => null, 'table_label' => null, 'use_logo' => false],
             $data,
+            ['table_label' => $table?->name],
             ['foreground' => strtolower($data['foreground']), 'background' => strtolower($data['background'])],
         );
     }
@@ -163,6 +186,35 @@ class RestaurantQrCodeController extends Controller
     private function hasLogo(Restaurant $restaurant): bool
     {
         return RestaurantSiteImage::forRestaurant($restaurant)->where('kind', 'logo')->exists();
+    }
+
+    private function assertTableDestinationAvailable(Restaurant $restaurant, Request $request, ?RestaurantQrCode $existingCode = null): void
+    {
+        if ($request->input('destination') === RestaurantQrDestination::Table->value) {
+            if ($existingCode?->destination === RestaurantQrDestination::Table
+                && (string) $request->input('table_id') === (string) $existingCode->table_id) {
+                return;
+            }
+
+            abort_unless($restaurant->serviceFeatureEnabled('table_management'), 403);
+        }
+    }
+
+    /** @param array<string, string|bool|int|null> $data */
+    private function assertTableAssignmentAvailable(Restaurant $restaurant, array $data, ?RestaurantQrCode $existingCode = null): void
+    {
+        if ($data['destination'] !== RestaurantQrDestination::Table->value) {
+            return;
+        }
+
+        $sameExistingTable = $existingCode?->destination === RestaurantQrDestination::Table
+            && (string) $data['table_id'] === (string) $existingCode->table_id;
+        abort_unless($restaurant->serviceFeatureEnabled('table_management') || $sameExistingTable, 403);
+        $table = $restaurant->tables()->findOrFail($data['table_id']);
+
+        if (! $table->active && $existingCode?->table_id !== $table->id) {
+            throw ValidationException::withMessages(['table_id' => 'Choose an active table for a new or changed table QR code.']);
+        }
     }
 
     private function restaurant(Request $request, string $slug): Restaurant

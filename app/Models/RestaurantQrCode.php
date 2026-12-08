@@ -18,7 +18,7 @@ class RestaurantQrCode extends Model
 
     protected $fillable = [
         'restaurant_id', 'name', 'destination', 'menu_id', 'menu_category_id',
-        'table_label', 'active', 'foreground', 'background', 'use_logo',
+        'table_id', 'table_label', 'active', 'foreground', 'background', 'use_logo',
     ];
 
     protected $attributes = [
@@ -55,12 +55,18 @@ class RestaurantQrCode extends Model
         return $this->belongsTo(MenuCategory::class, 'menu_category_id');
     }
 
+    public function table(): BelongsTo
+    {
+        return $this->belongsTo(RestaurantTable::class);
+    }
+
     protected function casts(): array
     {
         return [
             'destination' => RestaurantQrDestination::class,
             'menu_id' => 'integer',
             'menu_category_id' => 'integer',
+            'table_id' => 'integer',
             'active' => 'boolean',
             'use_logo' => 'boolean',
         ];

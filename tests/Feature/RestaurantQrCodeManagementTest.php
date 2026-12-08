@@ -24,9 +24,12 @@ class RestaurantQrCodeManagementTest extends TestCase
     public function test_owner_can_create_edit_deactivate_restore_and_regenerate_a_code(): void
     {
         $restaurant = $this->restaurant();
+        $this->enableTableManagement($restaurant);
         $owner = User::factory()->create();
         $restaurant->users()->attach($owner, ['role' => RestaurantRole::Owner->value]);
         $menu = Menu::factory()->for($restaurant)->create();
+        $table = $restaurant->tables()->create(['name' => 'Patio & 4']);
+        $otherTable = $restaurant->tables()->create(['name' => 'Dining room']);
         $resolver = app(ResolveRestaurantQrCode::class);
         $index = route('workspace.qr-codes.index', $restaurant->slug);
 
@@ -35,26 +38,27 @@ class RestaurantQrCodeManagementTest extends TestCase
         $this->get(route('workspace.qr-codes.create', $restaurant->slug))
             ->assertOk()->assertSee('Code name')->assertSee('Destination');
         $this->post(route('workspace.qr-codes.store', $restaurant->slug), $this->input([
-            'destination' => 'table', 'table_label' => 'Patio & 4',
+            'destination' => 'table', 'table_id' => $table->id,
         ]))->assertRedirect($index)->assertSessionHasNoErrors();
         $code = RestaurantQrCode::sole();
         $firstKey = $code->key;
 
         $this->assertTrue(Str::isUlid($firstKey));
         $this->assertSame(RestaurantQrDestination::Table, $code->destination);
-        $this->assertSame('/r/garden/menu?table=Patio%20%26%204', $resolver->resolve($firstKey)['location']);
-        $this->get(route('menu.qr', $firstKey))->assertRedirect('/r/garden/menu?table=Patio%20%26%204')
+        $tableLocation = '/r/garden/menu?table_key='.$table->public_key;
+        $this->assertSame($tableLocation, $resolver->resolve($firstKey)['location']);
+        $this->get(route('menu.qr', $firstKey))->assertRedirect($tableLocation)
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->get($index)->assertOk()->assertSee('Entrance card')->assertSee('Patio &amp; 4', false);
         $edit = route('workspace.qr-codes.edit', [$restaurant->slug, $code->id]);
         $this->get($edit)->assertOk()->assertSee('Regenerating expires the previous link');
 
         $this->put(route('workspace.qr-codes.update', [$restaurant->slug, $code->id]), $this->input([
-            'destination' => 'table', 'table_label' => 'Dining room', 'menu_id' => $menu->id,
+            'destination' => 'table', 'table_id' => $otherTable->id, 'menu_id' => $menu->id,
             'name' => 'Updated label', 'foreground' => '#424242',
         ]))->assertRedirect($index)->assertSessionHasNoErrors();
         $this->assertSame($firstKey, $code->refresh()->key);
-        $this->assertSame('/r/garden/menus/'.$menu->slug.'?table=Dining%20room', $resolver->resolve($firstKey)['location']);
+        $this->assertSame('/r/garden/menus/'.$menu->slug.'?table_key='.$otherTable->public_key, $resolver->resolve($firstKey)['location']);
 
         $active = route('workspace.qr-codes.active', [$restaurant->slug, $code->id]);
         $this->patch($active, ['active' => 0])->assertRedirect($index);
@@ -110,7 +114,7 @@ class RestaurantQrCodeManagementTest extends TestCase
         $this->post($store, $this->input(['foreground' => '#eeeeee']))->assertSessionHasErrors('foreground');
         $this->post($store, $this->input(['foreground' => '#ffffff', 'background' => '#000000']))->assertSessionHasErrors('foreground');
         $this->post($store, $this->input(['foreground' => 'var(--theme)']))->assertSessionHasErrors('foreground');
-        $this->post($store, $this->input(['destination' => 'table']))->assertSessionHasErrors('table_label');
+        $this->post($store, $this->input(['destination' => 'table']))->assertForbidden();
         $this->post($store, $this->input(['destination' => 'menu']))->assertSessionHasErrors('menu_id');
         $this->post($store, $this->input(['destination' => 'category']))->assertSessionHasErrors('menu_category_id');
         $this->post($store, $this->input(['use_logo' => 1]))->assertSessionHasErrors('use_logo');
@@ -123,6 +127,60 @@ class RestaurantQrCodeManagementTest extends TestCase
         $this->assertTrue($code->use_logo);
         $this->assertSame('#001f2b', $code->foreground);
         $this->assertSame('#f5fffa', $code->background);
+    }
+
+    public function test_table_code_does_not_assign_table_when_table_management_is_opted_out(): void
+    {
+        $restaurant = $this->restaurant();
+        $this->enableTableManagement($restaurant);
+        $table = $restaurant->tables()->create(['name' => 'Patio']);
+        $code = RestaurantQrCode::factory()->for($restaurant)->create([
+            'destination' => RestaurantQrDestination::Table,
+            'table_id' => $table->id,
+            'table_label' => $table->name,
+        ]);
+        $owner = User::factory()->create();
+        $restaurant->users()->attach($owner, ['role' => RestaurantRole::Owner->value]);
+
+        $restaurant->feature_preferences = ['table_management' => false];
+        $restaurant->save();
+
+        $this->actingAs($owner, 'web')->put(route('workspace.qr-codes.update', [$restaurant->slug, $code->id]), $this->input([
+            'destination' => 'table', 'table_id' => $table->id, 'name' => 'Updated Patio Card',
+        ]))->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('/r/garden/menu', app(ResolveRestaurantQrCode::class)->resolve($code->key)['location']);
+        $this->get('/r/garden/menu?table_key='.$table->public_key)->assertOk()
+            ->assertDontSee('Patio', false);
+    }
+
+    public function test_existing_qr_can_keep_its_paused_table_but_cannot_be_reassigned_to_it(): void
+    {
+        $restaurant = $this->restaurant();
+        $this->enableTableManagement($restaurant);
+        $owner = User::factory()->create();
+        $restaurant->users()->attach($owner, ['role' => RestaurantRole::Owner->value]);
+        $table = $restaurant->tables()->create(['name' => 'Patio']);
+        $otherTable = $restaurant->tables()->create(['name' => 'Dining']);
+        $table->update(['active' => false]);
+        $otherTable->update(['active' => false]);
+        $code = RestaurantQrCode::factory()->for($restaurant)->create([
+            'destination' => RestaurantQrDestination::Table,
+            'table_id' => $table->id,
+            'table_label' => $table->name,
+        ]);
+
+        $this->actingAs($owner, 'web')
+            ->get(route('workspace.qr-codes.edit', [$restaurant->slug, $code->id]))
+            ->assertOk()->assertSee('Patio (inactive)');
+        $this->put(route('workspace.qr-codes.update', [$restaurant->slug, $code->id]), $this->input([
+            'destination' => 'table', 'table_id' => $table->id, 'name' => 'Existing Patio QR',
+        ]))->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($table->id, $code->fresh()->table_id);
+
+        $this->put(route('workspace.qr-codes.update', [$restaurant->slug, $code->id]), $this->input([
+            'destination' => 'table', 'table_id' => $otherTable->id,
+        ]))->assertSessionHasErrors('table_id');
+        $this->assertSame($table->id, $code->fresh()->table_id);
     }
 
     public function test_resolver_retains_legacy_links_and_enforces_publication_and_category_availability(): void
@@ -185,6 +243,16 @@ class RestaurantQrCodeManagementTest extends TestCase
     private function restaurant(string $slug = 'garden'): Restaurant
     {
         return Restaurant::create(['name' => 'Garden', 'slug' => $slug, 'published_at' => now()]);
+    }
+
+    private function enableTableManagement(Restaurant $restaurant): void
+    {
+        $snapshot = $restaurant->planSnapshot();
+        $snapshot['features']['table_management'] = true;
+        $restaurant->forceFill([
+            'restaurant_plan_snapshot' => $snapshot,
+            'feature_preferences' => ['table_management' => true],
+        ])->save();
     }
 
     /** @return array<string, mixed> */

@@ -7,6 +7,7 @@ use App\Domain\Restaurants\VerifyRestaurantDomainTls;
 use App\Models\Restaurant;
 use App\Models\RestaurantDomain;
 use App\Models\RestaurantPlan;
+use App\Models\RestaurantQrCode;
 use App\Models\RestaurantSitePage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -182,6 +183,31 @@ class RestaurantDomainManagementTest extends TestCase
         $otherRestaurant = $this->restaurant('other');
         $this->secureGet('https://menu.garden.example.com/q/'.$otherRestaurant->qr_key)->assertNotFound();
         $this->secureGet('https://unknown.example.net/r/garden/menu')->assertNotFound();
+    }
+
+    public function test_custom_domain_table_qr_keeps_its_table_context(): void
+    {
+        $restaurant = $this->restaurant();
+        $snapshot = $restaurant->planSnapshot();
+        $snapshot['features']['table_management'] = true;
+        $restaurant->forceFill([
+            'restaurant_plan_snapshot' => $snapshot,
+            'feature_preferences' => ['table_management' => true],
+        ])->save();
+        RestaurantDomain::factory()->for($restaurant)->create([
+            'domain' => 'menu.garden.example.com',
+            'verified_at' => now(),
+            'tls_verified_at' => now(),
+        ]);
+        $table = $restaurant->tables()->create(['name' => 'Patio 4']);
+        $code = RestaurantQrCode::factory()->for($restaurant)->create([
+            'destination' => 'table',
+            'table_id' => $table->id,
+            'table_label' => $table->name,
+        ]);
+
+        $this->secureGet('https://menu.garden.example.com/q/'.$code->key)
+            ->assertRedirect('/menu?table_key='.$table->public_key);
     }
 
     public function test_host_names_reject_urls_ports_ips_wildcards_and_invalid_labels(): void
