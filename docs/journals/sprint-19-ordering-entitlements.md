@@ -29,3 +29,7 @@
 - Independent QA passed with no remaining blockers. The temporary MySQL test container and volume were removed.
 
 Restaurant opt-in settings are grouped with table management in Sprint 20; later ordering sprints are specified in the [roadmap](../roadmap.md).
+
+## Release
+
+Implementation commit: [`d3f169b`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/d3f169b). The sprint journal index records this stage as pushed.
