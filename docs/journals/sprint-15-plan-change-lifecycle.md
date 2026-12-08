@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08
 **Starting commit:** `c33e188` (Sprint 14 journal closeout)
-**Status:** Implementation and local verification complete; push pending.
+**Status:** Complete and pushed.
 
 ## Goal and acceptance criteria
 
@@ -40,13 +40,14 @@
 - Two additive lifecycle migrations applied to the configured local MySQL database; `php artisan migrate:status --database=mysql --no-interaction` reports both as `Ran`.
 - `php artisan schedule:list --no-interaction` confirms `plans:activate-scheduled` is scheduled every minute.
 - Automated feature tests use the project's in-memory SQLite test configuration. The hosted MySQL 8.4 CI result must be recorded after push.
+- Implementation commit: `c0f2a32` (`feat: add restaurant plan change requests`), pushed to `main`.
 
 ## Remaining risks
 
 - Hostinger must invoke `php artisan schedule:run` every minute as documented in `docs/deployment/hostinger-shared.md`; otherwise approved downgrades remain scheduled until the next scheduler run.
 - Existing assignments have no expiry inferred from their history. A superadmin must renew/reassign a plan to start a tracked term before a downgrade can be scheduled.
 - No browser screenshot review was performed in this sprint; route-rendering and lifecycle behavior are covered by feature tests.
-- Remote GitHub Actions status is not available from the local CLI session and remains a post-push verification gate.
+- GitHub Actions status was not available from the local CLI session; hosted MySQL 8.4 CI remains the remote verification gate.
 
 ## Handoff
 
