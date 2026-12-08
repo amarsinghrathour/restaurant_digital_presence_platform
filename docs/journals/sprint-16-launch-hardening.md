@@ -60,4 +60,4 @@
 
 ## Handoff
 
-The release runbook is [Hostinger shared hosting](../deployment/hostinger-shared.md); the overall gates are in the [release roadmap](../roadmap.md). Update this journal and the index with the commit after the stage is reviewed and pushed.
+The release runbook is [Hostinger shared hosting](../deployment/hostinger-shared.md); the overall gates are in the [release roadmap](../roadmap.md). Implementation commit: [`ef1732f`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/ef1732f).
