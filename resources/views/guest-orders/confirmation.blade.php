@@ -9,6 +9,34 @@
         <p>Order <strong>{{ $order->order_number }}</strong> · {{ $order->table_name }}</p>
         <p>Placed with {{ $order->restaurant_name }}. Show this page to restaurant staff if you need help with your order.</p>
 
+        @if ($customerTrackingEnabled)
+            <section class="guest-order-tracking" data-guest-order-tracking data-status-url="{{ $statusUrl }}" aria-labelledby="guest-order-tracking-title">
+                <div class="guest-order-tracking-heading">
+                    <div>
+                        <p class="menu-table-picker-eyebrow">Live kitchen updates</p>
+                        <h2 id="guest-order-tracking-title">Follow your order</h2>
+                    </div>
+                    <span class="guest-order-status" data-guest-order-status data-status="{{ $order->status }}">{{ str($order->status)->replace('_', ' ')->title() }}</span>
+                </div>
+                <p class="guest-order-tracking-note" data-guest-order-live role="status" aria-live="polite">Item statuses refresh automatically every 5 seconds.</p>
+                <ol class="guest-order-tracking-lines" aria-label="Live status by item">
+                    @foreach ($order->lines as $line)
+                        <li class="guest-order-tracking-line" data-tracked-line data-line-id="{{ $line->id }}">
+                            <div class="guest-order-tracking-copy">
+                                <strong>{{ $line->quantity }} × {{ $line->item_name }}@if ($line->variant_name) · {{ $line->variant_name }}@endif</strong>
+                                <span class="guest-order-line-status" data-line-status data-status="{{ $line->status }}">{{ str($line->status)->replace('_', ' ')->title() }}</span>
+                            </div>
+                            <ol class="guest-order-status-steps" aria-label="Preparation progress">
+                                @foreach (['submitted' => 'Received', 'preparing' => 'Preparing', 'ready' => 'Ready', 'served' => 'Served'] as $step => $label)
+                                    <li data-status-step="{{ $step }}" @if ($step === $line->status) aria-current="step" @endif>{{ $label }}</li>
+                                @endforeach
+                            </ol>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+        @endif
+
         <section class="guest-order-confirmation-lines" aria-label="Order summary">
             <h2>Order summary</h2>
             <ul>
@@ -24,6 +52,9 @@
 
         <a class="menu-table-picker-button" href="{{ $menuUrl }}">Back to menu</a>
     </main>
+    @if ($customerTrackingEnabled)
+        <script src="{{ asset('js/restaurant-order-status.js') }}" defer></script>
+    @endif
     <script>
         try {
             window.localStorage.removeItem(@json($orderStorageKey));

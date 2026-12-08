@@ -35,6 +35,7 @@ class RestaurantOrder extends Model
             'subtotal_minor' => 'integer',
             'total_minor' => 'integer',
             'placed_at' => 'immutable_datetime',
+            'status_updated_at' => 'immutable_datetime',
         ];
     }
 

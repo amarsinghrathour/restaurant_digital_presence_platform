@@ -8,6 +8,7 @@ enum RestaurantRole: string
     case Manager = 'manager';
     case MenuEditor = 'menu_editor';
     case PricingManager = 'pricing_manager';
+    case Kitchen = 'kitchen';
     case Viewer = 'viewer';
 
     public function canManageStaff(): bool
@@ -28,5 +29,10 @@ enum RestaurantRole: string
     public function canEditAppearance(): bool
     {
         return $this === self::Owner || $this === self::Manager;
+    }
+
+    public function canManageOrderStatuses(): bool
+    {
+        return $this === self::Owner || $this === self::Manager || $this === self::Kitchen;
     }
 }

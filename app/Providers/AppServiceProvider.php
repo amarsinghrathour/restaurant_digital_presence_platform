@@ -58,6 +58,11 @@ class AppServiceProvider extends ServiceProvider
                 ['text' => 'Support', 'route' => ['support.restaurant.index', ['slug' => $slug]], 'icon' => 'bi bi-life-preserver'],
             ];
 
+            if ($role?->canManageOrderStatuses() && $restaurant->serviceFeatureEnabled('kitchen_display')) {
+                $menu[] = ['header' => 'ORDERS'];
+                $menu[] = ['text' => 'Kitchen orders', 'route' => ['restaurant-orders.kitchen', ['slug' => $slug]], 'icon' => 'bi bi-fire'];
+            }
+
             if ($role?->canManageStaff()) {
                 $menu[] = ['header' => 'ACCOUNT'];
                 $menu[] = ['text' => 'Plan and upgrades', 'route' => ['restaurant-plans.index', ['slug' => $slug]], 'icon' => 'bi bi-layers-half'];

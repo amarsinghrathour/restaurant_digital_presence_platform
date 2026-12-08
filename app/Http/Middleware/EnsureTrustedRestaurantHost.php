@@ -53,6 +53,7 @@ class EnsureTrustedRestaurantHost
         $patterns = [
             '/\Aorders\z/',
             '/\Aorder\/[A-Za-z0-9]{64}\z/',
+            '/\Aorder\/[A-Za-z0-9]{64}\/status\z/',
             '/\Amenu\z/',
             '/\Amenus\/[a-z0-9-]{1,100}\z/i',
             '/\Adish\/[0-9A-HJKMNP-TV-Z]{26}\z/i',

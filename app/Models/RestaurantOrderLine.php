@@ -15,7 +15,7 @@ class RestaurantOrderLine extends Model
     protected $fillable = [
         'restaurant_id', 'restaurant_order_id', 'menu_item_id', 'menu_item_variant_id',
         'menu_name', 'category_name', 'item_name', 'variant_name', 'quantity',
-        'unit_price_minor', 'line_total_minor',
+        'unit_price_minor', 'line_total_minor', 'status',
     ];
 
     /** @return array<string, string> */
@@ -25,6 +25,7 @@ class RestaurantOrderLine extends Model
             'quantity' => 'integer',
             'unit_price_minor' => 'integer',
             'line_total_minor' => 'integer',
+            'status_updated_at' => 'immutable_datetime',
         ];
     }
 

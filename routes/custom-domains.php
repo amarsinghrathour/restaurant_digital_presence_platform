@@ -4,6 +4,7 @@ use App\Domain\Restaurants\RestaurantPageType;
 use App\Http\Controllers\CustomRestaurantPublicController;
 use App\Http\Controllers\GuestRestaurantOrderController;
 use App\Http\Controllers\RestaurantDomainController;
+use App\Http\Controllers\RestaurantOrderWorkflowController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:web')->prefix('app/manage/{slug}/domains')->name('restaurant-domains.')
@@ -28,6 +29,9 @@ Route::middleware('throttle:120,1,custom-domain-site:')->controller(CustomRestau
             ->middleware('throttle:10,1,guest-order:')->name('orders');
         Route::get('/order/{requestToken}', [GuestRestaurantOrderController::class, 'confirmation'])
             ->where('requestToken', '[A-Za-z0-9]{64}')->name('order-confirmation');
+        Route::get('/order/{requestToken}/status', [RestaurantOrderWorkflowController::class, 'guestStatus'])
+            ->where('requestToken', '[A-Za-z0-9]{64}')
+            ->middleware('throttle:120,1,guest-order-status:')->name('order-status');
         Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
         Route::get('/site-media/{key}', 'siteMedia')->whereUlid('key')->name('site-media');
         Route::get('/legacy-media/{file}', 'legacyMedia')
