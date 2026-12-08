@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08  
 **Starting commit:** `5c6b024` (Sprint 13 journal update)  
-**Status:** Implementation and local verification complete; push pending.
+**Status:** Complete and pushed.
 
 ## Goal
 
@@ -34,11 +34,12 @@ Let the platform administrator manage plan offers and assign them to restaurants
 - Ticket tables use `timestamps(6)` and model dates retain microsecond precision.
 - Migration retry safety is covered for a partially applied snapshot column, and the MySQL schema upgrade completed successfully.
 - Local feature tests use the in-memory SQLite configuration; the full hosted MySQL 8.4 CI run should be recorded after push.
+- Sprint implementation commit: `eb5d066` (`feat: add immutable plan assignments and support tickets`), pushed to `main`.
 
 ## Remaining risks
 
 - Support tickets currently have no email notifications or attachments; restaurant and platform users see updates in the authenticated inboxes.
-- No real-time GitHub Actions result is recorded yet for this stage; remote CI is a post-push gate.
+- GitHub Actions status was not available from the local session; the hosted MySQL 8.4 workflow remains the remote verification gate.
 
 ## Handoff
 
