@@ -62,7 +62,7 @@ class PlatformAdminController extends Controller
         $selectedRestaurantId = $request->integer('restaurant_id') ?: null;
         $selectedRestaurant = $selectedRestaurantId === null
             ? null
-            : Restaurant::query()->with('plan')->find($selectedRestaurantId);
+            : Restaurant::query()->find($selectedRestaurantId);
 
         return view('platform.plans', [
             'plans' => RestaurantPlan::query()->orderBy('position')->orderBy('id')->get(),
@@ -74,6 +74,7 @@ class PlatformAdminController extends Controller
                 ->orderBy('name')->orderBy('id')->limit(50)->get(['id', 'name', 'slug', 'restaurant_plan_id']),
             'assignablePlans' => RestaurantPlan::query()->where('active', true)->orderBy('position')->orderBy('id')->get(),
             'selectedRestaurant' => $selectedRestaurant,
+            'selectedPlanSnapshot' => $selectedRestaurant?->planSnapshot(),
             'selectedUsage' => $selectedRestaurant === null ? null : $planUsage->forRestaurant($selectedRestaurant),
             'capacityKeys' => [
                 'menus' => 'max_menus',
@@ -157,20 +158,21 @@ class PlatformAdminController extends Controller
             $restaurant = Restaurant::query()->lockForUpdate()->findOrFail($data['restaurant_id']);
             $plan = RestaurantPlan::query()->where('active', true)->lockForUpdate()->findOrFail($data['plan_id']);
             $previousPlanId = $restaurant->restaurant_plan_id;
-            if ((int) $previousPlanId === (int) $plan->id) {
-                return;
-            }
+            $previousSnapshot = $restaurant->planSnapshot();
 
             $restaurant->plan()->associate($plan);
+            $restaurant->restaurant_plan_snapshot = $plan->assignmentSnapshot();
             $restaurant->save();
             $recordAudit($restaurant, $admin, 'restaurant.plan_assigned', [
                 'previous_plan_id' => $previousPlanId,
                 'plan_id' => $plan->id,
+                'previous_plan_name' => $previousSnapshot['name'],
+                'plan_name' => $restaurant->restaurant_plan_snapshot['name'],
             ]);
         });
 
         return redirect()->route('platform.admin.plans', ['restaurant_id' => $data['restaurant_id']])
-            ->with('status', 'Restaurant plan assigned. Existing records were preserved. New records follow the selected plan limits.');
+            ->with('status', 'Restaurant plan assigned. Existing records were preserved. This restaurant now uses the assigned plan snapshot until a plan is assigned again.');
     }
 
     private function nullableCapacity(?string $capacity): ?int

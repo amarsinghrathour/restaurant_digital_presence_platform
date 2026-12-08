@@ -23,7 +23,7 @@
         </label>
         <div class="tableleaf-form-wide"><button class="btn btn-primary" type="submit">Add domain</button></div>
     </form>
-    <p class="form-text mb-0 mt-3">Plan {{ $plan->name }} uses {{ $usage['custom_domains'] }} of {{ $plan->max_custom_domains === null ? 'unlimited' : $plan->max_custom_domains }} custom domains.</p>
+    <p class="form-text mb-0 mt-3">Plan {{ $plan['name'] }} uses {{ $usage['custom_domains'] }} of {{ $plan['max_custom_domains'] === null ? 'unlimited' : $plan['max_custom_domains'] }} custom domains.</p>
 </x-admin.card>
 
 <x-admin.card title="Connected hostnames" id="connected-hostnames">

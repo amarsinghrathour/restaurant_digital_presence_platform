@@ -51,4 +51,22 @@ class RestaurantPlan extends Model
 
         return $this->getAttribute($column);
     }
+
+    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, assigned_at: string} */
+    public function assignmentSnapshot(): array
+    {
+        return [
+            'version' => 1,
+            'plan_id' => (int) $this->getKey(),
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'description' => $this->description,
+            'max_menus' => $this->max_menus,
+            'max_dishes' => $this->max_dishes,
+            'max_staff' => $this->max_staff,
+            'max_qr_codes' => $this->max_qr_codes,
+            'max_custom_domains' => $this->max_custom_domains,
+            'assigned_at' => now()->toISOString(),
+        ];
+    }
 }

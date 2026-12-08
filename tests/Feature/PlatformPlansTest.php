@@ -37,7 +37,7 @@ class PlatformPlansTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->get(route('platform.admin.plans', ['restaurant_id' => $restaurant->id]))
-            ->assertOk()->assertSee('1 / 12')->assertSee('Current plan:');
+            ->assertOk()->assertSee('1 / 12')->assertSee('Assigned plan:');
 
         $this->assertSame($growth->id, $restaurant->fresh()->restaurant_plan_id);
         $this->assertDatabaseHas('restaurant_audit_entries', [
@@ -45,6 +45,50 @@ class PlatformPlansTest extends TestCase
             'actor_id' => $admin->id,
             'action' => 'restaurant.plan_assigned',
         ]);
+    }
+
+    public function test_plan_assignment_keeps_its_snapshot_until_the_platform_reassigns_it(): void
+    {
+        $admin = $this->platformAdmin();
+        $restaurant = Restaurant::create(['name' => 'Harbor Table', 'slug' => 'harbor-table']);
+        $plan = RestaurantPlan::factory()->create([
+            'name' => 'Growth Original',
+            'description' => 'Original offer',
+            'max_menus' => 8,
+        ]);
+        $this->actingAs($admin, 'platform');
+
+        $this->post(route('platform.admin.plans.assign'), [
+            'restaurant_id' => $restaurant->id,
+            'plan_id' => $plan->id,
+        ])->assertSessionHasNoErrors();
+
+        $originalSnapshot = $restaurant->fresh()->restaurant_plan_snapshot;
+        $this->assertSame('Growth Original', $originalSnapshot['name']);
+        $this->assertSame(8, $originalSnapshot['max_menus']);
+
+        $this->post(route('platform.admin.plans.save'), $this->planForm([
+            'plan_id' => $plan->id,
+            'name' => 'Growth Revised',
+            'slug' => $plan->slug,
+            'description' => 'Revised offer',
+            'max_menus' => 4,
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame($originalSnapshot, $restaurant->fresh()->restaurant_plan_snapshot);
+        $this->get(route('platform.admin.plans', ['restaurant_id' => $restaurant->id]))
+            ->assertOk()->assertSee('Growth Original')->assertSee('1 / 8');
+
+        $this->post(route('platform.admin.plans.assign'), [
+            'restaurant_id' => $restaurant->id,
+            'plan_id' => $plan->id,
+        ])->assertSessionHasNoErrors();
+
+        $newSnapshot = $restaurant->fresh()->restaurant_plan_snapshot;
+        $this->assertSame('Growth Revised', $newSnapshot['name']);
+        $this->assertSame('Revised offer', $newSnapshot['description']);
+        $this->assertSame(4, $newSnapshot['max_menus']);
+        $this->assertNotSame($originalSnapshot['assigned_at'], $newSnapshot['assigned_at']);
     }
 
     public function test_platform_admin_can_create_an_unlimited_plan_without_enabling_payments(): void

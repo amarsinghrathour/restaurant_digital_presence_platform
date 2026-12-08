@@ -6,16 +6,21 @@ Baseline reviewed on 30 November 2026 at commit `37b189d`. Tableleaf is a modula
 
 ```mermaid
 flowchart LR
-    PlatformAdmin["Platform administrator"] --> Platform["Filament platform panel"]
-    RestaurantUser["Restaurant team member"] --> Workspace["Filament restaurant workspace"]
+    PlatformAdmin["Platform administrator"] --> Platform["Platform administration and support inbox"]
+    RestaurantUser["Restaurant team member"] --> Workspace["Restaurant workspace and support tickets"]
     Guest["Restaurant guest"] --> Public["Public menu, media and QR routes"]
 
     subgraph App["Laravel application"]
         Platform --> Onboarding["OnboardRestaurant"]
+        Platform --> Plans["Plan catalogue and assignment"]
+        Platform --> Support["Ticket resolution"]
         Workspace --> Management["RestaurantWorkspaceController"]
+        Workspace --> Support
         Management --> Themes["MenuTheme and publication state"]
         Public --> Themes
         Onboarding --> Models["Eloquent models and relationships"]
+        Plans --> Models
+        Support --> Models
         Management --> Models
         Public --> Models
     end
@@ -29,8 +34,8 @@ The locked dependencies include Laravel 13, Filament 5, Livewire through Filamen
 
 | Boundary | Entry point | Implementation |
 | --- | --- | --- |
-| Platform administration | `/platform` | The platform panel uses its own session guard and requires app-based MFA. Its restaurant page validates onboarding input, calls `OnboardRestaurant`, and lists restaurants. |
-| Restaurant administration | `/app` and `/app/manage/{slug}` | The restaurant panel uses the web guard. The workspace loads restaurants through the authenticated user's memberships. Category, dish, theme and QR operations are handled by the workspace controller. |
+| Platform administration | `/platform`, `/platform/plans`, `/platform/support` | Platform routes use the platform guard and check platform-admin status; configured MFA is enforced by the panel and support operations. Platform pages support onboarding, plan catalogue/assignment, and support ticket resolution. |
+| Restaurant administration | `/app` and `/app/manage/{slug}` | The restaurant panel uses the web guard. The workspace loads restaurants through the authenticated user's memberships. Category, dish, theme, QR and support-ticket operations use server-rendered Laravel pages and scoped controllers. |
 | Public reading | `/r/{slug}/menu` and `/r/{slug}/media/{file}` | Laravel resolves a published restaurant and applies category and item visibility checks before rendering HTML or serving an image. |
 | QR redirection | `/q/{key}` | The QR key resolves a published restaurant and redirects to its current slug. A downloaded SVG embeds the absolute redirect URL derived from `APP_URL`. |
 | Console and health | `php artisan platform:admin`, `/up` | The console provisions a platform administrator. Laravel supplies the health endpoint. |
@@ -54,9 +59,15 @@ erDiagram
     RESTAURANTS ||--o{ MENU_CATEGORIES : owns
     RESTAURANTS ||--o{ MENU_ITEMS : owns
     MENU_CATEGORIES ||--o{ MENU_ITEMS : contains
+    RESTAURANT_PLANS ||--o{ RESTAURANTS : assigned
+    RESTAURANTS ||--o{ SUPPORT_TICKETS : owns
+    SUPPORT_TICKETS ||--o{ SUPPORT_TICKET_MESSAGES : contains
+    USERS ||--o{ SUPPORT_TICKET_MESSAGES : authors
 ```
 
 Restaurant-scoped queries establish which rows an actor may reach. For example, the workspace controller obtains the restaurant from `$request->user()->restaurants()` and a requested dish from `$restaurant->items()`. A submitted category ID must belong to the resolved restaurant and reference an active category. MySQL also enforces the composite relationship from each item to the category's `(restaurant_id, id)` pair. This relationship protects the data even when a write occurs outside HTTP validation.
+
+Plan assignments copy the plan name, description, and limits into `restaurants.restaurant_plan_snapshot`. Limit enforcement reads that snapshot instead of the mutable plan catalogue; a later catalogue edit affects a restaurant only after an administrator explicitly assigns a plan again. Support ticket queries resolve restaurant context from the authenticated user's membership and filter every ticket by that restaurant. Platform replies and status changes use the separate platform guard and append to the ticket's message history.
 
 `OnboardRestaurant` creates the user, restaurant, and membership in one transaction. Restaurant slugs are unique. The restaurant QR key is a unique ULID generated at creation and stays stable across slug changes. Categories and dishes support soft deletion. Dish prices are stored as integral minor units, and the existing editor parses prices using decimal string components. The restaurant currency currently defaults to INR.
 
@@ -118,5 +129,5 @@ The [Compose file](../compose.yaml) starts a development MySQL service with a lo
 | 3 · Public site | Add branded restaurant pages rendered by Laravel Blade, with separate platform and restaurant Filament views. Verify published-only reads, responsive layouts, accessibility, metadata and direct URL navigation. |
 | 4 · Themes | Expand the theme studio with disciplined versioning, previews and publication. Verify preview fidelity, contrast and supported older configuration versions. |
 | 5 · QR and analytics | Add QR destinations and printable assets for tables and other targets, plus privacy-conscious scan reporting. Verify existing keys, redirects and analytics aggregation. |
-| 6 · Billing and domains | Establish subscriptions and entitlements, signed payment webhooks, and verified custom domains. Verify repeated events, tenancy and lifecycle transitions in a provider sandbox. |
+| 6 · Plans, domains and support | Manage plan offers and assigned snapshots, enforce limits, verify custom domains, and support restaurant ticket conversations with platform-admin resolutions. Payment collection remains outside this platform. Verify snapshot backfills, tenant isolation and status transitions. |
 | 7 · Production | Build and deploy to staging, exercise backup and recovery, benchmark customer and admin flows, and document daily operations, incident response and rollback. Record launch evidence before declaring readiness. |

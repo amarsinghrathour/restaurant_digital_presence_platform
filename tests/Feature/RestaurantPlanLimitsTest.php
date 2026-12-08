@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Plans\EnforceRestaurantPlanLimit;
 use App\Domain\Plans\RestaurantPlanUsage;
 use App\Domain\Restaurants\ManageRestaurantStaff;
 use App\Domain\Restaurants\RestaurantRole;
@@ -24,6 +25,16 @@ class RestaurantPlanLimitsTest extends TestCase
         $this->assertSame(1, $restaurant->menus()->count());
     }
 
+    public function test_plan_limit_enforcement_fails_closed_when_assignment_snapshot_is_missing(): void
+    {
+        $restaurant = $this->restaurant();
+        $restaurant->forceFill(['restaurant_plan_snapshot' => null])->save();
+
+        $this->expectException(\LogicException::class);
+        app(EnforceRestaurantPlanLimit::class)
+            ->ensureAvailable($restaurant->fresh(), 'menus');
+    }
+
     public function test_plan_limit_blocks_new_menus_but_preserves_existing_rows_after_downgrade(): void
     {
         [$restaurant, $owner] = $this->restaurantWithOwner();
@@ -37,6 +48,31 @@ class RestaurantPlanLimitsTest extends TestCase
 
         $this->assertDatabaseCount('menus', 1);
         $this->assertDatabaseHas('menus', ['id' => $existingMenu->id, 'restaurant_id' => $restaurant->id]);
+    }
+
+    public function test_plan_catalog_edits_do_not_change_existing_assignment_limits(): void
+    {
+        [$restaurant, $owner] = $this->restaurantWithOwner();
+        $plan = RestaurantPlan::factory()->create([
+            'name' => 'Original plan',
+            'max_menus' => 2,
+        ]);
+        $this->assignPlan($restaurant, $plan);
+
+        $plan->update(['name' => 'Edited plan', 'max_menus' => 1]);
+
+        $this->assertSame('Original plan', $restaurant->fresh()->planSnapshot()['name']);
+        $this->assertSame(2, $restaurant->fresh()->planSnapshot()['max_menus']);
+
+        $this->actingAs($owner, 'web')->post(route('workspace.catalog.save', $restaurant->slug), [
+            'name' => 'Brunch', 'slug' => 'brunch', 'position' => 1, 'enabled' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $this->post(route('workspace.catalog.save', $restaurant->slug), [
+            'name' => 'Dinner', 'slug' => 'dinner', 'position' => 2, 'enabled' => 1,
+        ])->assertSessionHasErrors('plan_limit');
+
+        $this->assertDatabaseCount('menus', 2);
     }
 
     public function test_retiring_a_plan_blocks_new_assignments_but_keeps_current_tenant_capacity(): void

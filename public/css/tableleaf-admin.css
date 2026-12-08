@@ -118,6 +118,14 @@
 .tableleaf-admin-body .badge { font-weight: 650; }
 .tableleaf-admin-body img { max-width: 100%; }
 
+.support-thread { display: grid; gap: 1rem; }
+.support-message { min-width: 0; padding: 1rem; border: 1px solid var(--tableleaf-border); border-radius: var(--tableleaf-radius-sm); background: var(--bs-body-bg); }
+.support-message-platform { border-left: .25rem solid var(--bs-primary); }
+.support-message-restaurant { border-left: .25rem solid var(--bs-success); }
+.support-message header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; color: var(--tableleaf-muted); font-size: .875rem; }
+.support-message header strong { color: var(--bs-body-color); }
+.support-message-body { margin-top: .7rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+
 [data-bs-theme="dark"] .tableleaf-eyebrow { color: #9acaaa; }
 [data-bs-theme="dark"] .tableleaf-back-link .btn { border-color: #56655b; color: #b9ddc2; }
 [data-bs-theme="dark"] .tableleaf-back-link .btn:hover { border-color: #8caf97; background: #26372d; color: #e2f1e6; }

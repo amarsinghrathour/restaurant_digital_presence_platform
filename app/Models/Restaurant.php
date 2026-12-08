@@ -18,7 +18,12 @@ class Restaurant extends Model
 
     protected function casts(): array
     {
-        return ['theme_draft' => 'array', 'theme_published' => 'array', 'published_at' => 'datetime'];
+        return [
+            'theme_draft' => 'array',
+            'theme_published' => 'array',
+            'restaurant_plan_snapshot' => 'array',
+            'published_at' => 'datetime',
+        ];
     }
 
     protected static function booted(): void
@@ -32,6 +37,17 @@ class Restaurant extends Model
                     throw new \LogicException('An active Starter plan is required before creating restaurants.');
                 }
             }
+
+            $restaurant->restaurant_plan_snapshot = RestaurantPlan::query()
+                ->findOrFail($restaurant->restaurant_plan_id)
+                ->assignmentSnapshot();
+        });
+        static::updating(function (Restaurant $restaurant): void {
+            if ($restaurant->isDirty('restaurant_plan_id')) {
+                $restaurant->restaurant_plan_snapshot = RestaurantPlan::query()
+                    ->findOrFail($restaurant->restaurant_plan_id)
+                    ->assignmentSnapshot();
+            }
         });
         static::created(fn (Restaurant $restaurant) => app(ManageRestaurantCatalog::class)->ensureDefaultMenu($restaurant));
     }
@@ -44,6 +60,32 @@ class Restaurant extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(RestaurantPlan::class, 'restaurant_plan_id');
+    }
+
+    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, assigned_at: string} */
+    public function planSnapshot(): array
+    {
+        $snapshot = $this->restaurant_plan_snapshot;
+        $requiredKeys = [
+            'version', 'plan_id', 'name', 'slug', 'description', 'max_menus',
+            'max_dishes', 'max_staff', 'max_qr_codes', 'max_custom_domains', 'assigned_at',
+        ];
+
+        if (! is_array($snapshot) || array_diff($requiredKeys, array_keys($snapshot)) !== []) {
+            throw new \LogicException('A restaurant must have a complete assigned plan snapshot.');
+        }
+
+        if (! is_string($snapshot['name']) || trim($snapshot['name']) === '') {
+            throw new \LogicException('A restaurant plan snapshot must include a plan name.');
+        }
+
+        foreach (['max_menus', 'max_dishes', 'max_staff', 'max_qr_codes', 'max_custom_domains'] as $limitKey) {
+            if ($snapshot[$limitKey] !== null && ! is_int($snapshot[$limitKey])) {
+                throw new \LogicException('A restaurant plan snapshot contains an invalid limit.');
+            }
+        }
+
+        return $snapshot;
     }
 
     public function menus(): HasMany

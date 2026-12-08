@@ -3,7 +3,6 @@
 namespace App\Domain\Plans;
 
 use App\Models\Restaurant;
-use App\Models\RestaurantPlan;
 use Illuminate\Validation\ValidationException;
 
 class EnforceRestaurantPlanLimit
@@ -25,8 +24,16 @@ class EnforceRestaurantPlanLimit
         }
 
         $label = self::RESOURCE_LABELS[$resource] ?? throw new \InvalidArgumentException('Unsupported plan resource.');
-        $plan = RestaurantPlan::query()->sharedLock()->findOrFail($restaurant->restaurant_plan_id);
-        $limit = $plan->limitFor($resource);
+        $plan = $restaurant->planSnapshot();
+        $column = match ($resource) {
+            'menus' => 'max_menus',
+            'dishes' => 'max_dishes',
+            'staff' => 'max_staff',
+            'qr_codes' => 'max_qr_codes',
+            'custom_domains' => 'max_custom_domains',
+            default => throw new \InvalidArgumentException('Unsupported plan resource.'),
+        };
+        $limit = $plan[$column];
         if ($limit === null) {
             return;
         }
@@ -38,9 +45,9 @@ class EnforceRestaurantPlanLimit
 
         throw ValidationException::withMessages([
             'plan_limit' => sprintf(
-                'The %s limit for your %s plan is %d. Upgrade your plan or remove existing %s before adding more.',
+                'The %s limit for your assigned %s plan is %d. Ask your Tableleaf platform administrator to reassign your plan or remove existing %s before adding more.',
                 $label,
-                $plan->name,
+                $plan['name'],
                 $limit,
                 $label,
             ),

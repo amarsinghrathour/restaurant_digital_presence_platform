@@ -5,7 +5,7 @@
 @section('page_description', 'Configure restaurant capacities and current plan assignments. Billing and payment collection are disabled.')
 
 @section('content_body')
-    <x-admin.card title="Plan catalogue" description="Blank capacity fields mean unlimited. Existing restaurant records remain intact when a plan changes.">
+    <x-admin.card title="Plan catalogue" description="Blank capacity fields mean unlimited. Editing a plan changes future assignments only; existing restaurants keep their assigned plan snapshot.">
         @if ($plans->isEmpty())
             <div class="tableleaf-empty-state"><p>No plans are configured.</p></div>
         @else
@@ -33,7 +33,7 @@
         @endif
     </x-admin.card>
 
-    <x-admin.card id="plan-form" :title="$editingPlan ? 'Edit '.$editingPlan->name : 'Create a plan'" description="Plan limits are enforced when new records are created.">
+    <x-admin.card id="plan-form" :title="$editingPlan ? 'Edit '.$editingPlan->name : 'Create a plan'" description="Plan limits are enforced when new records are created. Reassign a restaurant to apply later plan edits.">
         <form method="post" action="{{ route('platform.admin.plans.save') }}" class="tableleaf-form-grid">
             @csrf
             <input type="hidden" name="plan_id" value="{{ old('plan_id', $editingPlan?->id) }}">
@@ -51,7 +51,7 @@
         </form>
     </x-admin.card>
 
-    <x-admin.card title="Assign a plan" description="Changing a plan never deletes existing restaurant data. New record creation follows the assigned limits.">
+    <x-admin.card title="Assign a plan" description="Assignments save a snapshot of the plan name, description, and limits. Reassign to apply plan catalogue changes; existing restaurant records are preserved.">
         <form method="get" action="{{ route('platform.admin.plans') }}" class="d-flex flex-wrap align-items-end gap-3 mb-4">
             <div class="flex-grow-1" style="max-width: 34rem"><label class="form-label" for="restaurant-search">Find restaurants</label><input class="form-control" id="restaurant-search" name="search" value="{{ request('search') }}" maxlength="100" placeholder="Restaurant name or slug"></div>
             <button class="btn btn-outline-primary" type="submit">Search</button>
@@ -66,10 +66,10 @@
         @if ($selectedRestaurant && $selectedUsage)
             <section class="platform-usage" aria-live="polite">
                 <h3>{{ $selectedRestaurant->name }} current usage</h3>
-                <p>Current plan: <strong>{{ $selectedRestaurant->plan?->name ?? 'Unassigned' }}</strong></p>
+                <p>Assigned plan: <strong>{{ $selectedPlanSnapshot['name'] ?? 'Unassigned' }}</strong></p>
                 <dl class="platform-capacity-grid">
                     @foreach ($capacityKeys as $usageKey => $limitKey)
-                        @php($limit = $selectedRestaurant->plan?->{$limitKey})
+                        @php($limit = $selectedPlanSnapshot[$limitKey] ?? null)
                         <div><dt>{{ str_replace('_', ' ', ucfirst($usageKey)) }}</dt><dd>{{ $selectedUsage[$usageKey] }} / {{ $limit ?? 'Unlimited' }}</dd></div>
                     @endforeach
                 </dl>

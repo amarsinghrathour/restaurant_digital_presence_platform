@@ -11,7 +11,6 @@ use App\Domain\Restaurants\VerifyRestaurantDomainDns;
 use App\Domain\Restaurants\VerifyRestaurantDomainTls;
 use App\Models\Restaurant;
 use App\Models\RestaurantDomain;
-use App\Models\RestaurantPlan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +26,7 @@ class RestaurantDomainController extends Controller
     public function index(Request $request, string $slug, RestaurantPlanUsage $usage): View
     {
         $restaurant = $this->restaurant($request, $slug);
-        $plan = RestaurantPlan::findOrFail($restaurant->restaurant_plan_id);
+        $plan = $restaurant->planSnapshot();
         $domains = RestaurantDomain::where('restaurant_id', $restaurant->id)->orderBy('id')->get();
 
         return view('restaurant-domains.index', [
