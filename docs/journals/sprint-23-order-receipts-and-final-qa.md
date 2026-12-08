@@ -41,7 +41,7 @@ Produce a downloadable and printable order receipt from the immutable Sprint 21 
 - UI handoff: receipt actions use backend-provided `$receiptUrl` for platform/custom guest hosts and the tenant-scoped staff route. Links have accessible labels, keyboard focus visibility, and responsive styling. No cancellation or tax-invoice wording was introduced.
 - Independent QA passed **65 tests, 698 assertions** across table/QR/public menu/order/kitchen/tracking/receipt/plan/domain flows with no implementation blocker. The principal's full MySQL suite is also green as recorded above.
 - The disposable MySQL 8.4.11 container was removed after verification. Browser screenshot automation is unavailable in this workspace; kitchen/customer desktop and mobile smoke remains part of staging handoff.
-- Implementation commit: pending release commit and push.
+- Implementation commit: [`3f01741`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/3f01741).
 
 ### Independent QA disposition — `/root/sprint19_qa`
 
