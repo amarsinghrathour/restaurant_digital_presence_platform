@@ -64,8 +64,10 @@ class PlatformPlansTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $originalSnapshot = $restaurant->fresh()->restaurant_plan_snapshot;
+        $originalExpiry = $restaurant->fresh()->plan_expires_at;
         $this->assertSame('Growth Original', $originalSnapshot['name']);
         $this->assertSame(8, $originalSnapshot['max_menus']);
+        $this->assertSame(30, $originalSnapshot['duration_days']);
 
         $this->post(route('platform.admin.plans.save'), $this->planForm([
             'plan_id' => $plan->id,
@@ -73,9 +75,11 @@ class PlatformPlansTest extends TestCase
             'slug' => $plan->slug,
             'description' => 'Revised offer',
             'max_menus' => 4,
+            'duration_days' => 120,
         ]))->assertSessionHasNoErrors();
 
         $this->assertSame($originalSnapshot, $restaurant->fresh()->restaurant_plan_snapshot);
+        $this->assertTrue($restaurant->fresh()->plan_expires_at->equalTo($originalExpiry));
         $this->get(route('platform.admin.plans', ['restaurant_id' => $restaurant->id]))
             ->assertOk()->assertSee('Growth Original')->assertSee('1 / 8');
 
@@ -88,6 +92,7 @@ class PlatformPlansTest extends TestCase
         $this->assertSame('Growth Revised', $newSnapshot['name']);
         $this->assertSame('Revised offer', $newSnapshot['description']);
         $this->assertSame(4, $newSnapshot['max_menus']);
+        $this->assertSame(120, $newSnapshot['duration_days']);
         $this->assertNotSame($originalSnapshot['assigned_at'], $newSnapshot['assigned_at']);
     }
 
@@ -187,6 +192,7 @@ class PlatformPlansTest extends TestCase
             'slug' => 'test-plan',
             'description' => '',
             'position' => 20,
+            'duration_days' => 30,
             'max_menus' => 3,
             'max_dishes' => '',
             'max_staff' => '',

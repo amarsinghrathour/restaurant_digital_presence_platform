@@ -33,6 +33,7 @@ require __DIR__.'/qr-codes.php';
 require __DIR__.'/qr-print.php';
 require __DIR__.'/custom-domains.php';
 require __DIR__.'/support.php';
+require __DIR__.'/plan-changes.php';
 
 Route::get('/app', WorkspaceOverviewController::class)->middleware('auth:web')->name('workspace.overview');
 

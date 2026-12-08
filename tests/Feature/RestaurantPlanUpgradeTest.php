@@ -18,6 +18,8 @@ class RestaurantPlanUpgradeTest extends TestCase
 
     private const SNAPSHOT_MIGRATION = 'database/migrations/2026_12_08_044050_add_restaurant_plan_snapshot_to_restaurants_table.php';
 
+    private const PLAN_LIFECYCLE_MIGRATION = 'database/migrations/2026_12_08_060328_add_duration_days_to_restaurant_plans_and_expiry_to_restaurants_table.php';
+
     protected function migrateFreshUsing(): array
     {
         return ['--path' => array_values(array_filter(
@@ -44,6 +46,9 @@ class RestaurantPlanUpgradeTest extends TestCase
         $this->assertNotNull($existing->restaurant_plan_id);
 
         $this->artisan('migrate', ['--path' => self::SNAPSHOT_MIGRATION, '--no-interaction' => true])
+            ->assertSuccessful();
+
+        $this->artisan('migrate', ['--path' => self::PLAN_LIFECYCLE_MIGRATION, '--no-interaction' => true])
             ->assertSuccessful();
 
         $existing->refresh();

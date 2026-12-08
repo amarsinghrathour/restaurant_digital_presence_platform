@@ -116,6 +116,16 @@
 .tableleaf-stat-value { margin-top: .35rem; color: var(--tableleaf-text); font-size: clamp(1.35rem, 2vw, 1.8rem); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .tableleaf-stat-detail { margin-top: .35rem; color: var(--tableleaf-muted); font-size: .8125rem; }
 .tableleaf-admin-body .badge { font-weight: 650; }
+.platform-plan-card { display: flex; flex-direction: column; padding: 1.15rem; border: 1px solid var(--tableleaf-border); border-radius: var(--tableleaf-radius-sm); }
+.platform-plan-card h2, .platform-plan-card h3 { margin: 0 0 .2rem; font-size: 1.1rem; font-weight: 650; }
+.platform-plan-description { margin: .85rem 0 0; color: var(--tableleaf-muted); }
+.platform-capacity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .75rem 1rem; margin: 1rem 0; }
+.platform-capacity-grid div { min-width: 0; }
+.platform-capacity-grid dt { color: var(--tableleaf-muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+.platform-capacity-grid dd { margin: .2rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.platform-plan-card .btn { align-self: flex-start; margin-top: auto; }
+.platform-usage { margin-top: 1.5rem; padding: 1rem; border: 1px solid var(--tableleaf-border); border-radius: var(--tableleaf-radius-sm); background: var(--bs-secondary-bg); }
+.platform-usage h3 { font-size: 1rem; font-weight: 650; }
 .tableleaf-admin-body img { max-width: 100%; }
 
 .support-thread { display: grid; gap: 1rem; }

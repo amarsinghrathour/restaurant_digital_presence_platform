@@ -9,6 +9,8 @@
         request()->routeIs('workspace.overview', 'platform.admin.restaurants') => null,
         request()->routeIs('support.platform.index') => null,
         request()->routeIs('support.platform.show') => [route('support.platform.index'), 'Back to support inbox'],
+        request()->routeIs('platform.admin.plan-changes.*') => [route('platform.admin.plans'), 'Back to plans'],
+        request()->routeIs('restaurant-plans.*') => [$workspaceUrl, 'Back to overview'],
         request()->routeIs('support.restaurant.show') => [route('support.restaurant.index', $restaurantSlug), 'Back to support requests'],
         request()->routeIs('availability.show') => [route('availability.index', $restaurantSlug), 'Back to availability'],
         request()->routeIs('website.page', 'website.profile', 'restaurant-domains.*') => [route('website.index', $restaurantSlug), 'Back to website settings'],

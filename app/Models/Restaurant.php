@@ -22,6 +22,7 @@ class Restaurant extends Model
             'theme_draft' => 'array',
             'theme_published' => 'array',
             'restaurant_plan_snapshot' => 'array',
+            'plan_expires_at' => 'datetime',
             'published_at' => 'datetime',
         ];
     }
@@ -38,15 +39,15 @@ class Restaurant extends Model
                 }
             }
 
-            $restaurant->restaurant_plan_snapshot = RestaurantPlan::query()
-                ->findOrFail($restaurant->restaurant_plan_id)
-                ->assignmentSnapshot();
+            $assignedPlan = RestaurantPlan::query()->findOrFail($restaurant->restaurant_plan_id);
+            $restaurant->restaurant_plan_snapshot = $assignedPlan->assignmentSnapshot();
+            $restaurant->plan_expires_at ??= now()->addDays($assignedPlan->duration_days);
         });
         static::updating(function (Restaurant $restaurant): void {
             if ($restaurant->isDirty('restaurant_plan_id')) {
-                $restaurant->restaurant_plan_snapshot = RestaurantPlan::query()
-                    ->findOrFail($restaurant->restaurant_plan_id)
-                    ->assignmentSnapshot();
+                $assignedPlan = RestaurantPlan::query()->findOrFail($restaurant->restaurant_plan_id);
+                $restaurant->restaurant_plan_snapshot = $assignedPlan->assignmentSnapshot();
+                $restaurant->plan_expires_at = now()->addDays($assignedPlan->duration_days);
             }
         });
         static::created(fn (Restaurant $restaurant) => app(ManageRestaurantCatalog::class)->ensureDefaultMenu($restaurant));
@@ -62,12 +63,22 @@ class Restaurant extends Model
         return $this->belongsTo(RestaurantPlan::class, 'restaurant_plan_id');
     }
 
-    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, assigned_at: string} */
+    public function planChanges(): HasMany
+    {
+        return $this->hasMany(RestaurantPlanChange::class);
+    }
+
+    public function pendingPlanChange(): HasOne
+    {
+        return $this->hasOne(RestaurantPlanChange::class)->whereIn('status', ['pending', 'scheduled']);
+    }
+
+    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, duration_days: int, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, assigned_at: string} */
     public function planSnapshot(): array
     {
         $snapshot = $this->restaurant_plan_snapshot;
         $requiredKeys = [
-            'version', 'plan_id', 'name', 'slug', 'description', 'max_menus',
+            'version', 'plan_id', 'name', 'slug', 'description', 'duration_days', 'max_menus',
             'max_dishes', 'max_staff', 'max_qr_codes', 'max_custom_domains', 'assigned_at',
         ];
 
@@ -77,6 +88,10 @@ class Restaurant extends Model
 
         if (! is_string($snapshot['name']) || trim($snapshot['name']) === '') {
             throw new \LogicException('A restaurant plan snapshot must include a plan name.');
+        }
+
+        if (! is_int($snapshot['duration_days']) || $snapshot['duration_days'] < 1) {
+            throw new \LogicException('A restaurant plan snapshot must include a valid plan duration.');
         }
 
         foreach (['max_menus', 'max_dishes', 'max_staff', 'max_qr_codes', 'max_custom_domains'] as $limitKey) {

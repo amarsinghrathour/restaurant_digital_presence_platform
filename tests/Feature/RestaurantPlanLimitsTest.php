@@ -50,6 +50,19 @@ class RestaurantPlanLimitsTest extends TestCase
         $this->assertDatabaseHas('menus', ['id' => $existingMenu->id, 'restaurant_id' => $restaurant->id]);
     }
 
+    public function test_expired_plan_blocks_new_plan_limited_resources_until_the_plan_is_renewed(): void
+    {
+        [$restaurant, $owner] = $this->restaurantWithOwner();
+        $restaurant->forceFill(['plan_expires_at' => now()->subSecond()])->save();
+
+        $this->actingAs($owner, 'web')->post(route('workspace.catalog.save', $restaurant->slug), [
+            'name' => 'Brunch', 'slug' => 'brunch', 'position' => 1, 'enabled' => 1,
+        ])->assertSessionHasErrors('plan_expired');
+
+        $this->assertDatabaseCount('menus', 1);
+        $this->assertSame('starter', $restaurant->fresh()->planSnapshot()['slug']);
+    }
+
     public function test_plan_catalog_edits_do_not_change_existing_assignment_limits(): void
     {
         [$restaurant, $owner] = $this->restaurantWithOwner();

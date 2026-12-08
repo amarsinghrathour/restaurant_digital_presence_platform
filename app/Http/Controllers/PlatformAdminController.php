@@ -7,6 +7,7 @@ use App\Domain\Restaurants\OnboardRestaurant;
 use App\Domain\Restaurants\RecordRestaurantAudit;
 use App\Models\Restaurant;
 use App\Models\RestaurantPlan;
+use App\Models\RestaurantPlanChange;
 use App\Models\User;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
@@ -71,7 +72,7 @@ class PlatformAdminController extends Controller
                     $search = '%'.trim($request->string('search')->toString()).'%';
                     $query->where(fn ($query) => $query->where('name', 'like', $search)->orWhere('slug', 'like', $search));
                 })
-                ->orderBy('name')->orderBy('id')->limit(50)->get(['id', 'name', 'slug', 'restaurant_plan_id']),
+                ->orderBy('name')->orderBy('id')->limit(50)->get(['id', 'name', 'slug', 'restaurant_plan_id', 'plan_expires_at']),
             'assignablePlans' => RestaurantPlan::query()->where('active', true)->orderBy('position')->orderBy('id')->get(),
             'selectedRestaurant' => $selectedRestaurant,
             'selectedPlanSnapshot' => $selectedRestaurant?->planSnapshot(),
@@ -96,6 +97,7 @@ class PlatformAdminController extends Controller
             'slug' => ['nullable', 'string', 'max:80', 'alpha_dash'],
             'description' => ['nullable', 'string', 'max:1000'],
             'position' => ['required', 'integer', 'min:0', 'max:65535'],
+            'duration_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'max_menus' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
             'max_dishes' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'max_staff' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
@@ -127,6 +129,7 @@ class PlatformAdminController extends Controller
             'slug' => $data['slug'],
             'description' => $data['description'] ?? null,
             'position' => $data['position'],
+            'duration_days' => $data['duration_days'],
             'max_menus' => $this->nullableCapacity($data['max_menus'] ?? null),
             'max_dishes' => $this->nullableCapacity($data['max_dishes'] ?? null),
             'max_staff' => $this->nullableCapacity($data['max_staff'] ?? null),
@@ -154,25 +157,43 @@ class PlatformAdminController extends Controller
             'plan_id' => ['required', 'integer', 'min:1', Rule::exists('restaurant_plans', 'id')->where('active', true)],
         ]);
 
-        DB::transaction(function () use ($data, $admin, $recordAudit): void {
+        $assignment = DB::transaction(function () use ($data, $admin, $recordAudit): array {
             $restaurant = Restaurant::query()->lockForUpdate()->findOrFail($data['restaurant_id']);
             $plan = RestaurantPlan::query()->where('active', true)->lockForUpdate()->findOrFail($data['plan_id']);
             $previousPlanId = $restaurant->restaurant_plan_id;
             $previousSnapshot = $restaurant->planSnapshot();
 
+            RestaurantPlanChange::query()
+                ->where('restaurant_id', $restaurant->id)
+                ->whereIn('status', ['pending', 'scheduled'])
+                ->update([
+                    'status' => 'cancelled',
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                    'rejection_reason' => 'Superseded by a direct platform plan assignment.',
+                    'updated_at' => now(),
+                ]);
+
             $restaurant->plan()->associate($plan);
             $restaurant->restaurant_plan_snapshot = $plan->assignmentSnapshot();
+            $restaurant->plan_expires_at = now()->addDays($plan->duration_days);
             $restaurant->save();
             $recordAudit($restaurant, $admin, 'restaurant.plan_assigned', [
                 'previous_plan_id' => $previousPlanId,
                 'plan_id' => $plan->id,
                 'previous_plan_name' => $previousSnapshot['name'],
                 'plan_name' => $restaurant->restaurant_plan_snapshot['name'],
+                'expires_at' => $restaurant->plan_expires_at?->toISOString(),
             ]);
+
+            return [
+                'duration_days' => $plan->duration_days,
+                'expires_at' => $restaurant->plan_expires_at->format('M j, Y'),
+            ];
         });
 
         return redirect()->route('platform.admin.plans', ['restaurant_id' => $data['restaurant_id']])
-            ->with('status', 'Restaurant plan assigned. Existing records were preserved. This restaurant now uses the assigned plan snapshot until a plan is assigned again.');
+            ->with('status', 'Restaurant plan assigned for '.$assignment['duration_days'].' days. Existing records were preserved; the plan expires on '.$assignment['expires_at'].'.');
     }
 
     private function nullableCapacity(?string $capacity): ?int

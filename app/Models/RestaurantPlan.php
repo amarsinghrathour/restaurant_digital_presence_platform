@@ -14,7 +14,7 @@ class RestaurantPlan extends Model
 
     protected $fillable = [
         'name', 'slug', 'description', 'position', 'max_menus', 'max_dishes',
-        'max_staff', 'max_qr_codes', 'max_custom_domains', 'active',
+        'max_staff', 'max_qr_codes', 'max_custom_domains', 'duration_days', 'active',
     ];
 
     protected $attributes = ['position' => 0, 'active' => true];
@@ -24,6 +24,7 @@ class RestaurantPlan extends Model
     {
         return [
             'position' => 'integer',
+            'duration_days' => 'integer',
             'max_menus' => 'integer',
             'max_dishes' => 'integer',
             'max_staff' => 'integer',
@@ -52,7 +53,65 @@ class RestaurantPlan extends Model
         return $this->getAttribute($column);
     }
 
-    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, assigned_at: string} */
+    /** @param array<string, mixed> $otherPlanSnapshot */
+    public function isHigherCapacityThan(array $otherPlanSnapshot): bool
+    {
+        return $this->dominates($otherPlanSnapshot);
+    }
+
+    /** @param array<string, mixed> $otherPlanSnapshot */
+    public function isLowerCapacityThan(array $otherPlanSnapshot): bool
+    {
+        $limits = ['max_menus', 'max_dishes', 'max_staff', 'max_qr_codes', 'max_custom_domains'];
+        $thisSnapshot = $this->assignmentSnapshot();
+        $strictlyLower = false;
+
+        foreach ($limits as $limit) {
+            $thisValue = $thisSnapshot[$limit];
+            $otherValue = $otherPlanSnapshot[$limit] ?? null;
+            if ($thisValue === null && $otherValue !== null) {
+                return false;
+            }
+            if ($thisValue !== null && $otherValue !== null && $thisValue > $otherValue) {
+                return false;
+            }
+            if ($thisValue !== null && $otherValue === null) {
+                $strictlyLower = true;
+            } elseif ($thisValue !== null && $otherValue !== null && $thisValue < $otherValue) {
+                $strictlyLower = true;
+            }
+        }
+
+        return $strictlyLower;
+    }
+
+    /** @param array<string, mixed> $otherPlanSnapshot */
+    private function dominates(array $otherPlanSnapshot): bool
+    {
+        $limits = ['max_menus', 'max_dishes', 'max_staff', 'max_qr_codes', 'max_custom_domains'];
+        $thisSnapshot = $this->assignmentSnapshot();
+        $strictlyHigher = false;
+
+        foreach ($limits as $limit) {
+            $thisValue = $thisSnapshot[$limit];
+            $otherValue = $otherPlanSnapshot[$limit] ?? null;
+            if ($otherValue === null && $thisValue !== null) {
+                return false;
+            }
+            if ($otherValue !== null && $thisValue !== null && $thisValue < $otherValue) {
+                return false;
+            }
+            if ($otherValue !== null && $thisValue === null) {
+                $strictlyHigher = true;
+            } elseif ($otherValue !== null && $thisValue !== null && $thisValue > $otherValue) {
+                $strictlyHigher = true;
+            }
+        }
+
+        return $strictlyHigher;
+    }
+
+    /** @return array{version: int, plan_id: int, name: string, slug: string, description: ?string, duration_days: int, max_menus: ?int, max_dishes: ?int, max_staff: ?int, max_qr_codes: ?int, max_custom_domains: ?int, assigned_at: string} */
     public function assignmentSnapshot(): array
     {
         return [
@@ -61,6 +120,7 @@ class RestaurantPlan extends Model
             'name' => $this->name,
             'slug' => $this->slug,
             'description' => $this->description,
+            'duration_days' => $this->duration_days,
             'max_menus' => $this->max_menus,
             'max_dishes' => $this->max_dishes,
             'max_staff' => $this->max_staff,

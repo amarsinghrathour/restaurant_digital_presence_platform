@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
                     ['header' => 'PLATFORM'],
                     ['text' => 'Restaurants', 'route' => 'platform.admin.restaurants', 'icon' => 'bi bi-shop'],
                     ['text' => 'Plans', 'route' => 'platform.admin.plans', 'icon' => 'bi bi-layers'],
+                    ['text' => 'Plan requests', 'route' => 'platform.admin.plan-changes.index', 'icon' => 'bi bi-arrow-left-right'],
                     ['text' => 'Support tickets', 'route' => 'support.platform.index', 'icon' => 'bi bi-life-preserver'],
                 );
 
@@ -56,6 +57,11 @@ class AppServiceProvider extends ServiceProvider
                 ['header' => 'HELP'],
                 ['text' => 'Support', 'route' => ['support.restaurant.index', ['slug' => $slug]], 'icon' => 'bi bi-life-preserver'],
             ];
+
+            if ($role?->canManageStaff()) {
+                $menu[] = ['header' => 'ACCOUNT'];
+                $menu[] = ['text' => 'Plan and upgrades', 'route' => ['restaurant-plans.index', ['slug' => $slug]], 'icon' => 'bi bi-layers-half'];
+            }
 
             if ($role?->canEditMenu()) {
                 $menu[] = ['header' => 'MENU MANAGEMENT'];

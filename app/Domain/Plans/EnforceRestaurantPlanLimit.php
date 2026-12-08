@@ -23,6 +23,12 @@ class EnforceRestaurantPlanLimit
             return;
         }
 
+        if ($restaurant->plan_expires_at !== null && ! $restaurant->plan_expires_at->isFuture()) {
+            throw ValidationException::withMessages([
+                'plan_expired' => 'Your assigned plan has expired. Ask your restaurant administrator to contact the Tableleaf team to renew or assign a plan.',
+            ]);
+        }
+
         $label = self::RESOURCE_LABELS[$resource] ?? throw new \InvalidArgumentException('Unsupported plan resource.');
         $plan = $restaurant->planSnapshot();
         $column = match ($resource) {

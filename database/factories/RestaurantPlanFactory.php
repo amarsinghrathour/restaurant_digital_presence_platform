@@ -22,6 +22,7 @@ class RestaurantPlanFactory extends Factory
             'slug' => fake()->unique()->slug(2),
             'description' => fake()->sentence(),
             'position' => fake()->numberBetween(0, 100),
+            'duration_days' => 30,
             'max_menus' => 4,
             'max_dishes' => 100,
             'max_staff' => 5,
