@@ -34,7 +34,7 @@ Build the kitchen queue and per-item order lifecycle on top of Sprint 21 orders.
 - `vendor/bin/pint --dirty --format agent`, `composer validate --strict --no-check-publish`, `node --check public/js/restaurant-order-status.js`, `git diff --check`, and `php artisan route:list --except-vendor --path=app/manage` all passed.
 - The disposable MySQL container was removed after verification. Browser screenshot automation is not installed in this workspace; visual smoke at desktop/mobile sizes remains part of the staging handoff.
 - Direct HTTP 429 boundary coverage is not included; kitchen and guest polling routes have explicit 120/minute throttles. Status mutation is independently throttled at 60/minute.
-- Implementation commit: pending release commit and push.
+- Implementation commit: [`13385d7`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/13385d7).
 
 ### Ordering UI handoff — `/root/order_frontend`
 
