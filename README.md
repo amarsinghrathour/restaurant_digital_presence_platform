@@ -28,6 +28,41 @@ Platform administrator MFA is required by default (`PLATFORM_MFA_REQUIRED=true`)
 
 Set `APP_URL` to the exact origin used for sign-in and links. For phone testing, use a URL the device can reach. In local development, Laravel’s log mailer writes signup, invitation, and password reset links to the application log. Use an actual mail transport and protect logs in shared environments. Run Laravel’s scheduler in deployed environments to prune expired links.
 
+### External scheduler trigger
+
+If the hosting plan does not provide cron access, an external trigger service can invoke Laravel’s scheduler through this HTTPS-only, POST endpoint once per minute:
+
+```text
+POST https://<your-tableleaf-host>/api/operations/scheduler/run
+Authorization: Bearer <SCHEDULER_TRIGGER_KEY>
+Accept: application/json
+```
+
+Generate a unique 256-bit key on a trusted machine with PHP:
+
+```sh
+php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
+```
+
+Set `SCHEDULER_TRIGGER_KEY` to that value in the private Hostinger `.env` or secret store, and store the same value in the external trigger service’s secret configuration. Never put the key in the URL, source control, or request logs. After changing the environment, run `php artisan config:cache` (or `php artisan config:clear` while diagnosing configuration). Requests without a configured key receive `503`; wrong keys receive `401`; HTTP requests are rejected; the endpoint accepts POST only and is limited to two requests per minute. The endpoint runs `schedule:run`; Laravel runs only tasks that are due. Keep the external trigger on a reliable one-minute interval and alert on non-2xx responses.
+
+### Transactional email configuration
+
+For a typical SMTP provider using STARTTLS, configure the following values in the private Hostinger `.env` or secret store. Use the exact host, port, scheme, credentials, and verified sender address given by your mail provider; implicit TLS commonly uses port `465` and may require `MAIL_SCHEME=smtps` instead of `smtp`.
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=<provider-smtp-host>
+MAIL_PORT=587
+MAIL_USERNAME=<provider-smtp-username>
+MAIL_PASSWORD=<provider-smtp-password-or-generated-credential>
+MAIL_FROM_ADDRESS=<verified-sender-address>
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+Do not leave `MAIL_MAILER=log` in an environment where users must receive registration, invitation, or password-reset messages. Never commit mail credentials or paste them into chat or journals. After setting the values, run `php artisan config:cache`, then send a real registration or password-reset message to a mailbox you control and confirm delivery. Keep public registration disabled until that check succeeds.
+
 Owners and managers can invite staff from the restaurant workspace. Managers can assign menu editor, pricing manager, and viewer roles. Owners can also assign managers. Staff access is evaluated from the current membership on each request.
 
 ## Verify

@@ -49,6 +49,7 @@ APP_URL=https://menu.example.com
 APP_TRUSTED_HOSTS=localhost,127.0.0.1,::1,menu.example.com,www.menu.example.com
 PLATFORM_MFA_REQUIRED=true
 PLATFORM_PUBLIC_REGISTRATION_ENABLED=false
+SCHEDULER_TRIGGER_KEY=<generated-256-bit-secret>
 
 DB_CONNECTION=mysql
 DB_HOST=<database-host-from-hPanel>
@@ -70,6 +71,8 @@ MAIL_MAILER=<configured-transactional-mailer>
 `APP_TRUSTED_HOSTS` contains only the platform site's own host aliases. Restaurant custom domains are registered and verified in the application and must not be added as platform aliases. Do not trust forwarded host/protocol headers unless the reverse-proxy path is known and configured deliberately. Use `DB_CONNECTION=mysql` for Hostinger's MySQL service. Use the host, port, and version shown by hPanel rather than assuming `127.0.0.1`.
 
 The default filesystem disk is private local storage rooted at `storage/app/private`. Keep this directory outside the document root, persistent across releases, writable by the PHP user, and included in the backup plan. Restaurant images are served through tenant-scoped Laravel routes. Do not run `storage:link` for the private disk.
+
+If the hosting plan does not expose cron, configure the secured external trigger described in the [README](../../README.md#external-scheduler-trigger). Generate the key on a trusted machine, store it in Hostinger's private environment and the trigger service's secret store, and keep the endpoint on HTTPS. Never put the key in a URL or scheduled-task command.
 
 ## First deployment
 
