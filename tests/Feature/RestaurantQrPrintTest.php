@@ -24,10 +24,12 @@ class RestaurantQrPrintTest extends TestCase
     {
         config(['app.url' => 'https://menus.example']);
         [$restaurant, $manager] = $this->restaurant('green-room');
+        $table = $restaurant->tables()->create(['name' => 'Table Seven']);
         $code = RestaurantQrCode::factory()->create([
             'restaurant_id' => $restaurant->id,
             'name' => 'Corner',
             'destination' => 'table',
+            'table_id' => $table->id,
             'table_label' => 'Table Seven',
             'foreground' => '#234736',
         ]);
@@ -67,6 +69,10 @@ class RestaurantQrPrintTest extends TestCase
 
         $matrix = app(RenderRestaurantQrExport::class)->image($restaurant, $code->key, $code, 'png')->getMatrix();
         $this->assertGreaterThanOrEqual(4 * $matrix->getBlockSize(), $matrix->getMarginLeft());
+
+        $table->update(['name' => 'Table Eight']);
+        $this->get(route('workspace.qr-prints.show', [$restaurant->slug, $code->key]))
+            ->assertOk()->assertSee('Table Eight')->assertDontSee('Table Seven');
     }
 
     public function test_legacy_default_code_has_the_same_export_formats_even_for_draft_restaurants(): void

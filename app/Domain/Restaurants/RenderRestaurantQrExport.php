@@ -25,7 +25,7 @@ class RenderRestaurantQrExport
 
     public function label(?RestaurantQrCode $code): string
     {
-        return $code?->table_label ?: ($code?->name ?? 'Menu');
+        return $code?->table?->name ?: ($code?->table_label ?: ($code?->name ?? 'Menu'));
     }
 
     public function image(Restaurant $restaurant, string $key, ?RestaurantQrCode $code, string $format): ResultInterface
