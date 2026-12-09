@@ -53,8 +53,12 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertSee('Large')
             ->assertSee('2×')
             ->assertSee('data-poll-url="'.route('restaurant-orders.kitchen.poll', $restaurant->slug).'"', false)
-            ->assertSee('Download receipt')
+            ->assertSee('PDF')
+            ->assertSee('PNG')
+            ->assertSee('SVG')
             ->assertSee(route('restaurant-orders.receipt', [$restaurant->slug, $order->id]), false)
+            ->assertSee(route('restaurant-orders.receipt-format', [$restaurant->slug, $order->id, 'png']), false)
+            ->assertSee(route('restaurant-orders.receipt-format', [$restaurant->slug, $order->id, 'svg']), false)
             ->assertSee('name="status" value="preparing"', false)
             ->assertSee(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), false)
             ->assertSee('Start preparing')
@@ -73,7 +77,7 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
 
         $this->get(route('restaurant-orders.kitchen', $restaurant->slug))
             ->assertOk()
-            ->assertDontSee('Download receipt');
+            ->assertDontSee('data-receipt-action', false);
     }
 
     public function test_guest_confirmation_shows_per_item_live_status_only_when_tracking_is_enabled(): void
@@ -112,8 +116,12 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertSee('data-line-id="'.$line->id.'"', false)
             ->assertSee('data-line-status data-status="ready"', false)
             ->assertSee('aria-current="step"', false)
-            ->assertSee('Download receipt')
+            ->assertSee('PDF receipt')
+            ->assertSee('PNG receipt')
+            ->assertSee('SVG receipt')
             ->assertSee(route('guest-orders.receipt', $requestToken), false)
+            ->assertSee(route('guest-orders.receipt-format', [$requestToken, 'png']), false)
+            ->assertSee(route('guest-orders.receipt-format', [$requestToken, 'svg']), false)
             ->assertSee('Ready')
             ->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -130,7 +138,7 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertOk()
             ->assertDontSee('Follow your order')
             ->assertDontSee('data-guest-order-tracking', false)
-            ->assertDontSee('Download receipt')
+            ->assertDontSee('data-receipt-action', false)
             ->assertSee('Your order is with the team');
     }
 

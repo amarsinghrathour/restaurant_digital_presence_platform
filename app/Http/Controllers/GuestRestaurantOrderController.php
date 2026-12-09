@@ -41,7 +41,7 @@ class GuestRestaurantOrderController extends Controller
             $orderQuery->where('restaurant_id', $restaurant->id);
         }
 
-        $order = $orderQuery->with(['restaurant', 'lines'])->firstOrFail();
+        $order = $orderQuery->with(['restaurant', 'lines', 'taxes'])->firstOrFail();
         $restaurant = $order->restaurant;
         $restaurant->name = $order->restaurant_name;
         $routeName = $this->domains->isPlatformHost($request->getHost())
@@ -56,6 +56,9 @@ class GuestRestaurantOrderController extends Controller
         $receiptRoute = $this->domains->isPlatformHost($request->getHost())
             ? 'guest-orders.receipt'
             : 'restaurant-domain-public.order-receipt';
+        $receiptFormatRoute = $this->domains->isPlatformHost($request->getHost())
+            ? 'guest-orders.receipt-format'
+            : 'restaurant-domain-public.order-receipt-format';
 
         return response()->view('guest-orders.confirmation', $this->site->viewData(
             $restaurant,
@@ -79,6 +82,10 @@ class GuestRestaurantOrderController extends Controller
             'receiptUrl' => $receiptsEnabled
                 ? $this->site->publicUrl($receiptRoute, ['requestToken' => $requestToken])
                 : null,
+            'receiptFormatUrls' => $receiptsEnabled ? [
+                'png' => $this->site->publicUrl($receiptFormatRoute, ['requestToken' => $requestToken, 'format' => 'png']),
+                'svg' => $this->site->publicUrl($receiptFormatRoute, ['requestToken' => $requestToken, 'format' => 'svg']),
+            ] : [],
         ], headers: [
             'Cache-Control' => 'private, no-store',
             'Referrer-Policy' => 'no-referrer',

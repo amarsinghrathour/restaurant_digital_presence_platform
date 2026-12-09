@@ -36,6 +36,9 @@ Route::middleware('throttle:120,1,custom-domain-site:')->controller(CustomRestau
         Route::get('/order/{requestToken}/receipt.pdf', [RestaurantOrderReceiptController::class, 'guest'])
             ->where('requestToken', '[A-Za-z0-9]{64}')
             ->middleware('throttle:30,1,guest-order-receipt:')->name('order-receipt');
+        Route::get('/order/{requestToken}/receipt.{format}', [RestaurantOrderReceiptController::class, 'guest'])
+            ->where(['requestToken' => '[A-Za-z0-9]{64}', 'format' => 'png|svg'])
+            ->middleware('throttle:30,1,guest-order-receipt:')->name('order-receipt-format');
         Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
         Route::get('/site-media/{key}', 'siteMedia')->whereUlid('key')->name('site-media');
         Route::get('/legacy-media/{file}', 'legacyMedia')

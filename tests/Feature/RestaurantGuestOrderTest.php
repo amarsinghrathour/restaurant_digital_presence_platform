@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Orders\CalculateRestaurantOrderTaxes;
 use App\Models\AvailabilityWindow;
 use App\Models\Menu;
 use App\Models\MenuCategory;
@@ -46,6 +47,8 @@ class RestaurantGuestOrderTest extends TestCase
         $this->assertSame($restaurant->currency, $order->currency);
         $this->assertSame(6000, $order->subtotal_minor);
         $this->assertSame(6000, $order->total_minor);
+        $this->assertSame(6000, $order->grand_total_minor);
+        $this->assertSame(0, $order->tax_total_minor);
         $this->assertSame('Grilled fish', $line->item_name);
         $this->assertSame($category->name, $line->category_name);
         $this->assertSame('Large', $line->variant_name);
@@ -66,6 +69,106 @@ class RestaurantGuestOrderTest extends TestCase
             ->assertDontSee('New Harbor Name')
             ->assertSee('Your order is with the team');
         $this->get('/o/'.$requestToken.'/cancel')->assertNotFound();
+    }
+
+    public function test_inclusive_and_exclusive_tax_calculations_keep_minor_unit_rounding_explicit(): void
+    {
+        $taxes = collect([
+            (object) ['key' => 'cgst', 'label' => 'CGST', 'rate_basis_points' => 250],
+            (object) ['key' => 'sgst', 'label' => 'SGST', 'rate_basis_points' => 250],
+        ]);
+        $calculate = app(CalculateRestaurantOrderTaxes::class);
+
+        $inclusive = $calculate(10000, 'inclusive', $taxes);
+        $this->assertSame(476, $inclusive['tax_total_minor']);
+        $this->assertSame(10000, $inclusive['grand_total_minor']);
+        $this->assertSame(9524, $inclusive['taxes'][0]['taxable_minor']);
+
+        $exclusive = $calculate(10000, 'exclusive', $taxes);
+        $this->assertSame(500, $exclusive['tax_total_minor']);
+        $this->assertSame(10500, $exclusive['grand_total_minor']);
+        $this->assertSame(10000, $exclusive['taxes'][1]['taxable_minor']);
+    }
+
+    public function test_combined_tax_rates_above_one_hundred_percent_are_rejected(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        app(CalculateRestaurantOrderTaxes::class)(10000, 'exclusive', collect([
+            (object) ['key' => 'tax_a', 'label' => 'Tax A', 'rate_basis_points' => 7000],
+            (object) ['key' => 'tax_b', 'label' => 'Tax B', 'rate_basis_points' => 4000],
+        ]));
+    }
+
+    public function test_order_tax_and_receipt_profile_are_snapshotted_at_order_placement(): void
+    {
+        [$restaurant, $menu, $table] = $this->restaurantWithOrdering(receiptsEnabled: true);
+        [, $dish] = $this->dish($restaurant, $menu, price: 2000);
+        $tax = $restaurant->taxes()->create([
+            'key' => 'gst', 'label' => 'GST', 'rate_basis_points' => 500, 'active' => true, 'position' => 0,
+        ]);
+        $field = $restaurant->receiptFields()->create([
+            'key' => 'fssai', 'label' => 'FSSAI', 'value' => '12345678901234', 'active' => true, 'position' => 0,
+        ]);
+        $restaurant->forceFill([
+            'receipt_tax_mode' => 'exclusive',
+            'receipt_profile' => [
+                'legal_name' => 'Harbor Foods LLP', 'GSTIN' => '22AAAAA0000A1Z5',
+                'supplier_address' => 'Mumbai', 'state_code' => '27',
+            ],
+        ])->save();
+        $token = Str::random(64);
+
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->input($menu, $table, $dish, $token))
+            ->assertRedirect('/o/'.$token);
+
+        $order = RestaurantOrder::query()->with(['taxes', 'lines'])->sole();
+        $taxSnapshot = $order->taxes->sole();
+        $this->assertSame('exclusive', $order->tax_mode);
+        $this->assertSame(2000, $order->subtotal_minor);
+        $this->assertSame(100, $order->tax_total_minor);
+        $this->assertSame(2100, $order->grand_total_minor);
+        $this->assertSame(2100, $order->total_minor);
+        $this->assertSame('GST', $taxSnapshot->label);
+        $this->assertSame(100, $taxSnapshot->amount_minor);
+        $this->assertSame([['key' => 'fssai', 'label' => 'FSSAI', 'value' => '12345678901234']], $order->receipt_fields_snapshot);
+        $this->assertSame('22AAAAA0000A1Z5', $order->invoice_profile_snapshot['GSTIN']);
+
+        $tax->update(['label' => 'Updated GST', 'rate_basis_points' => 1800]);
+        $field->update(['value' => 'changed']);
+        $restaurant->forceFill(['receipt_profile' => ['legal_name' => 'Changed business']])->save();
+        $this->assertSame('GST', $order->fresh()->taxes->sole()->label);
+        $this->assertSame(100, $order->fresh()->taxes->sole()->amount_minor);
+        $this->assertSame('12345678901234', $order->fresh()->receipt_fields_snapshot[0]['value']);
+        $this->assertSame('Harbor Foods LLP', $order->fresh()->invoice_profile_snapshot['legal_name']);
+    }
+
+    public function test_saved_tax_settings_do_not_change_orders_when_receipts_are_not_entitled(): void
+    {
+        [$restaurant, $menu, $table] = $this->restaurantWithOrdering();
+        [, $dish] = $this->dish($restaurant, $menu, price: 2000);
+        $restaurant->taxes()->create([
+            'key' => 'gst', 'label' => 'GST', 'rate_basis_points' => 500, 'active' => true, 'position' => 0,
+        ]);
+        $restaurant->receiptFields()->create([
+            'key' => 'note', 'label' => 'Note', 'value' => 'Thanks', 'active' => true, 'position' => 0,
+        ]);
+        $restaurant->forceFill([
+            'receipt_tax_mode' => 'exclusive',
+            'receipt_profile' => ['gstin' => '22AAAAA0000A1Z5'],
+        ])->save();
+        $token = Str::random(64);
+
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->input($menu, $table, $dish, $token))
+            ->assertRedirect('/o/'.$token);
+
+        $order = RestaurantOrder::query()->with('taxes')->sole();
+        $this->assertSame(2000, $order->subtotal_minor);
+        $this->assertSame(2000, $order->total_minor);
+        $this->assertSame(0, $order->tax_total_minor);
+        $this->assertTrue($order->taxes->isEmpty());
+        $this->assertSame([], $order->receipt_fields_snapshot);
+        $this->assertSame([], $order->invoice_profile_snapshot);
     }
 
     public function test_repeating_the_same_request_token_returns_the_existing_order_without_duplicate_lines(): void
@@ -186,17 +289,21 @@ class RestaurantGuestOrderTest extends TestCase
     }
 
     /** @return array{Restaurant, Menu, RestaurantTable} */
-    private function restaurantWithOrdering(string $slug = 'harbor-order', bool $enabled = true): array
-    {
+    private function restaurantWithOrdering(
+        string $slug = 'harbor-order',
+        bool $enabled = true,
+        bool $receiptsEnabled = false,
+    ): array {
         $plan = RestaurantPlan::factory()->create(['features' => [
             'table_management' => true,
             'guest_ordering' => true,
+            'order_receipts' => $receiptsEnabled,
         ]]);
         $restaurant = Restaurant::create(['name' => ucfirst($slug), 'slug' => $slug, 'published_at' => now()]);
         $restaurant->plan()->associate($plan);
         $restaurant->restaurant_plan_snapshot = $plan->assignmentSnapshot();
         $restaurant->feature_preferences = $enabled
-            ? ['table_management' => true, 'guest_ordering' => true]
+            ? ['table_management' => true, 'guest_ordering' => true, 'order_receipts' => $receiptsEnabled]
             : ['table_management' => false, 'guest_ordering' => false];
         $restaurant->save();
         $menu = $restaurant->defaultMenu;

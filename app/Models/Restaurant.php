@@ -24,6 +24,7 @@ class Restaurant extends Model
             'theme_published' => 'array',
             'restaurant_plan_snapshot' => 'array',
             'feature_preferences' => 'array',
+            'receipt_profile' => 'array',
             'plan_expires_at' => 'datetime',
             'published_at' => 'datetime',
         ];
@@ -131,6 +132,16 @@ class Restaurant extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(RestaurantOrder::class);
+    }
+
+    public function taxes(): HasMany
+    {
+        return $this->hasMany(RestaurantTax::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function receiptFields(): HasMany
+    {
+        return $this->hasMany(RestaurantReceiptField::class)->orderBy('position')->orderBy('id');
     }
 
     public function menus(): HasMany

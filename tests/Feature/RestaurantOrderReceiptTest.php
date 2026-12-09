@@ -50,7 +50,7 @@ class RestaurantOrderReceiptTest extends TestCase
         $this->assertStringContainsString($oldRestaurantName, $guestPdf);
         $this->assertStringContainsString($oldMenuName, $guestPdf);
         $this->assertStringContainsString('Paneer Tikka - Large', $guestPdf);
-        $this->assertMatchesRegularExpression('/Placed:.*(?:UTC|IST)/', $guestPdf);
+        $this->assertMatchesRegularExpression('/Date:.*(?:UTC|IST)/', $guestPdf);
         $this->assertStringContainsString('INR 1,23,456.78', $guestPdf);
         $this->assertStringContainsString('INR 61,728.39', $guestPdf);
         $this->assertStringNotContainsString('INR 99,999.99', $guestPdf);
@@ -64,6 +64,22 @@ class RestaurantOrderReceiptTest extends TestCase
         $this->actingAs($owner)->get(route('restaurant-orders.receipt', [$restaurant->slug, $order->id]))
             ->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'attachment; filename="tableleaf-receipt-'.$order->order_number.'.pdf"');
+        $staffPng = $this->actingAs($owner)
+            ->get(route('restaurant-orders.receipt-format', [$restaurant->slug, $order->id, 'png']))
+            ->assertOk()->assertHeader('Content-Type', 'image/png')->getContent();
+        $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", $staffPng);
+        $this->actingAs($owner)->get(route('restaurant-orders.receipt-format', [$restaurant->slug, $order->id, 'svg']))
+            ->assertOk()->assertHeader('Content-Type', 'image/svg+xml')->assertSee('<svg', false);
+
+        $png = $this->get('/o/'.$token.'/receipt.png')->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Content-Disposition', 'attachment; filename="tableleaf-receipt-'.$order->order_number.'.png"')
+            ->getContent();
+        $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", $png);
+        $this->get('/o/'.$token.'/receipt.svg')->assertOk()
+            ->assertHeader('Content-Type', 'image/svg+xml')
+            ->assertSee('<svg', false)
+            ->assertSee('ORDER / TAX RECEIPT', false);
     }
 
     public function test_receipt_routes_enforce_grant_opt_in_and_active_plan_term(): void
@@ -160,9 +176,9 @@ class RestaurantOrderReceiptTest extends TestCase
 
         $pdf = $this->get('/o/'.$token.'/receipt.pdf')->assertOk()->getContent();
         preg_match_all('/\/Type \/Page\b/', $pdf, $matches);
-        $this->assertGreaterThan(1, count($matches[0]));
-        $this->assertStringContainsString('Long line 1 with details for a family sized serving', $pdf);
-        $this->assertStringContainsString('Long line 90 with details for a family sized serving', $pdf);
+        $this->assertCount(1, $matches[0]);
+        $this->assertStringContainsString('Long line 1 with details for a', $pdf);
+        $this->assertStringContainsString('Long line 90 with details for a', $pdf);
     }
 
     public function test_non_latin_snapshot_names_receive_core_font_safe_contextual_fallbacks(): void
@@ -180,6 +196,38 @@ class RestaurantOrderReceiptTest extends TestCase
         $this->assertStringContainsString('Table: Table', $pdf);
         $this->assertStringContainsString('Menu: Menu', $pdf);
         $this->assertStringContainsString('Menu item', $pdf);
+    }
+
+    public function test_thermal_receipt_renders_snapshotted_tax_and_business_fields(): void
+    {
+        [$restaurant, $order, , $token] = $this->receiptOrder();
+        $order->forceFill([
+            'invoice_profile_snapshot' => [
+                'legal_name' => 'Snapshot Foods LLP',
+                'gstin' => '22AAAAA0000A1Z5',
+                'supplier_address' => 'Mumbai',
+            ],
+            'receipt_fields_snapshot' => [['label' => 'FSSAI', 'value' => '12345678901234']],
+        ])->save();
+        $order->taxes()->create([
+            'restaurant_id' => $restaurant->id,
+            'key' => 'cgst',
+            'label' => 'CGST',
+            'rate_basis_points' => 250,
+            'taxable_minor' => 10000,
+            'amount_minor' => 250,
+        ]);
+
+        $pdf = $this->get('/o/'.$token.'/receipt.pdf')->assertOk()->getContent();
+
+        $this->assertStringContainsString('ORDER / TAX RECEIPT', $pdf);
+        $this->assertStringContainsString('Snapshot Foods LLP', $pdf);
+        $this->assertStringContainsString('GSTIN: 22AAAAA0000A1Z5', $pdf);
+        $this->assertStringContainsString('CGST \\(2.50%\\)', $pdf);
+        $this->assertStringContainsString('Taxable: INR 100.00', $pdf);
+        $this->assertStringContainsString('Tax: INR 2.50', $pdf);
+        $this->assertStringContainsString('FSSAI: 12345678901234', $pdf);
+        $this->assertStringContainsString('TOTAL: INR 1,23,456.78', $pdf);
     }
 
     /** @return array{Restaurant, RestaurantOrder, User, string, Menu} */

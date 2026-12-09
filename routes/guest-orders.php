@@ -24,6 +24,11 @@ Route::get('/o/{requestToken}/receipt.pdf', [RestaurantOrderReceiptController::c
     ->middleware('throttle:30,1,guest-order-receipt:')
     ->name('guest-orders.receipt');
 
+Route::get('/o/{requestToken}/receipt.{format}', [RestaurantOrderReceiptController::class, 'guest'])
+    ->where(['requestToken' => '[A-Za-z0-9]{64}', 'format' => 'png|svg'])
+    ->middleware('throttle:30,1,guest-order-receipt:')
+    ->name('guest-orders.receipt-format');
+
 Route::middleware('auth:web')->prefix('app/manage/{slug}/orders')->name('restaurant-orders.')
     ->controller(RestaurantOrderWorkflowController::class)->group(function (): void {
         Route::get('/kitchen', 'kitchen')->name('kitchen');
@@ -34,4 +39,7 @@ Route::middleware('auth:web')->prefix('app/manage/{slug}/orders')->name('restaur
         Route::get('/{order}/receipt.pdf', [RestaurantOrderReceiptController::class, 'staff'])
             ->where('order', '[0-9]{1,18}')
             ->middleware('throttle:30,1,restaurant-order-receipt:')->name('receipt');
+        Route::get('/{order}/receipt.{format}', [RestaurantOrderReceiptController::class, 'staff'])
+            ->where(['order' => '[0-9]{1,18}', 'format' => 'png|svg'])
+            ->middleware('throttle:30,1,restaurant-order-receipt:')->name('receipt-format');
     });

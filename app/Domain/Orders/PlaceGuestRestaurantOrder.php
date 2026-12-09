@@ -19,6 +19,7 @@ class PlaceGuestRestaurantOrder
     public function __construct(
         private readonly PublicMenuVisibility $visibility,
         private readonly MenuAvailability $availability,
+        private readonly CalculateRestaurantOrderTaxes $calculateTaxes,
     ) {}
 
     /**
@@ -122,6 +123,18 @@ class PlaceGuestRestaurantOrder
                     ];
                 }
 
+                $receiptsEnabled = $currentRestaurant->serviceFeatureEnabled('order_receipts');
+                $taxMode = $receiptsEnabled ? ($currentRestaurant->receipt_tax_mode ?: 'inclusive') : 'inclusive';
+                $taxDefinitions = $receiptsEnabled
+                    ? $currentRestaurant->taxes()->where('active', true)->lockForUpdate()->get()
+                    : collect();
+                $taxCalculation = ($this->calculateTaxes)($subtotal, $taxMode, $taxDefinitions);
+                $receiptFields = $receiptsEnabled
+                    ? $currentRestaurant->receiptFields()->where('active', true)->lockForUpdate()->get()
+                        ->map(fn ($field): array => ['key' => $field->key, 'label' => $field->label, 'value' => $field->value])
+                        ->all()
+                    : [];
+
                 $order = $currentRestaurant->orders()->create([
                     'restaurant_table_id' => $table->id,
                     'menu_id' => $menu->id,
@@ -133,10 +146,19 @@ class PlaceGuestRestaurantOrder
                     'table_name' => $table->name,
                     'currency' => $currentRestaurant->currency,
                     'subtotal_minor' => $subtotal,
-                    'total_minor' => $subtotal,
+                    'total_minor' => $taxCalculation['grand_total_minor'],
+                    'tax_mode' => $taxMode,
+                    'tax_total_minor' => $taxCalculation['tax_total_minor'],
+                    'grand_total_minor' => $taxCalculation['grand_total_minor'],
+                    'receipt_fields_snapshot' => $receiptFields,
+                    'invoice_profile_snapshot' => $receiptsEnabled ? ($currentRestaurant->receipt_profile ?? []) : [],
                     'placed_at' => now(),
                 ]);
                 $order->lines()->createMany($lines);
+                $order->taxes()->createMany(array_map(
+                    fn (array $tax): array => ['restaurant_id' => $currentRestaurant->id, ...$tax],
+                    $taxCalculation['taxes'],
+                ));
 
                 return $order;
             }, 3);
