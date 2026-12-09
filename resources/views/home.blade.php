@@ -27,12 +27,9 @@
             </a>
 
             <nav class="saas-navigation" aria-label="Account navigation">
-                <a class="saas-nav-link saas-platform-link" href="{{ route('filament.platform.auth.login') }}">Platform admin</a>
-                <a class="saas-nav-link saas-restaurant-link" href="{{ route('filament.restaurant.auth.login') }}"><span class="saas-desktop-label">Restaurant sign in</span><span class="saas-mobile-label">Sign in</span></a>
+                <a class="saas-button saas-button-small saas-restaurant-link" href="{{ route('filament.restaurant.auth.login') }}"><span class="saas-desktop-label">Restaurant sign in</span><span class="saas-mobile-label">Sign in</span></a>
                 @if (config('platform.public_registration_enabled'))
                     <a class="saas-button saas-button-small" href="{{ route('restaurant.registration.create') }}">Start free</a>
-                @else
-                    <a class="saas-button saas-button-small" href="{{ route('filament.restaurant.auth.login') }}">Restaurant sign in</a>
                 @endif
             </nav>
         </div>
@@ -121,7 +118,6 @@
                 <small>© {{ now()->year }} Tableleaf. Made for memorable meals.</small>
             </div>
             <nav class="saas-footer-links" aria-label="Footer navigation">
-                <a href="{{ route('filament.platform.auth.login') }}">Platform admin</a>
                 <a href="{{ route('filament.restaurant.auth.login') }}">Restaurant sign in</a>
                 @if (config('platform.public_registration_enabled'))
                     <a href="{{ route('restaurant.registration.create') }}">Register a restaurant</a>

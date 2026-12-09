@@ -507,10 +507,6 @@
         gap: .65rem;
     }
 
-    .saas-platform-link {
-        display: none;
-    }
-
     .saas-restaurant-link {
         font-size: .76rem;
         white-space: nowrap;
