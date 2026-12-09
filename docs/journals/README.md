@@ -29,5 +29,6 @@ The [release roadmap](../roadmap.md) defines scope and release gates. Every spri
 | 21. Secure guest order placement | Pushed | [Sprint 21](sprint-21-guest-order-placement.md) · [1f24722](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/1f24722) |
 | 22. Kitchen workflow and guest item tracking | Pushed | [Sprint 22](sprint-22-kitchen-workflow.md) · [13385d7](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/13385d7) |
 | 23. Order receipts and final QA | Pushed | [Sprint 23](sprint-23-order-receipts-and-final-qa.md) · [3f01741](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/3f01741) |
+| 24. Configurable restaurant tax and thermal receipts | Pushed | [Sprint 24](sprint-24-configurable-tax-and-thermal-receipts.md) · [a8c04eb](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/a8c04eb) |
 
 A handoff includes the feature entry points, changed schema or configuration, commands and results, and remaining work. A reviewer records the final disposition of each risk before release.
