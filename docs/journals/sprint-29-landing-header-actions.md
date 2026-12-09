@@ -36,4 +36,4 @@ Remove duplicate sign-in actions and simplify access links on the SaaS landing p
 - `vendor/bin/pint --dirty --format agent`: passed.
 - `git diff --check`: passed.
 
-Implementation commit: pending push.
+Implementation commits: [`53c3506`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/53c3506) and [`dd742fd`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/dd742fd), pushed to `main`.
