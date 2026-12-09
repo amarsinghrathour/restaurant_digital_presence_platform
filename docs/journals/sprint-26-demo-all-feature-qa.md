@@ -51,4 +51,12 @@ The demo premium plan is never created in production because the seeder aborts o
 
 The local demo currently has no restaurant team members. Authenticated restaurant behavior is covered by feature tests, but a live signed-in browser walkthrough of the demo workspace could not be performed without a demo owner account. No default or guessable account was created. The public demo page and customer QR entry were checked over local HTTP; this work did not perform a pixel-level browser screenshot review.
 
+### Follow-up: existing test restaurant
+
+- Read-only local DB inspection found `QA Restaurant` (`qa-restaurant`) with one verified owner account, a password hash, Starter plan, and no published public site. Member email and password were not inspected or changed.
+- Its public menu is unpublished by design, so customer testing remains on `tableleaf-demo`.
+- Independent QA confirmed the existing feature tests use isolated test users and cover the restaurant workspace, service opt-ins, tables, QR codes, ordering, kitchen status, receipts, and receipt settings without using the stored account.
+- Focused MySQL 8.4.11 authenticated restaurant/customer suite: **68 tests / 710 assertions passed**, including panel login state and workspace navigation.
+- No application defect was found. A live login requires the owner’s existing credentials and an authenticated browser session; none were provided to this walkthrough, so no password reset or impersonation was attempted.
+
 Implementation commit: [`b8fb3d2`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/b8fb3d2), pushed to `main`.
