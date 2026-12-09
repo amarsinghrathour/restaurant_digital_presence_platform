@@ -33,4 +33,4 @@ Fix the oversized vertical restaurant showcase imagery reported on desktop and p
 
 - Food imagery uses `object-fit: cover`; portions near the image edges may be cropped to preserve the landscape card shape.
 
-Implementation commit: pending push.
+Implementation commit: [`ddff037`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/ddff037), pushed to `main`.
