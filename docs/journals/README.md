@@ -31,5 +31,6 @@ The [release roadmap](../roadmap.md) defines scope and release gates. Every spri
 | 23. Order receipts and final QA | Pushed | [Sprint 23](sprint-23-order-receipts-and-final-qa.md) · [3f01741](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/3f01741) |
 | 24. Configurable restaurant tax and thermal receipts | Pushed | [Sprint 24](sprint-24-configurable-tax-and-thermal-receipts.md) · [a8c04eb](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/a8c04eb) |
 | 25. MySQL-only local test workflow | Pushed | [Sprint 25](sprint-25-mysql-only-testing.md) · [906a9ef](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/906a9ef) |
+| 26. Demo restaurant all-feature plan and QA walkthrough | In progress | [Sprint 26](sprint-26-demo-all-feature-qa.md) |
 
 A handoff includes the feature entry points, changed schema or configuration, commands and results, and remaining work. A reviewer records the final disposition of each risk before release.
