@@ -43,4 +43,4 @@ Bring the Tableleaf product landing page in line with the supplied Stitch deskto
 - Google Fonts use network loading with system fallbacks; typography may differ when the restaurant visitor has no network access.
 - The registration URL prefix currently names `tableleaf.co`; update it if the production host changes before launch.
 
-Implementation commit: pending push.
+Implementation commit: [`76bdd82`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/76bdd82), pushed to `main`.
