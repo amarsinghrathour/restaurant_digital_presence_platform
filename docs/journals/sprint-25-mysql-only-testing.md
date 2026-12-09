@@ -28,4 +28,4 @@ Make MySQL 8.4 the enforced test engine for this repository, default PHPUnit to 
 - Full PHPUnit suite on MySQL 8.4.11: **227 tests / 2,270 assertions passed**.
 - `vendor/bin/pint --dirty --format agent`, `php -l tests/TestCase.php`, PHPUnit XML parsing, and `git diff --check` passed.
 - Independent QA disposition: `/root/mysql_rule_qa` passed. Confirmed MySQL 8.4 isolation, CI environment overrides, and that the connection/schema/version guard runs before migration traits. No blocker.
-- Implementation commit and push: pending.
+- Implementation and rule commit pushed: [`906a9ef`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/906a9ef).
