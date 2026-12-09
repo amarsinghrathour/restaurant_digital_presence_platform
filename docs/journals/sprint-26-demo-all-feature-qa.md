@@ -51,4 +51,4 @@ The demo premium plan is never created in production because the seeder aborts o
 
 The local demo currently has no restaurant team members. Authenticated restaurant behavior is covered by feature tests, but a live signed-in browser walkthrough of the demo workspace could not be performed without a demo owner account. No default or guessable account was created. The public demo page and customer QR entry were checked over local HTTP; this work did not perform a pixel-level browser screenshot review.
 
-Implementation commit: pending.
+Implementation commit: [`b8fb3d2`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/b8fb3d2), pushed to `main`.
