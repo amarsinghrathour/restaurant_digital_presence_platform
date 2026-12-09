@@ -23,7 +23,7 @@
         <label>
             Menu URL name
             <small id="slug-hint">Use lowercase letters, numbers and single hyphens. For example, green-room.</small>
-            <input name="slug" value="{{ old('slug') }}" required maxlength="100" aria-describedby="slug-hint"
+            <input name="slug" value="{{ old('slug', $suggestedSlug ?? '') }}" required maxlength="100" aria-describedby="slug-hint"
                 autocomplete="off" spellcheck="false" autocapitalize="none">
         </label>
 

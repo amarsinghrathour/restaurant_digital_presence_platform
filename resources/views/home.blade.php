@@ -3,29 +3,132 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Manage your restaurant’s digital menu and share it with a QR code.">
-    <title>Tableleaf — QR menus for restaurants</title>
-    <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
+    <meta name="description" content="Build a branded restaurant website, manage your menu and share it with a table-ready QR code using Tableleaf.">
+    <meta name="theme-color" content="#fbf9f4">
+    <title>Tableleaf — Your restaurant’s digital identity</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/saas-landing.css') }}">
 </head>
-<body class="landing">
-<header class="landing-nav">
-    <a class="wordmark" href="{{ route('home') }}">Tableleaf</a>
-    <nav aria-label="Sign in"><a href="{{ url('/platform/login') }}">Platform admin</a><a href="{{ url('/app/login') }}">Restaurant sign in</a></nav>
-</header>
-<main class="landing-hero">
-    <div>
-        <h1>Your menu,<br>ready to scan.</h1>
-        <p>Update dishes, prices and availability in one place. Give guests a menu that feels like your restaurant, right on their phones.</p>
-        <a class="landing-cta" href="{{ url('/app/login') }}">Open restaurant workspace</a>
-        <a class="landing-signup" href="{{ route('restaurant.registration.create') }}">Register your restaurant</a>
-    </div>
-    <div class="sample-menu" aria-hidden="true">
-        <span>THE GREEN ROOM</span>
-        <strong>Lunch menu</strong>
-        <div><span>Roasted tomato toast</span><span>₹240</span></div>
-        <div><span>Herb & lemon salad</span><span>₹320</span></div>
-        <div><span>Honey citrus cake</span><span>₹190</span></div>
-    </div>
-</main>
+<body class="saas-landing">
+<a class="saas-skip-link" href="#main-content">Skip to content</a>
+<div class="saas-page">
+    <header class="saas-header">
+        <div class="saas-container saas-header-inner">
+            <a class="saas-brand" href="{{ route('home') }}" aria-label="Tableleaf home">
+                <span class="saas-brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        <path d="M19.3 4.7c-6.5-.4-11.8 1.1-14.1 4.9-1.8 3 .1 6.4 3.5 6.5 4.7.2 8.3-4.6 10.6-11.4Z" fill="currentColor"/>
+                        <path d="M5.5 19.2c2.6-4.7 6.4-8.2 11.1-10.6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
+                    </svg>
+                </span>
+                <span>Tableleaf</span>
+            </a>
+
+            <nav class="saas-navigation" aria-label="Account navigation">
+                <a class="saas-nav-link saas-platform-link" href="{{ route('filament.platform.auth.login') }}">Platform admin</a>
+                <a class="saas-nav-link saas-restaurant-link" href="{{ route('filament.restaurant.auth.login') }}"><span class="saas-desktop-label">Restaurant sign in</span><span class="saas-mobile-label">Sign in</span></a>
+                @if (config('platform.public_registration_enabled'))
+                    <a class="saas-button saas-button-small" href="{{ route('restaurant.registration.create') }}">Start free</a>
+                @else
+                    <a class="saas-button saas-button-small" href="{{ route('filament.restaurant.auth.login') }}">Restaurant sign in</a>
+                @endif
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content" class="saas-container saas-main">
+        <section class="saas-hero" aria-labelledby="saas-hero-title">
+            <div class="saas-hero-copy">
+                <p class="saas-eyebrow">Restaurant websites · QR menus · Table service</p>
+                <h1 id="saas-hero-title">Your restaurant’s QR identity, live in minutes.</h1>
+                <p class="saas-hero-description">Bring your menu, restaurant story and table QR codes together in a polished online home guests can open on any phone.</p>
+
+                @if (config('platform.public_registration_enabled'))
+                    <form class="saas-claim-form" method="get" action="{{ route('restaurant.registration.create') }}">
+                        <label class="saas-claim-field" for="restaurant-slug">
+                            <span class="saas-claim-prefix" aria-hidden="true">tableleaf.co/r/</span>
+                            <span class="saas-visually-hidden">Choose your restaurant menu URL</span>
+                            <input id="restaurant-slug" name="slug" type="text" placeholder="your-restaurant" maxlength="100"
+                                pattern="[a-z0-9]+(?:-[a-z0-9]+)*" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                        </label>
+                        <button class="saas-button saas-claim-button" type="submit">Claim &amp; register</button>
+                    </form>
+                @else
+                    <div class="saas-registration-closed">
+                        <a class="saas-button saas-claim-button" href="{{ route('filament.restaurant.auth.login') }}">Restaurant sign in</a>
+                        <p>New restaurant registration is currently by invitation. Sign in to open your existing workspace.</p>
+                    </div>
+                @endif
+
+                <div class="saas-hero-links">
+                    <a href="{{ route('filament.restaurant.auth.login') }}">Open existing workspace</a>
+                    <span class="saas-link-separator" aria-hidden="true">·</span>
+                    @if (config('platform.public_registration_enabled'))
+                        <span>Start with the Starter plan · No payment setup required</span>
+                    @else
+                        <span>Invitation-only pilot · Restaurant sign-in is open</span>
+                    @endif
+                </div>
+            </div>
+
+            <div class="saas-showcase" aria-label="Restaurant storefront examples">
+                <article class="saas-showcase-card">
+                    <img src="{{ asset('images/demo/dish-tandoori-lamb.jpg') }}" alt="Tandoori lamb chops from the Modern Indian sample menu" width="1254" height="1254" fetchpriority="high">
+                    <div class="saas-showcase-copy">
+                        <span class="saas-showcase-kicker">Theme 01 · Modern Indian</span>
+                        <h2>Zayka Studio</h2>
+                        <p>Bold dish photography and clear course navigation.</p>
+                    </div>
+                </article>
+
+                <article class="saas-showcase-card">
+                    <img src="{{ asset('images/demo/tableleaf-demo-food.png') }}" alt="A sample spread of Indian restaurant dishes" width="1536" height="1024" loading="lazy">
+                    <div class="saas-showcase-copy">
+                        <span class="saas-showcase-kicker saas-showcase-kicker-copper">Theme 02 · Garden bistro</span>
+                        <h2>The Green Room</h2>
+                        <p>Editorial menu rows with familiar rupee pricing.</p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="saas-steps" aria-label="How Tableleaf works">
+            <article class="saas-step">
+                <span class="saas-step-number">Step 01</span>
+                <h2>Set up your restaurant</h2>
+                <p>Choose a menu link, add your details and shape your storefront.</p>
+            </article>
+            <article class="saas-step">
+                <span class="saas-step-number">Step 02</span>
+                <h2>Build your menu</h2>
+                <p>Organize dishes, prices and availability in your workspace.</p>
+            </article>
+            <article class="saas-step">
+                <span class="saas-step-number">Step 03</span>
+                <h2>Share your QR code</h2>
+                <p>Print table codes and let guests open your menu in a scan.</p>
+            </article>
+        </section>
+    </main>
+
+    <footer class="saas-footer">
+        <div class="saas-container saas-footer-inner">
+            <div class="saas-footer-branding">
+                <a href="{{ route('home') }}">Tableleaf</a>
+                <p>Restaurant identity and QR menu platform</p>
+                <small>© {{ now()->year }} Tableleaf. Made for memorable meals.</small>
+            </div>
+            <nav class="saas-footer-links" aria-label="Footer navigation">
+                <a href="{{ route('filament.platform.auth.login') }}">Platform admin</a>
+                <a href="{{ route('filament.restaurant.auth.login') }}">Restaurant sign in</a>
+                @if (config('platform.public_registration_enabled'))
+                    <a href="{{ route('restaurant.registration.create') }}">Register a restaurant</a>
+                @endif
+            </nav>
+        </div>
+    </footer>
+</div>
 </body>
 </html>

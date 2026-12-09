@@ -25,11 +25,16 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RestaurantRegistrationController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->ensurePublicRegistrationEnabled();
 
-        return view('registration.create');
+        $requestedSlug = $request->query('slug');
+        $suggestedSlug = is_string($requestedSlug) && strlen($requestedSlug) <= 100
+            ? Str::slug($requestedSlug)
+            : '';
+
+        return view('registration.create', compact('suggestedSlug'));
     }
 
     public function store(Request $request): RedirectResponse

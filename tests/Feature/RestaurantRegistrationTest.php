@@ -63,6 +63,20 @@ class RestaurantRegistrationTest extends TestCase
         $this->actingAs($owner, 'web')->get('/app')->assertOk();
     }
 
+    public function test_registration_page_prefills_a_suggested_slug_from_the_landing_page(): void
+    {
+        $this->get(route('restaurant.registration.create', ['slug' => 'Green Room Bistro']))
+            ->assertOk()
+            ->assertSee('name="slug" value="green-room-bistro"', false);
+    }
+
+    public function test_registration_page_ignores_overlong_slug_suggestions(): void
+    {
+        $this->get(route('restaurant.registration.create', ['slug' => str_repeat('a', 101)]))
+            ->assertOk()
+            ->assertSee('name="slug" value=""', false);
+    }
+
     public function test_altered_and_expired_registration_links_cannot_confirm(): void
     {
         Notification::fake();
