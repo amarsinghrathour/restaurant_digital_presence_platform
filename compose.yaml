@@ -17,5 +17,21 @@ services:
       retries: 12
       start_period: 30s
 
+  mysql-test:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: tableleaf_test
+      MYSQL_USER: tableleaf_test
+      MYSQL_PASSWORD: tableleaf_local_test_only
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
 volumes:
   mysql-data:

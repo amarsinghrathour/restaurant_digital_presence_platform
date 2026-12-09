@@ -67,11 +67,25 @@ Owners and managers can invite staff from the restaurant workspace. Managers can
 
 ## Verify
 
+Tests use MySQL 8.4 and the dedicated `tableleaf_test` database. Never point tests at the application `tableleaf` database because `RefreshDatabase` can drop its tables. The application database stays in `sas-qr-menu-mysql-1` on `127.0.0.1:3306`; tests use a separate disposable service/container `sas-qr-menu-mysql-test-1` on `127.0.0.1:3307`.
+
+Start the isolated test service with:
+
+```sh
+docker compose up -d --wait mysql-test
+```
+
+The test service creates its own `tableleaf_test` schema and local-only test account. It has no persistent volume and does not require app database or administrator credentials. CI supplies its own isolated MySQL service and credentials. Verify the test connection before running the suite:
+
+```sh
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3307 DB_DATABASE=tableleaf_test DB_USERNAME=tableleaf_test DB_PASSWORD=tableleaf_local_test_only php artisan db:show --database=mysql --no-interaction
+```
+
 ```sh
 php artisan test
 ```
 
-Tests default to in-memory SQLite. To verify against MySQL, create a dedicated `tableleaf_test` database and give a test user access only to that database. Run the suite with `DB_CONNECTION=mysql DB_DATABASE=tableleaf_test DB_USERNAME=tableleaf_test php artisan test` and set the test user’s `DB_PASSWORD` in the command environment. The suite uses `RefreshDatabase`, which can drop tables in the configured test database.
+`phpunit.xml` defaults to MySQL and `tableleaf_test`; CI environment variables can provide the dedicated MySQL endpoint and test credentials. TestCase rejects non-MySQL engines, MySQL versions other than 8.4, and any schema other than `tableleaf_test` before Laravel's database-refreshing traits run.
 
 ## Implementation scope
 

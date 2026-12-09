@@ -130,3 +130,12 @@ For every software engineering problem, bug fix, UI correction, or feature in th
 - Finish and verify each stage before committing or pushing it. When a remote repository is configured and the user has authorized the project's ongoing push workflow, push every completed stage and update its journal with the resulting commit.
 - Do not report a stage complete while its required implementation, review, QA, or journal entry remains outstanding. State any concrete blocker and its cause.
 - Keep backend interfaces Laravel and Blade based. Do not add a separate React or other SPA frontend. Do not introduce Node as a runtime requirement; use it only when a project build step specifically requires it.
+
+## Mandatory MySQL test workflow
+
+- Run every Laravel PHPUnit test against MySQL 8.4. Do not use SQLite or MariaDB for test verification unless the user explicitly requests it.
+- The local app MySQL container is `sas-qr-menu-mysql-1` on `127.0.0.1:3306`. Never run tests against its `tableleaf` schema: `RefreshDatabase` and migration tests can drop tables.
+- Run local tests on the separate, disposable MySQL 8.4 service `sas-qr-menu-mysql-test-1` on `127.0.0.1:3307`; it owns only the `tableleaf_test` schema and test-only credentials. Start it with `docker compose up -d --wait mysql-test` when stopped.
+- Before testing, verify the test service is healthy and confirm the active connection uses MySQL 8.4 and database `tableleaf_test`. CI may override PHPUnit connection defaults with its isolated MySQL service.
+- Do not silently fall back to SQLite, MariaDB, or the app schema when the test service is unavailable; start the test service or state the concrete blocker.
+- Run the narrowest relevant suite on MySQL after each code change and the complete MySQL suite before finishing a stage. Record the engine, schema, command, and results in the sprint journal.
