@@ -342,7 +342,7 @@
 .saas-showcase-card img {
     display: block;
     width: 100%;
-    aspect-ratio: 1.25;
+    height: clamp(8rem, 13vw, 10rem);
     object-fit: cover;
 }
 
@@ -479,7 +479,7 @@
     }
 
     .saas-showcase-card img {
-        aspect-ratio: 1.7;
+        height: clamp(8rem, 18vw, 10rem);
     }
 }
 
@@ -619,7 +619,6 @@
         width: 5rem;
         height: 5rem;
         flex: 0 0 5rem;
-        aspect-ratio: 1;
         border-radius: .55rem;
     }
 
