@@ -1,3 +1,7 @@
+@php
+    $restaurantUser = auth()->guard('web')->user();
+    $hasRestaurantWorkspace = $restaurantUser?->restaurants()->exists() ?? false;
+@endphp
 <!doctype html>
 <html lang="en">
 <head>
@@ -27,8 +31,12 @@
             </a>
 
             <nav class="saas-navigation" aria-label="Account navigation">
-                <a class="saas-button saas-button-small saas-restaurant-link" href="{{ route('filament.restaurant.auth.login') }}"><span class="saas-desktop-label">Restaurant sign in</span><span class="saas-mobile-label">Sign in</span></a>
-                @if (config('platform.public_registration_enabled'))
+                @if ($hasRestaurantWorkspace)
+                    <a class="saas-button saas-button-small saas-restaurant-link" href="{{ route('workspace.overview') }}"><span class="saas-desktop-label">Open workspace</span><span class="saas-mobile-label">Workspace</span></a>
+                @else
+                    <a class="saas-button saas-button-small saas-restaurant-link" href="{{ route('filament.restaurant.auth.login') }}"><span class="saas-desktop-label">Restaurant sign in</span><span class="saas-mobile-label">Sign in</span></a>
+                @endif
+                @if (! $hasRestaurantWorkspace && config('platform.public_registration_enabled'))
                     <a class="saas-button saas-button-small" href="{{ route('restaurant.registration.create') }}">Start free</a>
                 @endif
             </nav>
@@ -42,7 +50,12 @@
                 <h1 id="saas-hero-title">Your restaurant’s QR identity, live in minutes.</h1>
                 <p class="saas-hero-description">Bring your menu, restaurant story and table QR codes together in a polished online home guests can open on any phone.</p>
 
-                @if (config('platform.public_registration_enabled'))
+                @if ($hasRestaurantWorkspace)
+                    <div class="saas-registration-closed">
+                        <a class="saas-button saas-claim-button" href="{{ route('workspace.overview') }}">Open workspace</a>
+                        <p>You’re signed in. Continue to your restaurant workspace.</p>
+                    </div>
+                @elseif (config('platform.public_registration_enabled'))
                     <form class="saas-claim-form" method="get" action="{{ route('restaurant.registration.create') }}">
                         <label class="saas-claim-field" for="restaurant-slug">
                             <span class="saas-claim-prefix" aria-hidden="true">tableleaf.co/r/</span>
@@ -59,15 +72,17 @@
                     </div>
                 @endif
 
-                <div class="saas-hero-links">
-                    <a href="{{ route('filament.restaurant.auth.login') }}">Open existing workspace</a>
-                    <span class="saas-link-separator" aria-hidden="true">·</span>
-                    @if (config('platform.public_registration_enabled'))
-                        <span>Start with the Starter plan · No payment setup required</span>
-                    @else
-                        <span>Invitation-only pilot · Restaurant sign-in is open</span>
-                    @endif
-                </div>
+                @if (! $hasRestaurantWorkspace)
+                    <div class="saas-hero-links">
+                        <a href="{{ route('filament.restaurant.auth.login') }}">Open existing workspace</a>
+                        <span class="saas-link-separator" aria-hidden="true">·</span>
+                        @if (config('platform.public_registration_enabled'))
+                            <span>Start with the Starter plan · No payment setup required</span>
+                        @else
+                            <span>Invitation-only pilot · Restaurant sign-in is open</span>
+                        @endif
+                    </div>
+                @endif
             </div>
 
             <div class="saas-showcase" aria-label="Restaurant storefront examples">
@@ -118,8 +133,12 @@
                 <small>© {{ now()->year }} Tableleaf. Made for memorable meals.</small>
             </div>
             <nav class="saas-footer-links" aria-label="Footer navigation">
-                <a href="{{ route('filament.restaurant.auth.login') }}">Restaurant sign in</a>
-                @if (config('platform.public_registration_enabled'))
+                @if ($hasRestaurantWorkspace)
+                    <a href="{{ route('workspace.overview') }}">Open workspace</a>
+                @else
+                    <a href="{{ route('filament.restaurant.auth.login') }}">Restaurant sign in</a>
+                @endif
+                @if (! $hasRestaurantWorkspace && config('platform.public_registration_enabled'))
                     <a href="{{ route('restaurant.registration.create') }}">Register a restaurant</a>
                 @endif
             </nav>

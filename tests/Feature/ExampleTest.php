@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Domain\Restaurants\RestaurantRole;
+use App\Models\Restaurant;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * A basic test example.
      */
@@ -47,5 +52,38 @@ class ExampleTest extends TestCase
         $headerNavigation = Str::before(Str::after($response->getContent(), '<nav class="saas-navigation"'), '</nav>');
 
         $this->assertSame(1, substr_count($headerNavigation, 'Restaurant sign in'));
+    }
+
+    public function test_signed_in_restaurant_user_sees_workspace_actions_instead_of_sign_in_actions(): void
+    {
+        config()->set('platform.public_registration_enabled', true);
+
+        $user = User::factory()->create();
+        $restaurant = Restaurant::create(['name' => 'Workspace Café', 'slug' => 'workspace-cafe']);
+        $restaurant->users()->attach($user, ['role' => RestaurantRole::Owner->value]);
+
+        $response = $this->actingAs($user, 'web')->get('/')->assertOk()
+            ->assertSee(route('workspace.overview'), false)
+            ->assertSee('Open workspace')
+            ->assertDontSee('Restaurant sign in')
+            ->assertDontSee('Open existing workspace')
+            ->assertDontSee('Start free')
+            ->assertDontSee('name="slug"', false)
+            ->assertDontSee(route('filament.restaurant.auth.login'), false);
+
+        $headerNavigation = Str::before(Str::after($response->getContent(), '<nav class="saas-navigation"'), '</nav>');
+
+        $this->assertSame(1, substr_count($headerNavigation, 'Open workspace'));
+        $this->assertSame(3, substr_count($response->getContent(), route('workspace.overview')));
+    }
+
+    public function test_platform_admin_session_does_not_show_restaurant_workspace_actions(): void
+    {
+        $platformAdmin = User::factory()->create(['is_platform_admin' => true]);
+
+        $this->actingAs($platformAdmin, 'platform')->get('/')->assertOk()
+            ->assertSee('Restaurant sign in')
+            ->assertDontSee('Open workspace')
+            ->assertDontSee('href="'.route('workspace.overview').'"', false);
     }
 }
