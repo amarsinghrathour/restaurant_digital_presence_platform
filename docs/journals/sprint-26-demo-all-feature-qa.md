@@ -57,6 +57,8 @@ The local demo currently has no restaurant team members. Authenticated restauran
 - Its public menu is unpublished by design, so customer testing remains on `tableleaf-demo`.
 - Independent QA confirmed the existing feature tests use isolated test users and cover the restaurant workspace, service opt-ins, tables, QR codes, ordering, kitchen status, receipts, and receipt settings without using the stored account.
 - Focused MySQL 8.4.11 authenticated restaurant/customer suite: **68 tests / 710 assertions passed**, including panel login state and workspace navigation.
-- No application defect was found. A live login requires the owner’s existing credentials and an authenticated browser session; none were provided to this walkthrough, so no password reset or impersonation was attempted.
+- No application defect was found. The in-app browser was opened at the QA workspace, but this tool session could not inspect its authenticated DOM. The owner password was not read or reset; automated workspace checks use isolated `actingAs` fixtures.
+- At the user's request, `qa-restaurant` was assigned the active `tableleaf-demo-premium` snapshot and all five restaurant opt-ins. The local transaction recorded `restaurant.plan_assigned` with `assigned_via=codex_local_qa` and a null actor because no platform-admin session was available; no account credentials were read or changed.
+- The test tenant remains unpublished and its empty catalog, tables, QR codes, and orders were left unchanged. The user can inspect the enabled service preferences in the already-open authenticated workspace; public ordering remains exercised on `tableleaf-demo`.
 
 Implementation commit: [`b8fb3d2`](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/b8fb3d2), pushed to `main`.
