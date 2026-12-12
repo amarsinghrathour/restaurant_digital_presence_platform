@@ -38,5 +38,5 @@ Add optional UPI QR collection to the existing premium table guest-ordering flow
 
 ## Release record
 
-- Implementation is ready to commit after final review.
-- Commit and push details will be recorded here once published to `origin/main`.
+- Feature commit: `5d84250` (`feat: add manual UPI guest checkout`).
+- Published to `origin/main`; push completed successfully on 2026-12-12.
