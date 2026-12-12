@@ -192,7 +192,11 @@
 .kitchen-line-quantity { display: inline-block; min-width: 2rem; color: var(--tableleaf-forest); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .kitchen-line-variant { margin: 0 0 .2rem 2rem; color: var(--tableleaf-muted); font-size: .78rem; }
 .kitchen-line-status { width: fit-content; }
-.kitchen-line-action { flex: 0 0 auto; margin: 0; }
+.kitchen-line-progress { display: flex; flex-wrap: wrap; gap: .2rem .45rem; margin: .25rem 0 0; color: var(--tableleaf-muted); font-size: .74rem; }
+.kitchen-line-progress strong { color: var(--tableleaf-text); font-variant-numeric: tabular-nums; }
+.kitchen-line-actions { display: flex; min-width: 0; flex: 0 1 auto; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
+.kitchen-line-action { display: flex; flex: 0 0 auto; align-items: center; gap: .35rem; margin: 0; }
+.kitchen-line-action .form-control { width: 4.5rem; min-width: 4.5rem; text-align: center; }
 .kitchen-line-action .btn { min-height: 2.7rem; font-size: .78rem; font-weight: 700; }
 .kitchen-line-complete { color: var(--tableleaf-muted); font-size: .78rem; font-weight: 700; }
 .kitchen-empty-state { display: grid; grid-column: 1 / -1; justify-items: center; gap: .5rem; padding: clamp(2rem, 8vw, 4rem) 1rem; border: 1px dashed var(--tableleaf-border); border-radius: var(--tableleaf-radius-lg); background: var(--tableleaf-surface); text-align: center; }
@@ -205,5 +209,6 @@
     .kitchen-order-grid { grid-template-columns: minmax(0, 1fr); }
     .kitchen-order-card { padding: .95rem; }
     .kitchen-order-line { align-items: flex-start; }
+    .kitchen-line-actions { justify-content: flex-start; }
     .kitchen-line-action .btn { min-height: 2.9rem; }
 }

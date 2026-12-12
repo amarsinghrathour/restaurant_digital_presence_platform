@@ -20,6 +20,7 @@ class PlaceGuestRestaurantOrder
         private readonly PublicMenuVisibility $visibility,
         private readonly MenuAvailability $availability,
         private readonly CalculateRestaurantOrderTaxes $calculateTaxes,
+        private readonly RestaurantOrderLineSelectionKey $lineSelectionKey,
     ) {}
 
     /**
@@ -107,7 +108,7 @@ class PlaceGuestRestaurantOrder
                     $quantity = $submittedLine['quantity'];
                     $lineTotal = $unitPrice * $quantity;
                     $subtotal += $lineTotal;
-                    $lines[] = [
+                    $line = [
                         'restaurant_id' => $currentRestaurant->id,
                         'menu_item_id' => $item->id,
                         'menu_item_variant_id' => $variant?->id,
@@ -116,11 +117,38 @@ class PlaceGuestRestaurantOrder
                         'item_name' => $item->name,
                         'variant_name' => $variant?->name,
                         'quantity' => $quantity,
+                        'submitted_quantity' => $quantity,
+                        'preparing_quantity' => 0,
+                        'ready_quantity' => 0,
+                        'served_quantity' => 0,
                         'unit_price_minor' => $unitPrice,
                         'line_total_minor' => $lineTotal,
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
+
+                    $selectionKey = $this->lineSelectionKey->make(
+                        $item->id,
+                        $variant?->id,
+                        $item->name,
+                        $variant?->name,
+                        $category->name,
+                        $unitPrice,
+                    );
+                    if (isset($lines[$selectionKey])) {
+                        $combinedQuantity = $lines[$selectionKey]['quantity'] + $quantity;
+                        if ($combinedQuantity > 10) {
+                            throw ValidationException::withMessages([
+                                'items.'.$index.'.quantity' => 'Choose no more than 10 of the same dish and serving size in one order.',
+                            ]);
+                        }
+
+                        $lines[$selectionKey]['quantity'] = $combinedQuantity;
+                        $lines[$selectionKey]['submitted_quantity'] = $combinedQuantity;
+                        $lines[$selectionKey]['line_total_minor'] = $unitPrice * $combinedQuantity;
+                    } else {
+                        $lines[$selectionKey] = $line;
+                    }
                 }
 
                 $receiptsEnabled = $currentRestaurant->serviceFeatureEnabled('order_receipts');
@@ -164,7 +192,7 @@ class PlaceGuestRestaurantOrder
                     'invoice_profile_snapshot' => $receiptsEnabled ? ($currentRestaurant->receipt_profile ?? []) : [],
                     'placed_at' => $placedAt,
                 ]);
-                $order->lines()->createMany($lines);
+                $order->lines()->createMany(array_values($lines));
                 $order->taxes()->createMany(array_map(
                     fn (array $tax): array => ['restaurant_id' => $currentRestaurant->id, ...$tax],
                     $taxCalculation['taxes'],

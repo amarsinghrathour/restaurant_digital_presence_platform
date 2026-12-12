@@ -23,49 +23,60 @@
         element.textContent = labels[status] || status.replaceAll('_', ' ');
     };
 
-    const setNextStatus = (line, status) => {
-        const form = line.querySelector('.kitchen-line-action');
-        const completed = line.querySelector('.kitchen-line-complete');
-        const nextStatus = statuses[statuses.indexOf(status) + 1];
-        const nextLabel = {
-            preparing: 'Start preparing',
-            ready: 'Mark ready',
-            served: 'Mark served',
-        }[nextStatus];
+    const getLineCounts = (line) => {
+        const quantity = Number(line.quantity) || 0;
+        const fallback = Object.fromEntries(statuses.map((status) => [status, status === line.status ? quantity : 0]));
 
-        if (nextStatus === 'served' && kitchen.dataset.canServe !== '1') {
-            if (form) {
-                form.hidden = true;
-            }
-            if (completed) {
-                completed.textContent = 'Waiting for waiter';
-            } else {
-                const message = document.createElement('span');
-                message.className = 'kitchen-line-complete';
-                message.textContent = 'Waiting for waiter';
-                line.append(message);
-            }
+        return Object.fromEntries(statuses.map((status) => [
+            status,
+            line[`${status}_quantity`] !== undefined && line[`${status}_quantity`] !== null
+                && Number.isInteger(Number(line[`${status}_quantity`]))
+                ? Number(line[`${status}_quantity`])
+                : fallback[status],
+        ]));
+    };
 
-            return;
+    const updateCountLabels = (root, counts) => {
+        root.querySelectorAll('[data-stage-count]').forEach((element) => {
+            element.textContent = String(counts[element.dataset.stageCount] || 0);
+        });
+    };
+
+    const updateKitchenLine = (element, line) => {
+        const counts = getLineCounts(line);
+        const quantity = Number(line.quantity) || 0;
+        const quantityLabel = element.querySelector('[data-line-quantity]');
+        if (quantityLabel) {
+            quantityLabel.textContent = `${quantity}×`;
         }
+        setBadge(element.querySelector('[data-line-status]'), line.status);
+        updateCountLabels(element, counts);
 
-        if (!nextStatus || !form) {
-            if (form) {
-                form.hidden = true;
+        element.querySelectorAll('[data-stage-action]').forEach((form) => {
+            const source = form.dataset.stageAction;
+            const count = counts[source] || 0;
+            const input = form.querySelector('[data-stage-quantity]');
+            form.hidden = count === 0;
+            if (input) {
+                input.max = String(Math.max(1, count));
+                input.value = String(Math.min(Math.max(1, Number(input.value) || 1), Math.max(1, count)));
             }
-            if (!completed) {
-                const message = document.createElement('span');
-                message.className = 'kitchen-line-complete';
-                message.textContent = 'Complete';
-                line.append(message);
+            const target = form.querySelector('[data-next-status]')?.value;
+            const targetLabel = labels[target] || target;
+            const button = form.querySelector('[data-next-status-button]');
+            if (button) {
+                button.textContent = `Move ${input?.value || 1} to ${targetLabel}`;
             }
-            return;
+        });
+
+        const waiterMessage = element.querySelector('[data-waiting-for-waiter]');
+        if (waiterMessage) {
+            waiterMessage.hidden = kitchen.dataset.canServe === '1' || counts.ready === 0;
         }
-
-        form.hidden = false;
-        form.querySelector('[data-next-status]').value = nextStatus;
-        form.querySelector('[data-next-status-button]').textContent = nextLabel;
-        completed?.remove();
+        const completeMessage = element.querySelector('.kitchen-line-complete:not([data-waiting-for-waiter])');
+        if (completeMessage) {
+            completeMessage.hidden = counts.served !== quantity || quantity === 0;
+        }
     };
 
     const refreshKitchen = (orders) => {
@@ -102,8 +113,7 @@
 
             lineElements.forEach((lineElement) => {
                 const line = byLineId.get(lineElement.dataset.lineId);
-                setBadge(lineElement.querySelector('[data-line-status]'), line.status);
-                setNextStatus(lineElement, line.status);
+                updateKitchenLine(lineElement, line);
             });
         });
     };
@@ -135,12 +145,26 @@
 
         lineElements.forEach((lineElement) => {
             const line = byLineId.get(lineElement.dataset.lineId);
+            const counts = getLineCounts(line);
             setBadge(lineElement.querySelector('[data-line-status]'), line.status);
+            updateCountLabels(lineElement, counts);
+            const quantity = Number(line.quantity) || 0;
+            const readiness = lineElement.querySelector('[data-line-readiness]');
+            if (readiness) {
+                readiness.textContent = counts.served === quantity
+                    ? `All ${quantity} served`
+                    : `${counts.ready}/${quantity} ready · ${counts.served} served`;
+            }
+            const name = lineElement.querySelector('[data-line-name]');
+            if (name) {
+                const variant = line.variant_name ? ` · ${line.variant_name}` : '';
+                name.textContent = `${quantity} × ${line.name}${variant}`;
+            }
             lineElement.querySelectorAll('[data-status-step]').forEach((step) => {
-                const stepIndex = statuses.indexOf(step.dataset.statusStep);
-                const currentIndex = statuses.indexOf(line.status);
-                step.classList.toggle('is-complete', stepIndex < currentIndex);
-                if (step.dataset.statusStep === line.status) {
+                const stage = step.dataset.statusStep;
+                step.classList.toggle('is-complete', counts[stage] === 0 && stage !== line.status);
+                step.classList.toggle('is-current', counts[stage] > 0);
+                if (stage === line.status) {
                     step.setAttribute('aria-current', 'step');
                 } else {
                     step.removeAttribute('aria-current');
@@ -201,6 +225,19 @@
     if (!kitchen && !tracking) {
         return;
     }
+
+    document.addEventListener('input', (event) => {
+        const input = event.target.closest('[data-stage-quantity]');
+        if (!input) {
+            return;
+        }
+
+        const target = input.form?.querySelector('[data-next-status]')?.value;
+        const button = input.form?.querySelector('[data-next-status-button]');
+        if (button) {
+            button.textContent = `Move ${input.value || 1} to ${labels[target] || target}`;
+        }
+    });
 
     poll();
     window.setInterval(poll, 5000);

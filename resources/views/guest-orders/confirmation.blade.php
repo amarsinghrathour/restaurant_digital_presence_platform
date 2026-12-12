@@ -137,14 +137,23 @@
                 <p class="guest-order-tracking-note" data-guest-order-live role="status" aria-live="polite">Item statuses refresh automatically every 5 seconds.</p>
                 <ol class="guest-order-tracking-lines" aria-label="Live status by item">
                     @foreach ($order->lines as $line)
+                        @php
+                            $lineCounts = [
+                                'submitted' => $line->submitted_quantity ?? ($line->status === 'submitted' ? $line->quantity : 0),
+                                'preparing' => $line->preparing_quantity ?? ($line->status === 'preparing' ? $line->quantity : 0),
+                                'ready' => $line->ready_quantity ?? ($line->status === 'ready' ? $line->quantity : 0),
+                                'served' => $line->served_quantity ?? ($line->status === 'served' ? $line->quantity : 0),
+                            ];
+                        @endphp
                         <li class="guest-order-tracking-line" data-tracked-line data-line-id="{{ $line->id }}">
                             <div class="guest-order-tracking-copy">
-                                <strong>{{ $line->quantity }} × {{ $line->item_name }}@if ($line->variant_name) · {{ $line->variant_name }}@endif</strong>
+                                <strong data-line-name="{{ $line->item_name }}" data-line-variant="{{ $line->variant_name }}">{{ $line->quantity }} × {{ $line->item_name }}@if ($line->variant_name) · {{ $line->variant_name }}@endif</strong>
                                 <span class="guest-order-line-status" data-line-status data-status="{{ $line->status }}">{{ str($line->status)->replace('_', ' ')->title() }}</span>
+                                <span data-line-readiness>{{ $lineCounts['served'] === $line->quantity ? 'All '.$line->quantity.' served' : $lineCounts['ready'].'/'.$line->quantity.' ready · '.$lineCounts['served'].' served' }}</span>
                             </div>
                             <ol class="guest-order-status-steps" aria-label="Preparation progress">
                                 @foreach (['submitted' => 'Received', 'preparing' => 'Preparing', 'ready' => 'Ready', 'served' => 'Served'] as $step => $label)
-                                    <li data-status-step="{{ $step }}" @if ($step === $line->status) aria-current="step" @endif>{{ $label }}</li>
+                                    <li data-status-step="{{ $step }}" @if ($step === $line->status) aria-current="step" @endif>{{ $label }} <span data-stage-count="{{ $step }}">{{ $lineCounts[$step] }}</span></li>
                                 @endforeach
                             </ol>
                         </li>

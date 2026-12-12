@@ -127,6 +127,56 @@ class RestaurantOrderWorkflowTest extends TestCase
         }
     }
 
+    public function test_partial_quantity_progress_is_visible_and_the_bill_waits_for_every_serving(): void
+    {
+        [$restaurant, $order, $line, $owner, $token] = $this->orderedRestaurant();
+        $this->actingAs($owner);
+
+        $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), [
+            'status' => 'preparing',
+            'quantity' => 1,
+        ])->assertRedirect();
+        $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), [
+            'status' => 'ready',
+            'quantity' => 1,
+        ])->assertRedirect();
+
+        $line->refresh();
+        $this->assertSame(2, $line->quantity);
+        $this->assertSame(1, $line->submitted_quantity);
+        $this->assertSame(0, $line->preparing_quantity);
+        $this->assertSame(1, $line->ready_quantity);
+        $this->assertSame(0, $line->served_quantity);
+        $this->assertSame('submitted', $line->status);
+        $this->assertSame('preparing', $order->fresh()->status);
+        $this->get('/o/'.$token)->assertOk()->assertSeeText('1/2 ready');
+        $this->get(route('restaurant-orders.kitchen', $restaurant->slug))->assertOk()
+            ->assertSee('name="quantity"', false)->assertSee('Move 1 to Served');
+        $this->get('/o/'.$token.'/status')->assertOk()
+            ->assertJsonPath('data.lines.0.quantity', 2)
+            ->assertJsonPath('data.lines.0.submitted_quantity', 1)
+            ->assertJsonPath('data.lines.0.ready_quantity', 1);
+        $this->post('/o/'.$token.'/bill')->assertStatus(409);
+
+        foreach (['served', 'preparing', 'ready', 'served'] as $status) {
+            $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), [
+                'status' => $status,
+                'quantity' => 1,
+            ])->assertRedirect();
+        }
+
+        $line->refresh();
+        $this->assertSame(2, $line->served_quantity);
+        $this->assertSame('served', $order->fresh()->status);
+        $this->assertDatabaseHas('restaurant_order_status_events', [
+            'restaurant_order_line_id' => $line->id,
+            'from_status' => 'ready',
+            'to_status' => 'served',
+            'quantity' => 1,
+        ]);
+        $this->post('/o/'.$token.'/bill')->assertRedirect('/o/'.$token);
+    }
+
     public function test_kitchen_queue_is_tenant_scoped_and_requires_an_operational_role_and_entitlement(): void
     {
         [$restaurant, $order, $line, $owner] = $this->orderedRestaurant();

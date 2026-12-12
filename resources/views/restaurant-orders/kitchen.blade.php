@@ -42,36 +42,44 @@
                     <ul class="kitchen-order-lines" aria-label="Items in order">
                         @foreach ($order->lines as $line)
                             @php
-                                $nextStatus = match ($line->status) {
-                                    'submitted' => 'preparing',
-                                    'preparing' => 'ready',
-                                    'ready' => 'served',
-                                    default => null,
-                                };
-                                $nextLabel = match ($nextStatus) {
-                                    'preparing' => 'Start preparing',
-                                    'ready' => 'Mark ready',
-                                    'served' => 'Mark served',
-                                    default => null,
-                                };
+                                $lineCounts = [
+                                    'submitted' => $line->submitted_quantity ?? ($line->status === 'submitted' ? $line->quantity : 0),
+                                    'preparing' => $line->preparing_quantity ?? ($line->status === 'preparing' ? $line->quantity : 0),
+                                    'ready' => $line->ready_quantity ?? ($line->status === 'ready' ? $line->quantity : 0),
+                                    'served' => $line->served_quantity ?? ($line->status === 'served' ? $line->quantity : 0),
+                                ];
+                                $transitions = [
+                                    'submitted' => ['target' => 'preparing', 'label' => 'Preparing'],
+                                    'preparing' => ['target' => 'ready', 'label' => 'Ready'],
+                                    'ready' => ['target' => 'served', 'label' => 'Served'],
+                                ];
                             @endphp
                             <li class="kitchen-order-line" data-kitchen-line data-line-id="{{ $line->id }}">
                                 <div class="kitchen-line-details">
-                                    <p class="kitchen-line-name"><span class="kitchen-line-quantity">{{ $line->quantity }}×</span> {{ $line->item_name }}</p>
+                                    <p class="kitchen-line-name"><span class="kitchen-line-quantity" data-line-quantity>{{ $line->quantity }}×</span> {{ $line->item_name }}</p>
                                     @if ($line->variant_name)<p class="kitchen-line-variant">{{ $line->variant_name }}</p>@endif
                                     <span class="kitchen-status-badge kitchen-line-status" data-line-status data-status="{{ $line->status }}">{{ str($line->status)->replace('_', ' ')->title() }}</span>
+                                    <p class="kitchen-line-progress" data-line-progress>
+                                        @foreach ($lineCounts as $stage => $count)
+                                            <span><span data-stage-label="{{ $stage }}">{{ str($stage)->title() }}</span>: <strong data-stage-count="{{ $stage }}">{{ $count }}</strong></span>@if (! $loop->last)<span aria-hidden="true"> · </span>@endif
+                                        @endforeach
+                                    </p>
                                 </div>
-                                @if ($nextStatus && ($nextStatus !== 'served' || $canServeOrderItems))
-                                    <form method="post" action="{{ route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]) }}" class="kitchen-line-action">
-                                        @csrf
-                                        <input type="hidden" name="status" value="{{ $nextStatus }}" data-next-status>
-                                        <button type="submit" class="btn btn-sm btn-primary" data-next-status-button>{{ $nextLabel }}</button>
-                                    </form>
-                                @elseif ($nextStatus === 'served')
-                                    <span class="kitchen-line-complete">Waiting for waiter</span>
-                                @else
-                                    <span class="kitchen-line-complete">Complete</span>
-                                @endif
+                                <div class="kitchen-line-actions" data-line-actions>
+                                    @foreach ($transitions as $source => $transition)
+                                        @if ($transition['target'] !== 'served' || $canServeOrderItems)
+                                            <form method="post" action="{{ route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]) }}" class="kitchen-line-action" data-stage-action="{{ $source }}" @if ($lineCounts[$source] < 1) hidden @endif>
+                                                @csrf
+                                                <input type="hidden" name="status" value="{{ $transition['target'] }}" data-next-status>
+                                                <label class="visually-hidden" for="move-{{ $line->id }}-{{ $source }}">Quantity to move to {{ strtolower($transition['label']) }}</label>
+                                                <input class="form-control form-control-sm" id="move-{{ $line->id }}-{{ $source }}" type="number" name="quantity" value="1" min="1" max="{{ max(1, $lineCounts[$source]) }}" data-stage-quantity>
+                                                <button type="submit" class="btn btn-sm btn-primary" data-next-status-button>Move 1 to {{ $transition['label'] }}</button>
+                                            </form>
+                                        @endif
+                                    @endforeach
+                                    <span class="kitchen-line-complete" data-waiting-for-waiter @if ($lineCounts['ready'] === 0 || $canServeOrderItems) hidden @endif>Waiting for waiter</span>
+                                    <span class="kitchen-line-complete" data-line-complete @if ($lineCounts['served'] !== $line->quantity || array_sum($lineCounts) !== $line->quantity) hidden @endif>Complete</span>
+                                </div>
                             </li>
                         @endforeach
                     </ul>

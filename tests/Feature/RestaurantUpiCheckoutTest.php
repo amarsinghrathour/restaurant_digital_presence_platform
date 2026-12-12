@@ -14,6 +14,7 @@ use App\Models\RestaurantTable;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -73,7 +74,7 @@ class RestaurantUpiCheckoutTest extends TestCase
             ->assertDontSee('changed@okaxis');
 
         $order->forceFill(['status' => 'served'])->save();
-        $order->lines()->update(['status' => 'served']);
+        $this->markAllLineItemsServed($order);
         $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
         $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'upi'])->assertRedirect('/o/'.$requestToken);
         $order->refresh();
@@ -108,8 +109,7 @@ class RestaurantUpiCheckoutTest extends TestCase
             ->assertRedirect('/o/'.$requestToken);
         $order = RestaurantOrder::query()->sole();
         $this->post(route('guest-orders.request-bill', $requestToken))->assertStatus(409);
-        $order->lines()->update(['status' => 'served']);
-        $order->forceFill(['status' => 'served'])->save();
+        $this->markAllLineItemsServed($order);
         $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
         $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'upi'])->assertRedirect('/o/'.$requestToken);
         $order->refresh();
@@ -168,7 +168,7 @@ class RestaurantUpiCheckoutTest extends TestCase
         $this->actingAs($owner, 'web')->get(route('restaurant-orders.kitchen', $restaurant->slug))
             ->assertOk()
             ->assertSee('Grilled fish')
-            ->assertSee('Start preparing');
+            ->assertSee('Move 1 to Preparing');
         $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), [
             'status' => 'preparing',
         ])->assertRedirect(route('restaurant-orders.kitchen', $restaurant->slug));
@@ -189,8 +189,7 @@ class RestaurantUpiCheckoutTest extends TestCase
         $this->assertSame(0, $order->grand_total_minor);
         $this->assertSame('at_restaurant', $order->payment_method);
         $this->assertSame('not_required', $order->payment_status);
-        $order->lines()->update(['status' => 'served']);
-        $order->forceFill(['status' => 'served'])->save();
+        $this->markAllLineItemsServed($order);
         $this->get('/o/'.$requestToken)->assertOk()->assertSee('Request bill');
         $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
         $this->assertSame('not_required', $order->fresh()->payment_status);
@@ -252,7 +251,7 @@ class RestaurantUpiCheckoutTest extends TestCase
         $line = $order->lines->sole();
 
         $this->actingAs($owner, 'web')->get(route('restaurant-orders.kitchen', $restaurant->slug))
-            ->assertOk()->assertSee('Grilled fish')->assertSee('Start preparing');
+            ->assertOk()->assertSee('Grilled fish')->assertSee('Move 1 to Preparing');
         foreach (['preparing', 'ready', 'served'] as $status) {
             $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), ['status' => $status])
                 ->assertRedirect(route('restaurant-orders.kitchen', $restaurant->slug));
@@ -311,8 +310,7 @@ class RestaurantUpiCheckoutTest extends TestCase
         $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
             ->assertRedirect('/o/'.$requestToken);
         $order = RestaurantOrder::query()->sole();
-        $order->lines()->update(['status' => 'served']);
-        $order->forceFill(['status' => 'served'])->save();
+        $this->markAllLineItemsServed($order);
         $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
         $this->get('/o/'.$requestToken)->assertOk()->assertSee('Pay the waiter at your table');
 
@@ -339,8 +337,7 @@ class RestaurantUpiCheckoutTest extends TestCase
             ->assertRedirect('/o/'.$requestToken);
 
         $order = RestaurantOrder::query()->with('lines')->sole();
-        $order->lines()->update(['status' => 'served']);
-        $order->forceFill(['status' => 'served'])->save();
+        $this->markAllLineItemsServed($order);
         $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
         $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'upi'])->assertRedirect('/o/'.$requestToken);
         $this->post(route('guest-orders.payment-evidence', $requestToken), [
@@ -396,9 +393,12 @@ class RestaurantUpiCheckoutTest extends TestCase
 
         $order->refresh();
         $lines = $order->lines()->orderBy('id')->get();
-        $this->assertCount(2, $lines);
-        $this->assertSame('served', $lines[0]->status);
-        $this->assertSame('submitted', $lines[1]->status);
+        $this->assertCount(1, $lines, 'The same dish serving must stay on one kitchen line across rounds.');
+        $this->assertSame('submitted', $lines[0]->status);
+        $this->assertSame(3, $lines[0]->quantity);
+        $this->assertSame(2, $lines[0]->submitted_quantity);
+        $this->assertSame(1, $lines[0]->served_quantity);
+        $this->assertSame('submitted', $lines[0]->status);
         $this->assertSame('submitted', $order->status);
         $this->assertSame(135000, $order->subtotal_minor);
         $this->assertSame($originalDisplayNumber, $order->display_number);
@@ -406,10 +406,13 @@ class RestaurantUpiCheckoutTest extends TestCase
 
         $this->post(route('guest-orders.append-items', $requestToken), $addition)
             ->assertRedirect('/o/'.$requestToken);
-        $this->assertSame(2, $order->lines()->count(), 'A retry with the same submission token must not duplicate items.');
+        $this->assertSame(1, $order->lines()->count(), 'A retry with the same submission token must not duplicate items.');
         $this->post(route('guest-orders.request-bill', $requestToken))->assertStatus(409);
         $this->get(route('guest-orders.status', $requestToken))->assertOk()
-            ->assertJsonCount(2, 'data.lines')
+            ->assertJsonCount(1, 'data.lines')
+            ->assertJsonPath('data.lines.0.quantity', 3)
+            ->assertJsonPath('data.lines.0.submitted_quantity', 2)
+            ->assertJsonPath('data.lines.0.served_quantity', 1)
             ->assertJsonPath('data.order.number', $originalDisplayNumber);
         $this->actingAs($owner, 'web')->get(route('restaurant-orders.kitchen', $restaurant->slug))
             ->assertOk()->assertSee($originalDisplayNumber)->assertSee('Grilled fish');
@@ -418,7 +421,7 @@ class RestaurantUpiCheckoutTest extends TestCase
             $this->actingAs($owner, 'web')->post(route('restaurant-orders.lines.status', [
                 $restaurant->slug,
                 $order->id,
-                $lines[1]->id,
+                $lines[0]->id,
             ]), ['status' => $status])->assertRedirect(route('restaurant-orders.kitchen', $restaurant->slug));
         }
         $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
@@ -427,6 +430,124 @@ class RestaurantUpiCheckoutTest extends TestCase
             ...$addition,
             'submission_token' => Str::random(64),
         ])->assertStatus(409);
+    }
+
+    public function test_duplicate_identical_selections_in_one_submission_are_grouped_into_one_priced_line(): void
+    {
+        [$restaurant, $menu, $table, $dish] = $this->restaurantWithOrdering('duplicate-variant-lines');
+        $small = MenuItemVariant::factory()->forItem($dish)->create(['name' => 'Qtr', 'price_minor' => 12500]);
+        $large = MenuItemVariant::factory()->forItem($dish)->create(['name' => 'Full', 'price_minor' => 32000]);
+        $requestToken = Str::random(64);
+
+        $this->post(route('guest-orders.store', $restaurant->slug), [
+            'menu_id' => $menu->id,
+            'table_key' => $table->public_key,
+            'request_token' => $requestToken,
+            'items' => [
+                ['public_id' => $dish->public_id, 'quantity' => 1, 'variant_id' => $small->id],
+                ['public_id' => $dish->public_id, 'quantity' => 1, 'variant_id' => $small->id],
+                ['public_id' => $dish->public_id, 'quantity' => 2, 'variant_id' => $large->id],
+            ],
+        ])->assertRedirect('/o/'.$requestToken)->assertSessionHasNoErrors();
+
+        $order = RestaurantOrder::query()->with('lines')->sole();
+        $this->assertCount(2, $order->lines);
+        $this->assertSame(['Qtr', 'Full'], $order->lines->pluck('variant_name')->all());
+        $this->assertSame([2, 2], $order->lines->pluck('quantity')->all());
+        $this->assertSame([12500, 32000], $order->lines->pluck('unit_price_minor')->all());
+        $this->assertSame(89000, $order->subtotal_minor);
+    }
+
+    public function test_a_serving_reordered_after_its_price_changes_keeps_a_separate_price_snapshot(): void
+    {
+        [$restaurant, $menu, $table, $dish] = $this->restaurantWithOrdering('variant-price-snapshot');
+        $full = MenuItemVariant::factory()->forItem($dish)->create(['name' => 'Full', 'price_minor' => 45000]);
+        $requestToken = Str::random(64);
+        $this->post(route('guest-orders.store', $restaurant->slug), [
+            'menu_id' => $menu->id,
+            'table_key' => $table->public_key,
+            'request_token' => $requestToken,
+            'items' => [['public_id' => $dish->public_id, 'quantity' => 1, 'variant_id' => $full->id]],
+        ])->assertRedirect('/o/'.$requestToken);
+
+        $order = RestaurantOrder::query()->with('lines')->sole();
+        $full->update(['price_minor' => 48000]);
+        $this->post(route('guest-orders.append-items', $requestToken), [
+            'menu_id' => $menu->id,
+            'table_key' => $table->public_key,
+            'submission_token' => Str::random(64),
+            'items' => [['public_id' => $dish->public_id, 'quantity' => 1, 'variant_id' => $full->id]],
+        ])->assertRedirect('/o/'.$requestToken);
+
+        $lines = $order->lines()->orderBy('id')->get();
+        $this->assertCount(2, $lines);
+        $this->assertSame([45000, 48000], $lines->pluck('unit_price_minor')->all());
+        $this->assertSame([45000, 48000], $lines->pluck('line_total_minor')->all());
+        $this->assertSame(93000, $order->fresh()->subtotal_minor);
+    }
+
+    public function test_appending_to_a_legacy_duplicate_selection_consolidates_progress_and_history(): void
+    {
+        [$restaurant, $menu, $table, $dish] = $this->restaurantWithOrdering('legacy-duplicate-lines');
+        $requestToken = Str::random(64);
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
+            ->assertRedirect('/o/'.$requestToken);
+        $order = RestaurantOrder::query()->with('lines')->sole();
+        $canonicalLine = $order->lines->sole();
+        $canonicalLine->forceFill([
+            'status' => 'ready',
+            'submitted_quantity' => 0,
+            'ready_quantity' => 1,
+        ])->save();
+        $duplicateLine = $order->lines()->create([
+            'restaurant_id' => $restaurant->id,
+            'menu_item_id' => $dish->id,
+            'menu_item_variant_id' => null,
+            'menu_name' => $canonicalLine->menu_name,
+            'category_name' => $canonicalLine->category_name,
+            'item_name' => $canonicalLine->item_name,
+            'variant_name' => null,
+            'quantity' => 1,
+            'submitted_quantity' => 1,
+            'preparing_quantity' => 0,
+            'ready_quantity' => 0,
+            'served_quantity' => 0,
+            'unit_price_minor' => $canonicalLine->unit_price_minor,
+            'line_total_minor' => $canonicalLine->unit_price_minor,
+            'status' => 'submitted',
+        ]);
+        DB::table('restaurant_order_status_events')->insert([
+            'restaurant_id' => $restaurant->id,
+            'restaurant_order_id' => $order->id,
+            'restaurant_order_line_id' => $duplicateLine->id,
+            'changed_by' => null,
+            'from_status' => 'preparing',
+            'to_status' => 'ready',
+            'quantity' => 1,
+            'changed_at' => now(),
+        ]);
+
+        $this->post(route('guest-orders.append-items', $requestToken), [
+            'menu_id' => $menu->id,
+            'table_key' => $table->public_key,
+            'submission_token' => Str::random(64),
+            'items' => [['public_id' => $dish->public_id, 'quantity' => 1]],
+        ])->assertRedirect('/o/'.$requestToken);
+
+        $lines = $order->lines()->get();
+        $this->assertCount(1, $lines);
+        $this->assertSame(3, $lines->sole()->quantity);
+        $this->assertSame(2, $lines->sole()->submitted_quantity);
+        $this->assertSame(1, $lines->sole()->ready_quantity);
+        $this->assertSame(135000, $lines->sole()->line_total_minor);
+        $this->assertDatabaseHas('restaurant_order_status_events', [
+            'restaurant_order_line_id' => $canonicalLine->id,
+            'from_status' => 'preparing',
+            'to_status' => 'ready',
+            'quantity' => 1,
+        ]);
+        $this->assertDatabaseMissing('restaurant_order_lines', ['id' => $duplicateLine->id]);
+        $this->assertSame(135000, $order->fresh()->subtotal_minor);
     }
 
     public function test_appended_items_recalculate_with_the_order_tax_snapshot(): void
@@ -563,5 +684,17 @@ class RestaurantUpiCheckoutTest extends TestCase
                 'quantity' => 1,
             ]],
         ];
+    }
+
+    private function markAllLineItemsServed(RestaurantOrder $order): void
+    {
+        $order->lines()->update([
+            'status' => 'served',
+            'submitted_quantity' => 0,
+            'preparing_quantity' => 0,
+            'ready_quantity' => 0,
+            'served_quantity' => DB::raw('quantity'),
+        ]);
+        $order->forceFill(['status' => 'served'])->save();
     }
 }

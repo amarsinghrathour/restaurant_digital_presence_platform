@@ -50,10 +50,18 @@ class RestaurantOrderWorkflowController extends Controller
     public function updateLineStatus(Request $request, string $slug, int $order, int $line): RedirectResponse|JsonResponse
     {
         $restaurant = $this->staffRestaurant($request, $slug);
-        $target = $request->validate([
+        $data = $request->validate([
             'status' => ['required', Rule::enum(RestaurantOrderStatus::class)],
-        ])['status'];
-        ($this->transition)($restaurant, $request->user(), $order, $line, RestaurantOrderStatus::from($target));
+            'quantity' => ['sometimes', 'integer', 'min:1', 'max:65535'],
+        ]);
+        ($this->transition)(
+            $restaurant,
+            $request->user(),
+            $order,
+            $line,
+            RestaurantOrderStatus::from($data['status']),
+            isset($data['quantity']) ? (int) $data['quantity'] : null,
+        );
 
         if ($request->expectsJson()) {
             return response()->json(['message' => 'Order item status updated.']);
@@ -133,6 +141,10 @@ class RestaurantOrderWorkflowController extends Controller
                 'name' => $line->item_name,
                 'variant_name' => $line->variant_name,
                 'quantity' => $line->quantity,
+                'submitted_quantity' => $line->submitted_quantity,
+                'preparing_quantity' => $line->preparing_quantity,
+                'ready_quantity' => $line->ready_quantity,
+                'served_quantity' => $line->served_quantity,
                 'status' => $line->status,
                 'updated_at' => $line->status_updated_at?->toIso8601String(),
             ])->values()->all(),

@@ -10,7 +10,9 @@ use App\Models\MenuItem;
 use App\Models\MenuItemVariant;
 use App\Models\Restaurant;
 use App\Models\RestaurantOrder;
+use App\Models\RestaurantOrderLine;
 use App\Models\RestaurantTable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +26,7 @@ class AppendGuestRestaurantOrderItems
         private readonly MenuAvailability $availability,
         private readonly CalculateRestaurantOrderTaxes $calculateTaxes,
         private readonly RecordRestaurantAudit $audit,
+        private readonly RestaurantOrderLineSelectionKey $lineSelectionKey,
     ) {}
 
     /**
@@ -97,10 +100,6 @@ class AppendGuestRestaurantOrderItems
             if ($submittedLines->contains(fn ($line): bool => ! is_array($line) || ! is_string($line['public_id'] ?? null))) {
                 throw ValidationException::withMessages(['items' => 'Refresh the menu and choose valid dishes.']);
             }
-            $lineKeys = $submittedLines->map(fn (array $line): string => strtoupper($line['public_id']).':'.($line['variant_id'] ?? ''));
-            if ($lineKeys->unique()->count() !== $lineKeys->count()) {
-                throw ValidationException::withMessages(['items' => 'Remove duplicate dish servings before sending the order.']);
-            }
             $submittedIds = $submittedLines->pluck('public_id')->unique()->values();
 
             $items = $currentRestaurant->items()->whereIn('public_id', $submittedIds)
@@ -165,7 +164,7 @@ class AppendGuestRestaurantOrderItems
 
                 $unitPrice = $variant?->discount_price_minor ?? $variant?->price_minor
                     ?? $item->discount_price_minor ?? $item->price_minor;
-                $newLines[] = [
+                $line = [
                     'restaurant_id' => $currentRestaurant->id,
                     'restaurant_order_id' => $currentOrder->id,
                     'menu_item_id' => $item->id,
@@ -175,6 +174,10 @@ class AppendGuestRestaurantOrderItems
                     'item_name' => $item->name,
                     'variant_name' => $variant?->name,
                     'quantity' => $quantity,
+                    'submitted_quantity' => $quantity,
+                    'preparing_quantity' => 0,
+                    'ready_quantity' => 0,
+                    'served_quantity' => 0,
                     'unit_price_minor' => $unitPrice,
                     'line_total_minor' => $unitPrice * $quantity,
                     'status' => RestaurantOrderStatus::Submitted->value,
@@ -182,6 +185,72 @@ class AppendGuestRestaurantOrderItems
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
+
+                $selectionKey = $this->lineSelectionKey->make(
+                    $item->id,
+                    $variant?->id,
+                    $item->name,
+                    $variant?->name,
+                    $category->name,
+                    $unitPrice,
+                );
+                if (isset($newLines[$selectionKey])) {
+                    $combinedQuantity = $newLines[$selectionKey]['quantity'] + $quantity;
+                    if ($combinedQuantity > 10) {
+                        throw ValidationException::withMessages([
+                            'items.'.$index.'.quantity' => 'Choose no more than 10 of the same dish and serving size in one round.',
+                        ]);
+                    }
+
+                    $newLines[$selectionKey]['quantity'] = $combinedQuantity;
+                    $newLines[$selectionKey]['submitted_quantity'] = $combinedQuantity;
+                    $newLines[$selectionKey]['line_total_minor'] = $unitPrice * $combinedQuantity;
+                } else {
+                    $newLines[$selectionKey] = $line;
+                }
+            }
+
+            $existingLines = $currentOrder->lines()->lockForUpdate()->get();
+            $lineCount = 0;
+            $addedQuantity = 0;
+            foreach ($newLines as $selectionKey => $additionLine) {
+                $matchingLines = $existingLines->filter(fn (RestaurantOrderLine $line): bool => $this->lineSelectionKey->make(
+                    (int) $line->menu_item_id,
+                    $line->menu_item_variant_id === null ? null : (int) $line->menu_item_variant_id,
+                    $line->item_name,
+                    $line->variant_name,
+                    $line->category_name,
+                    (int) $line->unit_price_minor,
+                ) === $selectionKey)->values();
+                $matchingLine = $matchingLines->isNotEmpty()
+                    ? $this->consolidateMatchingLines($matchingLines)
+                    : null;
+
+                if ($matchingLine !== null) {
+                    $combinedQuantity = (int) $matchingLine->quantity + $additionLine['quantity'];
+                    if ($combinedQuantity > 65535) {
+                        throw ValidationException::withMessages(['items' => 'This order has reached the maximum quantity for a dish serving.']);
+                    }
+
+                    $matchingLine->forceFill([
+                        'quantity' => $combinedQuantity,
+                        'submitted_quantity' => (int) $matchingLine->submitted_quantity + $additionLine['quantity'],
+                        'line_total_minor' => (int) $matchingLine->line_total_minor + $additionLine['line_total_minor'],
+                        'status' => $this->lineStatus(
+                            (int) $matchingLine->submitted_quantity + $additionLine['quantity'],
+                            (int) $matchingLine->preparing_quantity,
+                            (int) $matchingLine->ready_quantity,
+                            (int) $matchingLine->served_quantity,
+                        )->value,
+                        'status_updated_at' => now(),
+                    ])->save();
+                } else {
+                    $matchingLine = $currentOrder->lines()->create($additionLine);
+                    $existingLines->push($matchingLine);
+                }
+
+                $lineCount++;
+                $addedQuantity += $additionLine['quantity'];
             }
 
             $taxSnapshots = $currentOrder->taxes()->lockForUpdate()->get();
@@ -194,15 +263,10 @@ class AppendGuestRestaurantOrderItems
             $subtotal = (int) DB::table('restaurant_order_lines')
                 ->where('restaurant_id', $currentRestaurant->id)
                 ->where('restaurant_order_id', $currentOrder->id)
-                ->sum('line_total_minor') + array_sum(array_column($newLines, 'line_total_minor'));
+                ->sum('line_total_minor');
             $taxCalculation = ($this->calculateTaxes)($subtotal, $taxMode, $taxDefinitions);
-            $aggregateStatus = $this->aggregateStatus([
-                ...DB::table('restaurant_order_lines')
-                    ->where('restaurant_id', $currentRestaurant->id)
-                    ->where('restaurant_order_id', $currentOrder->id)
-                    ->pluck('status')->all(),
-                ...array_column($newLines, 'status'),
-            ]);
+            $allLines = $currentOrder->lines()->get();
+            $aggregateStatus = $this->aggregateStatus($allLines->all());
             $now = now();
 
             DB::table('restaurant_order_additions')->insert([
@@ -212,7 +276,6 @@ class AppendGuestRestaurantOrderItems
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
-            DB::table('restaurant_order_lines')->insert($newLines);
             $currentOrder->taxes()->delete();
             $currentOrder->taxes()->createMany(array_map(
                 fn (array $tax): array => ['restaurant_id' => $currentRestaurant->id, ...$tax],
@@ -232,7 +295,8 @@ class AppendGuestRestaurantOrderItems
 
             ($this->audit)($currentRestaurant, null, 'order.items_added', [
                 'order_id' => $currentOrder->id,
-                'line_count' => count($newLines),
+                'line_count' => $lineCount,
+                'quantity_added' => $addedQuantity,
                 'submission_token_digest' => $submissionTokenHash,
             ]);
 
@@ -240,28 +304,88 @@ class AppendGuestRestaurantOrderItems
         }, attempts: 3);
     }
 
-    /** @param list<string> $statuses */
-    private function aggregateStatus(array $statuses): RestaurantOrderStatus
+    /** @param list<RestaurantOrderLine> $lines */
+    private function aggregateStatus(array $lines): RestaurantOrderStatus
     {
-        $lineStatuses = collect($statuses);
-
-        if ($lineStatuses->isNotEmpty() && $lineStatuses->every(fn (string $status): bool => $status === RestaurantOrderStatus::Served->value)) {
+        if ($lines !== [] && collect($lines)->every(fn ($line): bool => (int) $line->served_quantity === (int) $line->quantity)) {
             return RestaurantOrderStatus::Served;
         }
 
-        $activeStatuses = $lineStatuses->reject(fn (string $status): bool => $status === RestaurantOrderStatus::Served->value);
-        if ($activeStatuses->contains(RestaurantOrderStatus::Preparing->value)) {
-            return RestaurantOrderStatus::Preparing;
+        foreach ($lines as $line) {
+            if ((int) $line->preparing_quantity > 0) {
+                return RestaurantOrderStatus::Preparing;
+            }
         }
 
-        if ($activeStatuses->contains(RestaurantOrderStatus::Submitted->value)) {
-            return RestaurantOrderStatus::Submitted;
+        foreach ($lines as $line) {
+            if ((int) $line->submitted_quantity > 0) {
+                return RestaurantOrderStatus::Submitted;
+            }
         }
 
-        if ($activeStatuses->every(fn (string $status): bool => $status === RestaurantOrderStatus::Ready->value)) {
+        if ($lines !== [] && collect($lines)->every(fn ($line): bool => (int) $line->ready_quantity + (int) $line->served_quantity === (int) $line->quantity)) {
             return RestaurantOrderStatus::Ready;
         }
 
         return RestaurantOrderStatus::Submitted;
+    }
+
+    private function lineStatus(int $submitted, int $preparing, int $ready, int $served): RestaurantOrderStatus
+    {
+        return match (true) {
+            $submitted > 0 => RestaurantOrderStatus::Submitted,
+            $preparing > 0 => RestaurantOrderStatus::Preparing,
+            $ready > 0 => RestaurantOrderStatus::Ready,
+            default => RestaurantOrderStatus::Served,
+        };
+    }
+
+    /** @param Collection<int, RestaurantOrderLine> $matchingLines */
+    private function consolidateMatchingLines(Collection $matchingLines): RestaurantOrderLine
+    {
+        /** @var RestaurantOrderLine $canonicalLine */
+        $canonicalLine = $matchingLines->first();
+        if ($matchingLines->count() === 1) {
+            return $canonicalLine;
+        }
+
+        $quantities = [
+            'quantity' => 0,
+            'submitted_quantity' => 0,
+            'preparing_quantity' => 0,
+            'ready_quantity' => 0,
+            'served_quantity' => 0,
+            'line_total_minor' => 0,
+        ];
+        foreach ($matchingLines as $line) {
+            foreach (array_keys($quantities) as $column) {
+                $quantities[$column] += (int) $line->{$column};
+            }
+        }
+        if ($quantities['quantity'] > 65535) {
+            throw ValidationException::withMessages(['items' => 'This order has reached the maximum quantity for a dish serving.']);
+        }
+
+        $canonicalLine->forceFill([
+            ...$quantities,
+            'status' => $this->lineStatus(
+                $quantities['submitted_quantity'],
+                $quantities['preparing_quantity'],
+                $quantities['ready_quantity'],
+                $quantities['served_quantity'],
+            )->value,
+            'status_updated_at' => now(),
+        ])->save();
+
+        foreach ($matchingLines->skip(1) as $duplicateLine) {
+            DB::table('restaurant_order_status_events')
+                ->where('restaurant_id', $canonicalLine->restaurant_id)
+                ->where('restaurant_order_id', $canonicalLine->restaurant_order_id)
+                ->where('restaurant_order_line_id', $duplicateLine->id)
+                ->update(['restaurant_order_line_id' => $canonicalLine->id]);
+            $duplicateLine->delete();
+        }
+
+        return $canonicalLine;
     }
 }

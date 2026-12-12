@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Orders\BuildUpiPaymentQr;
-use App\Domain\Orders\RestaurantOrderStatus;
 use App\Domain\Restaurants\RecordRestaurantAudit;
 use App\Domain\Restaurants\RestaurantDomainPublicRouter;
 use App\Models\RestaurantOrder;
@@ -29,7 +28,9 @@ class GuestRestaurantOrderPaymentController extends Controller
         DB::transaction(function () use ($order, $requestToken): void {
             $currentOrder = RestaurantOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             abort_if($currentOrder->payment_status === 'paid', 409, 'This order is already paid.');
-            abort_unless($currentOrder->status === RestaurantOrderStatus::Served->value, 409, 'Request the bill after all items have been served.');
+            $allItemsServed = $currentOrder->lines()->exists()
+                && $currentOrder->lines()->whereColumn('served_quantity', '<>', 'quantity')->doesntExist();
+            abort_unless($allItemsServed, 409, 'Request the bill after all items have been served.');
 
             if ($currentOrder->bill_requested_at === null) {
                 $currentOrder->forceFill([

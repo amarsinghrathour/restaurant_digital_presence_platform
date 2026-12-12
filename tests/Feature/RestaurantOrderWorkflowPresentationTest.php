@@ -61,11 +61,12 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertSee(route('restaurant-orders.receipt-format', [$restaurant->slug, $order->id, 'svg']), false)
             ->assertSee('name="status" value="preparing"', false)
             ->assertSee(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), false)
-            ->assertSee('Start preparing')
+            ->assertSee('name="quantity"', false)
+            ->assertSee('Move 1 to Preparing')
             ->assertDontSee('Cancel order')
-            ->assertDontSee('name="quantity"', false);
+            ->assertDontSee('name="status" value="served"', false);
 
-        $line->update(['status' => 'ready']);
+        $line->update(['status' => 'ready', 'submitted_quantity' => 0, 'ready_quantity' => 2]);
         $order->forceFill(['status' => 'ready'])->save();
         $this->get(route('restaurant-orders.kitchen', $restaurant->slug))
             ->assertOk()
@@ -76,7 +77,7 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
         $waiter = $this->member($restaurant, RestaurantRole::Waiter);
         $this->actingAs($waiter, 'web')->get(route('restaurant-orders.kitchen', $restaurant->slug))
             ->assertOk()->assertSee('data-can-serve="1"', false)
-            ->assertSee('name="status" value="served"', false)->assertSee('Mark served');
+            ->assertSee('name="status" value="served"', false)->assertSee('Move 1 to Served');
 
         $restaurant->feature_preferences = array_merge($restaurant->feature_preferences, ['order_receipts' => false]);
         $restaurant->save();
