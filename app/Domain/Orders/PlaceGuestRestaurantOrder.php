@@ -135,6 +135,15 @@ class PlaceGuestRestaurantOrder
                         ->all()
                     : [];
 
+                $upiVpa = trim((string) $currentRestaurant->upi_vpa);
+                if ($upiVpa !== '' && $currentRestaurant->currency !== 'INR') {
+                    throw ValidationException::withMessages([
+                        'payment' => 'This restaurant cannot accept UPI payments until its currency is set to INR.',
+                    ]);
+                }
+                $paymentWindowStartsAt = now();
+                $usesUpiPayment = $upiVpa !== '' && $taxCalculation['grand_total_minor'] > 0;
+
                 $order = $currentRestaurant->orders()->create([
                     'restaurant_table_id' => $table->id,
                     'menu_id' => $menu->id,
@@ -145,6 +154,13 @@ class PlaceGuestRestaurantOrder
                     'menu_name' => $menu->name,
                     'table_name' => $table->name,
                     'currency' => $currentRestaurant->currency,
+                    'payment_method' => $usesUpiPayment ? 'upi' : 'at_restaurant',
+                    'payment_status' => $usesUpiPayment ? 'pending' : 'not_required',
+                    'upi_vpa_snapshot' => $usesUpiPayment ? $upiVpa : null,
+                    'upi_payee_name_snapshot' => $usesUpiPayment ? $currentRestaurant->name : null,
+                    'payment_due_at' => $usesUpiPayment
+                        ? $paymentWindowStartsAt->copy()->addMinutes((int) $currentRestaurant->upi_payment_validity_minutes)
+                        : null,
                     'subtotal_minor' => $subtotal,
                     'total_minor' => $taxCalculation['grand_total_minor'],
                     'tax_mode' => $taxMode,

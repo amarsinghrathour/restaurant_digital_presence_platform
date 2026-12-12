@@ -24,6 +24,7 @@ class RestaurantServiceFeatureController extends Controller
             'preferences' => RestaurantPlanFeatures::normalize($restaurant->feature_preferences),
             'planSnapshot' => $planSnapshot,
             'planActive' => $restaurant->plan_expires_at === null || $restaurant->plan_expires_at->isFuture(),
+            'upiSettingsAvailable' => $planSnapshot['features']['guest_ordering'],
         ]);
     }
 
@@ -37,6 +38,8 @@ class RestaurantServiceFeatureController extends Controller
             'features.kitchen_display' => ['sometimes', 'boolean'],
             'features.customer_order_tracking' => ['sometimes', 'boolean'],
             'features.order_receipts' => ['sometimes', 'boolean'],
+            'upi_vpa' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]{1,254}@[A-Za-z0-9][A-Za-z0-9.-]{1,63}\z/'],
+            'upi_payment_validity_minutes' => ['sometimes', 'integer', 'between:1,120'],
         ]);
 
         DB::transaction(function () use ($request, $restaurant, $data): void {
@@ -66,12 +69,30 @@ class RestaurantServiceFeatureController extends Controller
             }
             RestaurantPlanFeatures::fromInput($effectiveFeatures);
 
+            $hasUpiSettings = array_key_exists('upi_vpa', $data) || array_key_exists('upi_payment_validity_minutes', $data);
+            if ($hasUpiSettings && (! $grantedFeatures['guest_ordering'] || ($current->plan_expires_at !== null && ! $current->plan_expires_at->isFuture()))) {
+                throw ValidationException::withMessages([
+                    'upi_vpa' => 'UPI checkout requires guest ordering in an active plan.',
+                ]);
+            }
+            if (array_key_exists('upi_vpa', $data) && filled($data['upi_vpa']) && $current->currency !== 'INR') {
+                throw ValidationException::withMessages([
+                    'upi_vpa' => 'UPI checkout is available only when your restaurant currency is INR.',
+                ]);
+            }
+
+            if (array_key_exists('upi_vpa', $data)) {
+                $current->upi_vpa = filled($data['upi_vpa']) ? trim($data['upi_vpa']) : null;
+            }
+            if (array_key_exists('upi_payment_validity_minutes', $data)) {
+                $current->upi_payment_validity_minutes = (int) $data['upi_payment_validity_minutes'];
+            }
             $current->feature_preferences = $preferences;
             $current->save();
         });
 
         return redirect()->route('workspace.features.edit', $restaurant->slug)
-            ->with('status', 'Restaurant service preferences saved.');
+            ->with('status', 'Restaurant service and UPI checkout settings saved.');
     }
 
     private function manageableRestaurant(Request $request, string $slug): Restaurant

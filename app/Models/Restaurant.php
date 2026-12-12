@@ -15,7 +15,10 @@ class Restaurant extends Model
 {
     protected $attributes = ['currency' => 'INR'];
 
-    protected $fillable = ['name', 'slug', 'description', 'currency', 'theme_draft', 'theme_published', 'published_at'];
+    protected $fillable = [
+        'name', 'slug', 'description', 'currency', 'theme_draft', 'theme_published', 'published_at',
+        'upi_vpa', 'upi_payment_validity_minutes',
+    ];
 
     protected function casts(): array
     {
@@ -25,6 +28,7 @@ class Restaurant extends Model
             'restaurant_plan_snapshot' => 'array',
             'feature_preferences' => 'array',
             'receipt_profile' => 'array',
+            'upi_payment_validity_minutes' => 'integer',
             'plan_expires_at' => 'datetime',
             'published_at' => 'datetime',
         ];

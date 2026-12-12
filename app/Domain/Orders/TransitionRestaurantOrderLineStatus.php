@@ -23,6 +23,7 @@ class TransitionRestaurantOrderLineStatus
 
             $order = RestaurantOrder::query()->where('restaurant_id', $lockedRestaurant->id)
                 ->lockForUpdate()->findOrFail($orderId);
+            abort_unless(in_array($order->payment_status, ['not_required', 'paid'], true), 409, 'Confirm payment before sending this order to the kitchen.');
             $line = RestaurantOrderLine::query()->where('restaurant_id', $lockedRestaurant->id)
                 ->where('restaurant_order_id', $order->id)->lockForUpdate()->findOrFail($lineId);
             $current = RestaurantOrderStatus::tryFrom($line->status);

@@ -58,9 +58,21 @@ class AppServiceProvider extends ServiceProvider
                 ['text' => 'Support', 'route' => ['support.restaurant.index', ['slug' => $slug]], 'icon' => 'bi bi-life-preserver'],
             ];
 
-            if ($role?->canManageOrderStatuses() && $restaurant->serviceFeatureEnabled('kitchen_display')) {
+            $canManageKitchenOrders = $role?->canManageOrderStatuses() && $restaurant->serviceFeatureEnabled('kitchen_display');
+            $canManageUpiPayments = $role?->canManageStaff() && (
+                filled($restaurant->upi_vpa) || $restaurant->orders()->where('payment_method', 'upi')->exists()
+            );
+
+            if ($canManageKitchenOrders || $canManageUpiPayments) {
                 $menu[] = ['header' => 'ORDERS'];
+            }
+
+            if ($canManageKitchenOrders) {
                 $menu[] = ['text' => 'Kitchen orders', 'route' => ['restaurant-orders.kitchen', ['slug' => $slug]], 'icon' => 'bi bi-fire'];
+            }
+
+            if ($canManageUpiPayments) {
+                $menu[] = ['text' => 'UPI payments', 'route' => ['restaurant-orders.payments', ['slug' => $slug]], 'icon' => 'bi bi-qr-code-scan'];
             }
 
             if ($role?->canManageStaff()) {

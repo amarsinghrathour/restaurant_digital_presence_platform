@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\GuestRestaurantOrderController;
+use App\Http\Controllers\RestaurantOrderPaymentController;
 use App\Http\Controllers\RestaurantOrderReceiptController;
 use App\Http\Controllers\RestaurantOrderWorkflowController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,11 @@ Route::middleware('throttle:10,1,guest-order:')->group(function (): void {
 Route::get('/o/{requestToken}', [GuestRestaurantOrderController::class, 'confirmation'])
     ->where('requestToken', '[A-Za-z0-9]{64}')
     ->name('guest-orders.confirmation');
+
+Route::get('/o/{requestToken}/payment-qr.svg', [GuestRestaurantOrderController::class, 'paymentQr'])
+    ->where('requestToken', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:30,1,guest-order-payment-qr:')
+    ->name('guest-orders.payment-qr');
 
 Route::get('/o/{requestToken}/status', [RestaurantOrderWorkflowController::class, 'guestStatus'])
     ->where('requestToken', '[A-Za-z0-9]{64}')
@@ -31,6 +37,10 @@ Route::get('/o/{requestToken}/receipt.{format}', [RestaurantOrderReceiptControll
 
 Route::middleware('auth:web')->prefix('app/manage/{slug}/orders')->name('restaurant-orders.')
     ->controller(RestaurantOrderWorkflowController::class)->group(function (): void {
+        Route::get('/payments', [RestaurantOrderPaymentController::class, 'index'])->name('payments');
+        Route::post('/{order}/payment', [RestaurantOrderPaymentController::class, 'update'])
+            ->where('order', '[0-9]{1,18}')
+            ->middleware('throttle:60,1,upi-payment-review:')->name('payments.update');
         Route::get('/kitchen', 'kitchen')->name('kitchen');
         Route::get('/kitchen/poll', 'kitchenPoll')->middleware('throttle:120,1,kitchen-poll:')->name('kitchen.poll');
         Route::post('/{order}/lines/{line}/status', 'updateLineStatus')

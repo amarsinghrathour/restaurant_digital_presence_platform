@@ -92,7 +92,7 @@ class RestaurantOrderWorkflowController extends Controller
     /** @return Collection<int, RestaurantOrder> */
     private function openOrders(Restaurant $restaurant): Collection
     {
-        return $restaurant->orders()->whereIn('status', [
+        return $restaurant->orders()->whereIn('payment_status', ['not_required', 'paid'])->whereIn('status', [
             RestaurantOrderStatus::Submitted->value,
             RestaurantOrderStatus::Preparing->value,
             RestaurantOrderStatus::Ready->value,

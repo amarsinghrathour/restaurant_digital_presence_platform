@@ -31,6 +31,8 @@ class RestaurantServiceFeaturesTest extends TestCase
                 'guest_ordering' => 1,
                 'kitchen_display' => 1,
             ],
+            'upi_vpa' => 'harbor@okaxis',
+            'upi_payment_validity_minutes' => 30,
         ])->assertRedirect(route('workspace.features.edit', $restaurant->slug))->assertSessionHasNoErrors();
 
         $restaurant = $restaurant->fresh();
@@ -38,6 +40,8 @@ class RestaurantServiceFeaturesTest extends TestCase
         $this->assertTrue($restaurant->serviceFeatureEnabled('guest_ordering'));
         $this->assertTrue($restaurant->serviceFeatureEnabled('kitchen_display'));
         $this->assertFalse($restaurant->serviceFeatureEnabled('order_receipts'));
+        $this->assertSame('harbor@okaxis', $restaurant->upi_vpa);
+        $this->assertSame(30, $restaurant->upi_payment_validity_minutes);
     }
 
     public function test_restaurant_cannot_enable_a_feature_not_in_its_plan(): void
@@ -49,10 +53,38 @@ class RestaurantServiceFeaturesTest extends TestCase
                 'table_management' => 1,
                 'guest_ordering' => 1,
             ],
+            'upi_vpa' => 'harbor@okaxis',
+            'upi_payment_validity_minutes' => 15,
         ])->assertSessionHasErrors('features.guest_ordering');
 
         $this->assertSame([], $restaurant->fresh()->feature_preferences ?? []);
         $this->assertFalse($restaurant->fresh()->serviceFeatureEnabled('guest_ordering'));
+        $this->assertNull($restaurant->fresh()->upi_vpa);
+    }
+
+    public function test_upi_settings_validate_vpa_validity_and_inr_currency(): void
+    {
+        [$restaurant, $owner] = $this->restaurantWithPlan([
+            'table_management' => true,
+            'guest_ordering' => true,
+        ]);
+        $url = route('workspace.features.update', $restaurant->slug);
+        $features = ['features' => ['table_management' => 1, 'guest_ordering' => 1]];
+
+        $this->actingAs($owner, 'web')->from(route('workspace.features.edit', $restaurant->slug))->put($url, [
+            ...$features,
+            'upi_vpa' => 'not-a-vpa',
+            'upi_payment_validity_minutes' => 121,
+        ])->assertSessionHasErrors(['upi_vpa', 'upi_payment_validity_minutes']);
+
+        $restaurant->forceFill(['currency' => 'USD'])->save();
+        $this->from(route('workspace.features.edit', $restaurant->slug))->put($url, [
+            ...$features,
+            'upi_vpa' => 'harbor@okaxis',
+            'upi_payment_validity_minutes' => 15,
+        ])->assertSessionHasErrors('upi_vpa');
+
+        $this->assertNull($restaurant->fresh()->upi_vpa);
     }
 
     public function test_guest_ordering_cannot_be_enabled_without_table_management(): void

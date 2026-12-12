@@ -4,10 +4,58 @@
 
 @section('content')
     <main class="menu-body guest-order-confirmation-body">
-        <p class="menu-table-picker-eyebrow">Order received</p>
-        <h1>Your order is with the team</h1>
+        @if ($order->payment_method === 'upi' && $order->payment_status === 'pending')
+            <p class="menu-table-picker-eyebrow">Payment required</p>
+            <h1>Complete your UPI payment</h1>
+        @elseif ($order->payment_method === 'upi' && $order->payment_status === 'paid')
+            <p class="menu-table-picker-eyebrow">Payment confirmed</p>
+            <h1>Your order is with the team</h1>
+        @elseif ($order->payment_method === 'upi' && $order->payment_status === 'failed')
+            <p class="menu-table-picker-eyebrow">Payment needs attention</p>
+            <h1>Ask the restaurant to check your payment</h1>
+        @else
+            <p class="menu-table-picker-eyebrow">Order received</p>
+            <h1>Your order is with the team</h1>
+        @endif
         <p>Order <strong>{{ $order->order_number }}</strong> · {{ $order->table_name }}</p>
-        <p>Placed with {{ $order->restaurant_name }}. Show this page to restaurant staff if you need help with your order.</p>
+        <p>@if ($order->payment_method === 'upi' && $order->payment_status === 'pending')Your order will be sent to the kitchen after restaurant staff confirm your payment. Refresh this page to check for updates.@else Placed with {{ $order->restaurant_name }}. Show this page to restaurant staff if you need help with your order.@endif</p>
+
+        @if ($order->payment_method === 'upi')
+            <section class="guest-upi-payment" aria-labelledby="guest-upi-payment-title">
+                @if ($order->payment_status === 'paid')
+                    <p class="menu-table-picker-eyebrow">Paid to {{ $order->restaurant_name }}</p>
+                    <h2 id="guest-upi-payment-title">Payment received</h2>
+                    <p>Your restaurant confirmed this UPI payment{{ $order->payment_confirmed_at ? ' at '.$order->payment_confirmed_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') : '' }}.</p>
+                    @if ($order->payment_reference)
+                        <p>UPI reference: <strong>{{ $order->payment_reference }}</strong></p>
+                    @endif
+                @elseif ($order->payment_status === 'failed')
+                    <p class="menu-table-picker-eyebrow">Order {{ $order->order_number }}</p>
+                    <h2 id="guest-upi-payment-title">Payment not confirmed</h2>
+                    <p>Please show your UPI app transaction to restaurant staff so they can check it.</p>
+                @elseif ($paymentWindowExpired)
+                    <p class="menu-table-picker-eyebrow">Order {{ $order->order_number }}</p>
+                    <h2 id="guest-upi-payment-title">Payment window ended</h2>
+                    <p>This order's QR is no longer available. If you already paid, show your UPI app transaction to restaurant staff for manual verification.</p>
+                @elseif ($paymentWindowOpen)
+                    <p class="menu-table-picker-eyebrow">Order {{ $order->order_number }} · Awaiting payment</p>
+                    <h2 id="guest-upi-payment-title">Scan to pay {{ $order->currency === 'INR' ? '₹' : $order->currency.' ' }}{{ number_format(($order->grand_total_minor ?? $order->total_minor) / 100, 2) }}</h2>
+                    <p>Scan with any compatible UPI app. The restaurant will confirm the payment before sending your order to the kitchen.</p>
+                    <img class="guest-upi-payment-qr" src="{{ $upiPaymentQrUrl }}" alt="UPI payment QR for order {{ $order->order_number }}" width="280" height="280">
+                    <dl class="guest-upi-payment-details">
+                        <div><dt>Restaurant</dt><dd>{{ $order->upi_payee_name_snapshot }}</dd></div>
+                        <div><dt>UPI ID</dt><dd>{{ $order->upi_vpa_snapshot }}</dd></div>
+                        <div><dt>Amount</dt><dd>{{ $order->currency === 'INR' ? '₹' : $order->currency.' ' }}{{ number_format(($order->grand_total_minor ?? $order->total_minor) / 100, 2) }}</dd></div>
+                        <div><dt>Pay by</dt><dd><time datetime="{{ $order->payment_due_at->toIso8601String() }}">{{ $order->payment_due_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') }}</time></dd></div>
+                    </dl>
+                    <div class="guest-upi-payment-actions">
+                        <a class="menu-table-picker-button" href="{{ $upiPaymentUri }}">Open in a UPI app</a>
+                        <a class="guest-order-receipt-action" href="{{ $upiPaymentQrUrl }}?download=1">Download payment QR (SVG)</a>
+                    </div>
+                    <p class="guest-upi-payment-note">Payment is confirmed manually by the restaurant. A QR saved before the payment window ends may still be scannable afterward; check with staff before paying late.</p>
+                @endif
+            </section>
+        @endif
 
         @if ($receiptsEnabled && $receiptUrl)
             <div class="guest-order-receipt-actions" data-receipt-action>

@@ -147,6 +147,20 @@ class RenderRestaurantOrderThermalReceipt
         if (filled($order->table_name)) {
             $lines[] = 'Table: '.$this->safeText((string) $order->table_name, 'Table');
         }
+        if ($order->payment_method === 'upi') {
+            $paymentStatus = match ($order->payment_status) {
+                'paid' => 'Confirmed',
+                'failed' => 'Not confirmed',
+                default => 'Awaiting confirmation',
+            };
+            $lines[] = 'Payment: UPI - '.$paymentStatus;
+            if (filled($order->upi_vpa_snapshot)) {
+                $lines[] = 'UPI ID: '.$this->safeText((string) $order->upi_vpa_snapshot, 'UPI');
+            }
+            if (filled($order->payment_reference)) {
+                $lines[] = 'UPI reference: '.$this->safeText((string) $order->payment_reference, 'Reference');
+            }
+        }
         $lines[] = '==';
         foreach ($order->lines as $item) {
             $name = $this->safeText($item->item_name, 'Menu item');

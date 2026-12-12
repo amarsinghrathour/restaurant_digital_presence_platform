@@ -25,6 +25,9 @@
                         <span class="kitchen-status-badge" data-order-status data-status="{{ $order->status }}">{{ str($order->status)->replace('_', ' ')->title() }}</span>
                     </header>
                     <p class="kitchen-order-time">Placed <time datetime="{{ $order->placed_at->toIso8601String() }}">{{ $order->placed_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') }}</time></p>
+                    @if ($order->payment_method === 'upi')
+                        <p class="small text-success"><i class="bi bi-check-circle" aria-hidden="true"></i> UPI payment confirmed</p>
+                    @endif
 
                     @if ($receiptsEnabled)
                         <div class="kitchen-order-receipt-actions" data-receipt-action aria-label="Download order receipt">

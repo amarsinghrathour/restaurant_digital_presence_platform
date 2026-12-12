@@ -52,6 +52,31 @@
                         @endif
                     @endforeach
                 </div>
+
+                @if ($upiSettingsAvailable)
+                    <div class="border-top mt-4 pt-4">
+                        <h2 class="h5">UPI checkout</h2>
+                        <p class="form-text">Add your UPI ID to show a unique payment QR after a guest places an order. Orders stay out of the kitchen until your team confirms payment.</p>
+                        @if ($restaurant->currency !== 'INR')
+                            <div class="alert alert-warning" role="status">UPI checkout requires your restaurant currency to be INR. Clear any saved UPI ID before changing payment currency.</div>
+                        @endif
+                        <div class="tableleaf-form-grid">
+                            <div>
+                                <label class="form-label" for="upi-vpa">Restaurant UPI ID</label>
+                                <input class="form-control" id="upi-vpa" name="upi_vpa" type="text" value="{{ old('upi_vpa', $restaurant->upi_vpa) }}" maxlength="255" placeholder="restaurant@bank" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="upi-vpa-help">
+                                <div id="upi-vpa-help" class="form-text">Leave blank to keep guest ordering available without UPI prepayment. Example: restaurant@okaxis.</div>
+                                @error('upi_vpa')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            </div>
+                            <div>
+                                <label class="form-label" for="upi-validity">Payment QR validity (minutes)</label>
+                                <input class="form-control" id="upi-validity" name="upi_payment_validity_minutes" type="number" min="1" max="120" step="1" required value="{{ old('upi_payment_validity_minutes', $restaurant->upi_payment_validity_minutes ?? 15) }}" aria-describedby="upi-validity-help">
+                                <div id="upi-validity-help" class="form-text">Choose from 1 to 120 minutes. After this time, the payment page hides the QR. Saved copies may still be scannable; staff can confirm late payments after checking UPI activity.</div>
+                                @error('upi_payment_validity_minutes')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
                 <div class="tableleaf-form-actions">
                     <button class="btn btn-primary" type="submit">Save service settings</button>
                 </div>

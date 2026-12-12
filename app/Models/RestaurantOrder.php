@@ -18,6 +18,8 @@ class RestaurantOrder extends Model
         'restaurant_id', 'restaurant_table_id', 'menu_id', 'order_number', 'request_token_hash', 'status',
         'restaurant_name', 'menu_name', 'table_name', 'currency', 'subtotal_minor', 'total_minor', 'placed_at',
         'tax_mode', 'tax_total_minor', 'grand_total_minor', 'receipt_fields_snapshot', 'invoice_profile_snapshot',
+        'payment_method', 'payment_status', 'upi_vpa_snapshot', 'upi_payee_name_snapshot', 'payment_due_at',
+        'payment_confirmed_at', 'payment_confirmed_by_user_id', 'payment_reference',
     ];
 
     protected static function booted(): void
@@ -38,8 +40,11 @@ class RestaurantOrder extends Model
             'total_minor' => 'integer',
             'tax_total_minor' => 'integer',
             'grand_total_minor' => 'integer',
+            'payment_confirmed_by_user_id' => 'integer',
             'receipt_fields_snapshot' => 'array',
             'invoice_profile_snapshot' => 'array',
+            'payment_due_at' => 'immutable_datetime',
+            'payment_confirmed_at' => 'immutable_datetime',
             'placed_at' => 'immutable_datetime',
             'status_updated_at' => 'immutable_datetime',
         ];
@@ -63,5 +68,10 @@ class RestaurantOrder extends Model
     public function taxes(): HasMany
     {
         return $this->hasMany(RestaurantOrderTax::class, 'restaurant_order_id')->orderBy('id');
+    }
+
+    public function paymentConfirmedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payment_confirmed_by_user_id');
     }
 }
