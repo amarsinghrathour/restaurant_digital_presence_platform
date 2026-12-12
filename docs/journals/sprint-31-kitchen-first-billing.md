@@ -47,5 +47,6 @@
 
 ## Release
 
-- Commit: `6b383f3` (`feat: add kitchen-first ordering and bill settlement`).
+- Implementation commit: `a048766` (`feat: add kitchen-first ordering and bill settlement`).
+- Journal commit: recorded in the following documentation commit.
 - Push: pending.
