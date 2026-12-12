@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\GuestRestaurantOrderController;
+use App\Http\Controllers\GuestRestaurantOrderPaymentController;
 use App\Http\Controllers\RestaurantOrderPaymentController;
 use App\Http\Controllers\RestaurantOrderReceiptController;
 use App\Http\Controllers\RestaurantOrderWorkflowController;
@@ -19,6 +20,16 @@ Route::get('/o/{requestToken}/payment-qr.svg', [GuestRestaurantOrderController::
     ->where('requestToken', '[A-Za-z0-9]{64}')
     ->middleware('throttle:30,1,guest-order-payment-qr:')
     ->name('guest-orders.payment-qr');
+
+Route::post('/o/{requestToken}/bill', [GuestRestaurantOrderPaymentController::class, 'requestBill'])
+    ->where('requestToken', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:6,1,guest-order-bill:')->name('guest-orders.request-bill');
+Route::post('/o/{requestToken}/payment-method', [GuestRestaurantOrderPaymentController::class, 'choosePaymentMethod'])
+    ->where('requestToken', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:10,1,guest-order-payment-method:')->name('guest-orders.payment-method');
+Route::post('/o/{requestToken}/payment-evidence', [GuestRestaurantOrderPaymentController::class, 'uploadEvidence'])
+    ->where('requestToken', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:5,1,guest-order-payment-evidence:')->name('guest-orders.payment-evidence');
 
 Route::get('/o/{requestToken}/status', [RestaurantOrderWorkflowController::class, 'guestStatus'])
     ->where('requestToken', '[A-Za-z0-9]{64}')
@@ -41,6 +52,9 @@ Route::middleware('auth:web')->prefix('app/manage/{slug}/orders')->name('restaur
         Route::post('/{order}/payment', [RestaurantOrderPaymentController::class, 'update'])
             ->where('order', '[0-9]{1,18}')
             ->middleware('throttle:60,1,upi-payment-review:')->name('payments.update');
+        Route::get('/{order}/payment-evidence', [RestaurantOrderPaymentController::class, 'evidence'])
+            ->where('order', '[0-9]{1,18}')
+            ->middleware('throttle:30,1,order-payment-evidence:')->name('payments.evidence');
         Route::get('/kitchen', 'kitchen')->name('kitchen');
         Route::get('/kitchen/poll', 'kitchenPoll')->middleware('throttle:120,1,kitchen-poll:')->name('kitchen.poll');
         Route::post('/{order}/lines/{line}/status', 'updateLineStatus')

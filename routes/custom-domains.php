@@ -3,6 +3,7 @@
 use App\Domain\Restaurants\RestaurantPageType;
 use App\Http\Controllers\CustomRestaurantPublicController;
 use App\Http\Controllers\GuestRestaurantOrderController;
+use App\Http\Controllers\GuestRestaurantOrderPaymentController;
 use App\Http\Controllers\RestaurantDomainController;
 use App\Http\Controllers\RestaurantOrderReceiptController;
 use App\Http\Controllers\RestaurantOrderWorkflowController;
@@ -33,6 +34,15 @@ Route::middleware('throttle:120,1,custom-domain-site:')->controller(CustomRestau
         Route::get('/order/{requestToken}/payment-qr.svg', [GuestRestaurantOrderController::class, 'paymentQr'])
             ->where('requestToken', '[A-Za-z0-9]{64}')
             ->middleware('throttle:30,1,guest-order-payment-qr:')->name('order-payment-qr');
+        Route::post('/order/{requestToken}/bill', [GuestRestaurantOrderPaymentController::class, 'requestBill'])
+            ->where('requestToken', '[A-Za-z0-9]{64}')
+            ->middleware('throttle:6,1,guest-order-bill:')->name('order-request-bill');
+        Route::post('/order/{requestToken}/payment-method', [GuestRestaurantOrderPaymentController::class, 'choosePaymentMethod'])
+            ->where('requestToken', '[A-Za-z0-9]{64}')
+            ->middleware('throttle:10,1,guest-order-payment-method:')->name('order-payment-method');
+        Route::post('/order/{requestToken}/payment-evidence', [GuestRestaurantOrderPaymentController::class, 'uploadEvidence'])
+            ->where('requestToken', '[A-Za-z0-9]{64}')
+            ->middleware('throttle:5,1,guest-order-payment-evidence:')->name('order-payment-evidence');
         Route::get('/order/{requestToken}/status', [RestaurantOrderWorkflowController::class, 'guestStatus'])
             ->where('requestToken', '[A-Za-z0-9]{64}')
             ->middleware('throttle:120,1,guest-order-status:')->name('order-status');

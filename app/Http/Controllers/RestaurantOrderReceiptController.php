@@ -27,6 +27,7 @@ class RestaurantOrderReceiptController extends Controller
         }
 
         $order = $query->with(['lines', 'taxes'])->firstOrFail();
+        abort_unless($order->bill_requested_at !== null, 404);
         $restaurant ??= $order->restaurant;
         abort_unless($restaurant->serviceFeatureEnabled('order_receipts'), 404);
 
@@ -37,7 +38,7 @@ class RestaurantOrderReceiptController extends Controller
     {
         $restaurant = $request->user()->restaurants()->where('slug', $slug)->firstOrFail();
         $role = $request->user()->restaurantRole($restaurant);
-        abort_unless(in_array($role, [RestaurantRole::Owner, RestaurantRole::Manager, RestaurantRole::Kitchen], true), 403);
+        abort_unless(in_array($role, [RestaurantRole::Owner, RestaurantRole::Manager, RestaurantRole::Kitchen, RestaurantRole::Waiter], true), 403);
         abort_unless($restaurant->serviceFeatureEnabled('order_receipts'), 404);
         $receiptOrder = $restaurant->orders()->with(['lines', 'taxes'])->findOrFail($order);
 

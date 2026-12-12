@@ -59,8 +59,9 @@ class AppServiceProvider extends ServiceProvider
             ];
 
             $canManageKitchenOrders = $role?->canManageOrderStatuses() && $restaurant->serviceFeatureEnabled('kitchen_display');
-            $canManageUpiPayments = $role?->canManageStaff() && (
+            $canManageUpiPayments = $role?->canManageOrderPayments() && (
                 filled($restaurant->upi_vpa) || $restaurant->orders()->where('payment_method', 'upi')->exists()
+                || $restaurant->orders()->whereNotNull('bill_requested_at')->exists()
             );
 
             if ($canManageKitchenOrders || $canManageUpiPayments) {
@@ -72,7 +73,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             if ($canManageUpiPayments) {
-                $menu[] = ['text' => 'UPI payments', 'route' => ['restaurant-orders.payments', ['slug' => $slug]], 'icon' => 'bi bi-qr-code-scan'];
+                $menu[] = ['text' => 'Bills and payments', 'route' => ['restaurant-orders.payments', ['slug' => $slug]], 'icon' => 'bi bi-receipt-cutoff'];
             }
 
             if ($role?->canManageStaff()) {

@@ -20,10 +20,12 @@ class TransitionRestaurantOrderLineStatus
             abort_unless($lockedRestaurant->serviceFeatureEnabled('kitchen_display'), 404);
             $role = $actor->restaurantRole($lockedRestaurant);
             abort_unless($role?->canManageOrderStatuses(), 403);
+            if ($target === RestaurantOrderStatus::Served) {
+                abort_unless($role?->canServeOrderItems(), 403);
+            }
 
             $order = RestaurantOrder::query()->where('restaurant_id', $lockedRestaurant->id)
                 ->lockForUpdate()->findOrFail($orderId);
-            abort_unless(in_array($order->payment_status, ['not_required', 'paid'], true), 409, 'Confirm payment before sending this order to the kitchen.');
             $line = RestaurantOrderLine::query()->where('restaurant_id', $lockedRestaurant->id)
                 ->where('restaurant_order_id', $order->id)->lockForUpdate()->findOrFail($lineId);
             $current = RestaurantOrderStatus::tryFrom($line->status);

@@ -49,7 +49,7 @@ class RestaurantOrderWorkflowTest extends TestCase
         $this->assertSame(3, \DB::table('restaurant_order_status_events')->where('restaurant_order_id', $order->id)->count());
     }
 
-    public function test_kitchen_role_can_process_full_order_lifecycle_without_other_admin_permissions(): void
+    public function test_kitchen_role_prepares_orders_but_waiter_marks_items_served(): void
     {
         [$restaurant, $order, $line] = $this->orderedRestaurant();
         $kitchen = User::factory()->create();
@@ -63,15 +63,21 @@ class RestaurantOrderWorkflowTest extends TestCase
         $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), ['status' => 'ready'])
             ->assertRedirect();
         $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), ['status' => 'served'])
+            ->assertForbidden();
+        $waiter = User::factory()->create();
+        $restaurant->users()->attach($waiter, ['role' => RestaurantRole::Waiter->value]);
+        $this->actingAs($waiter)->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), ['status' => 'served'])
             ->assertRedirect();
         $this->assertSame('served', $order->fresh()->status);
         $this->assertFalse(RestaurantRole::Kitchen->canEditMenu());
         $this->assertFalse(RestaurantRole::Kitchen->canEditPrices());
         $this->assertFalse(RestaurantRole::Kitchen->canManageStaff());
         $this->assertFalse(RestaurantRole::Kitchen->canEditAppearance());
+        $this->assertFalse(RestaurantRole::Kitchen->canServeOrderItems());
+        $this->assertTrue(RestaurantRole::Waiter->canServeOrderItems());
     }
 
-    public function test_only_owner_manager_and_kitchen_roles_can_read_or_update_the_queue(): void
+    public function test_only_owner_manager_kitchen_and_waiter_roles_can_read_or_update_the_queue(): void
     {
         [$restaurant, $order, $line] = $this->orderedRestaurant();
         foreach ([RestaurantRole::MenuEditor, RestaurantRole::PricingManager, RestaurantRole::Viewer] as $role) {

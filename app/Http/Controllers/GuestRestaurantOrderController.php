@@ -50,8 +50,7 @@ class GuestRestaurantOrderController extends Controller
             ? 'guest-orders.confirmation'
             : 'restaurant-domain-public.order-confirmation';
         $canonical = $this->site->canonical($routeName, ['requestToken' => $requestToken]);
-        $customerTrackingEnabled = $restaurant->serviceFeatureEnabled('customer_order_tracking')
-            && ($order->payment_method !== 'upi' || $order->payment_status === 'paid');
+        $customerTrackingEnabled = $restaurant->serviceFeatureEnabled('customer_order_tracking');
         $receiptsEnabled = $restaurant->serviceFeatureEnabled('order_receipts');
         $statusRoute = $this->domains->isPlatformHost($request->getHost())
             ? 'guest-orders.status'
@@ -67,6 +66,7 @@ class GuestRestaurantOrderController extends Controller
             : 'restaurant-domain-public.order-receipt-format';
         $paymentWindowOpen = $order->payment_method === 'upi'
             && $order->payment_status === 'pending'
+            && $order->bill_requested_at !== null
             && $order->payment_due_at?->isFuture() === true;
         $upiPayment = $paymentWindowOpen
             ? ($this->buildUpiPaymentQr)(
@@ -92,6 +92,19 @@ class GuestRestaurantOrderController extends Controller
             ], '', '&', PHP_QUERY_RFC3986),
             'orderStorageKey' => 'tableleaf-order-'.$restaurant->slug.'-'.$order->table->public_key.'-'.$order->menu_id,
             'customerTrackingEnabled' => $customerTrackingEnabled,
+            'billRequested' => $order->bill_requested_at !== null,
+            'requestBillUrl' => $this->site->publicUrl(
+                $this->domains->isPlatformHost($request->getHost()) ? 'guest-orders.request-bill' : 'restaurant-domain-public.order-request-bill',
+                ['requestToken' => $requestToken],
+            ),
+            'paymentMethodUrl' => $this->site->publicUrl(
+                $this->domains->isPlatformHost($request->getHost()) ? 'guest-orders.payment-method' : 'restaurant-domain-public.order-payment-method',
+                ['requestToken' => $requestToken],
+            ),
+            'paymentEvidenceUrl' => $this->site->publicUrl(
+                $this->domains->isPlatformHost($request->getHost()) ? 'guest-orders.payment-evidence' : 'restaurant-domain-public.order-payment-evidence',
+                ['requestToken' => $requestToken],
+            ),
             'paymentWindowOpen' => $paymentWindowOpen,
             'paymentWindowExpired' => $order->payment_method === 'upi'
                 && $order->payment_status === 'pending'
@@ -105,10 +118,10 @@ class GuestRestaurantOrderController extends Controller
                 ? $this->site->publicUrl($statusRoute, ['requestToken' => $requestToken])
                 : null,
             'receiptsEnabled' => $receiptsEnabled,
-            'receiptUrl' => $receiptsEnabled
+            'receiptUrl' => $receiptsEnabled && $order->bill_requested_at !== null
                 ? $this->site->publicUrl($receiptRoute, ['requestToken' => $requestToken])
                 : null,
-            'receiptFormatUrls' => $receiptsEnabled ? [
+            'receiptFormatUrls' => $receiptsEnabled && $order->bill_requested_at !== null ? [
                 'png' => $this->site->publicUrl($receiptFormatRoute, ['requestToken' => $requestToken, 'format' => 'png']),
                 'svg' => $this->site->publicUrl($receiptFormatRoute, ['requestToken' => $requestToken, 'format' => 'svg']),
             ] : [],
@@ -129,7 +142,7 @@ class GuestRestaurantOrderController extends Controller
             $query->where('restaurant_id', $restaurant->id);
         }
         $order = $query->firstOrFail();
-        abort_unless($order->payment_method === 'upi' && $order->payment_status === 'pending', 404);
+        abort_unless($order->bill_requested_at !== null && $order->payment_method === 'upi' && $order->payment_status === 'pending', 404);
         abort_if($order->payment_due_at === null || ! $order->payment_due_at->isFuture(), 410);
 
         abort_unless(filled($order->upi_vpa_snapshot) && filled($order->upi_payee_name_snapshot), 404);

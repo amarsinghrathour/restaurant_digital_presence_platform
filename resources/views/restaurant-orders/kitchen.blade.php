@@ -5,7 +5,7 @@
 @section('page_description', $restaurant->name.' · Orders appear here as guests send them.')
 
 @section('content_body')
-    <section class="kitchen-workspace" data-kitchen-workspace data-poll-url="{{ $pollUrl }}" aria-label="Kitchen order queue">
+    <section class="kitchen-workspace" data-kitchen-workspace data-poll-url="{{ $pollUrl }}" data-can-serve="{{ $canServeOrderItems ? '1' : '0' }}" aria-label="Kitchen order queue">
         <div class="kitchen-workspace-toolbar">
             <p class="kitchen-live-state" data-kitchen-live role="status" aria-live="polite">
                 <span class="kitchen-live-dot" aria-hidden="true"></span>
@@ -25,8 +25,10 @@
                         <span class="kitchen-status-badge" data-order-status data-status="{{ $order->status }}">{{ str($order->status)->replace('_', ' ')->title() }}</span>
                     </header>
                     <p class="kitchen-order-time">Placed <time datetime="{{ $order->placed_at->toIso8601String() }}">{{ $order->placed_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') }}</time></p>
-                    @if ($order->payment_method === 'upi')
-                        <p class="small text-success"><i class="bi bi-check-circle" aria-hidden="true"></i> UPI payment confirmed</p>
+                    @if ($order->bill_requested_at && $order->payment_status !== 'paid')
+                        <p class="small text-warning-emphasis"><i class="bi bi-receipt" aria-hidden="true"></i> Bill requested · payment pending</p>
+                    @elseif ($order->payment_status === 'paid')
+                        <p class="small text-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Payment confirmed</p>
                     @endif
 
                     @if ($receiptsEnabled)
@@ -59,12 +61,14 @@
                                     @if ($line->variant_name)<p class="kitchen-line-variant">{{ $line->variant_name }}</p>@endif
                                     <span class="kitchen-status-badge kitchen-line-status" data-line-status data-status="{{ $line->status }}">{{ str($line->status)->replace('_', ' ')->title() }}</span>
                                 </div>
-                                @if ($nextStatus)
+                                @if ($nextStatus && ($nextStatus !== 'served' || $canServeOrderItems))
                                     <form method="post" action="{{ route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]) }}" class="kitchen-line-action">
                                         @csrf
                                         <input type="hidden" name="status" value="{{ $nextStatus }}" data-next-status>
                                         <button type="submit" class="btn btn-sm btn-primary" data-next-status-button>{{ $nextLabel }}</button>
                                     </form>
+                                @elseif ($nextStatus === 'served')
+                                    <span class="kitchen-line-complete">Waiting for waiter</span>
                                 @else
                                     <span class="kitchen-line-complete">Complete</span>
                                 @endif

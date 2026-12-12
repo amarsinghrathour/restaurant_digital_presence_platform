@@ -12,6 +12,8 @@ use App\Models\RestaurantPlan;
 use App\Models\RestaurantTable;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -51,22 +53,36 @@ class RestaurantUpiCheckoutTest extends TestCase
         ])->assertRedirect('/o/'.$requestToken)->assertSessionHasNoErrors();
 
         $order = RestaurantOrder::query()->with('lines')->sole();
-        $this->assertSame('upi', $order->payment_method);
-        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame('at_restaurant', $order->payment_method);
+        $this->assertSame('unpaid', $order->payment_status);
         $this->assertSame('harbor@okaxis', $order->upi_vpa_snapshot);
         $this->assertSame($restaurant->name, $order->upi_payee_name_snapshot);
         $this->assertSame(45000, $order->grand_total_minor);
-        $this->assertTrue($order->payment_due_at->between(now()->addMinutes(19), now()->addMinutes(21)));
+        $this->assertSame(20, $order->payment_validity_minutes_snapshot);
+        $this->assertNull($order->payment_due_at);
 
         $restaurant->forceFill(['upi_vpa' => 'changed@okaxis', 'name' => 'Changed Restaurant'])->save();
         $this->get('/o/'.$requestToken)->assertOk()
-            ->assertSee('Complete your UPI payment')
-            ->assertSee('Scan to pay ₹450.00')
+            ->assertSee('Order sent to kitchen')
+            ->assertSee('Your order is in the kitchen queue')
+            ->assertDontSee(route('guest-orders.payment-qr', $requestToken), false)
+            ->assertDontSee('changed@okaxis');
+
+        $order->forceFill(['status' => 'served'])->save();
+        $order->lines()->update(['status' => 'served']);
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
+        $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'upi'])->assertRedirect('/o/'.$requestToken);
+        $order->refresh();
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame('upi', $order->payment_method);
+        $this->assertTrue($order->payment_due_at->between(now()->addMinutes(19), now()->addMinutes(21)));
+
+        $this->get('/o/'.$requestToken)->assertOk()
+            ->assertSee('Your bill is ready')
+            ->assertSee('Total ₹450.00')
             ->assertSee('harbor@okaxis')
             ->assertSee('Download payment QR (SVG)')
-            ->assertSee(route('guest-orders.payment-qr', $requestToken), false)
-            ->assertDontSee('changed@okaxis')
-            ->assertDontSee('Your order is with the team');
+            ->assertSee(route('guest-orders.payment-qr', $requestToken), false);
 
         $qr = $this->get(route('guest-orders.payment-qr', $requestToken))
             ->assertOk()
@@ -87,10 +103,16 @@ class RestaurantUpiCheckoutTest extends TestCase
         $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
             ->assertRedirect('/o/'.$requestToken);
         $order = RestaurantOrder::query()->sole();
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertStatus(409);
+        $order->lines()->update(['status' => 'served']);
+        $order->forceFill(['status' => 'served'])->save();
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
+        $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'upi'])->assertRedirect('/o/'.$requestToken);
+        $order->refresh();
         $order->forceFill(['payment_due_at' => now()->subSecond()])->save();
 
         $this->get('/o/'.$requestToken)->assertOk()
-            ->assertSee('Payment window ended')
+            ->assertSee('payment window ended')
             ->assertDontSee(route('guest-orders.payment-qr', $requestToken), false);
         $this->get(route('guest-orders.payment-qr', $requestToken))->assertStatus(410);
 
@@ -105,6 +127,7 @@ class RestaurantUpiCheckoutTest extends TestCase
 
         $this->post(route('restaurant-orders.payments.update', [$restaurant->slug, $order->id]), [
             'payment_status' => 'paid',
+            'payment_method' => 'upi',
             'payment_reference' => 'UPI123456789',
         ])->assertRedirect(route('restaurant-orders.payments', $restaurant->slug));
 
@@ -128,7 +151,7 @@ class RestaurantUpiCheckoutTest extends TestCase
             ->assertDontSee('Download payment QR (SVG)');
     }
 
-    public function test_unpaid_upi_order_is_hidden_from_kitchen_and_cannot_be_advanced(): void
+    public function test_unpaid_order_is_visible_to_kitchen_and_can_be_advanced_before_payment(): void
     {
         [$restaurant, $menu, $table, $dish, $owner] = $this->restaurantWithOrdering(withOwner: true, kitchenEnabled: true);
         $restaurant->forceFill(['upi_vpa' => 'harbor@okaxis'])->save();
@@ -140,14 +163,15 @@ class RestaurantUpiCheckoutTest extends TestCase
 
         $this->actingAs($owner, 'web')->get(route('restaurant-orders.kitchen', $restaurant->slug))
             ->assertOk()
-            ->assertDontSee($order->order_number)
-            ->assertSee('Ready for the next order');
+            ->assertSee('Grilled fish')
+            ->assertSee('Start preparing');
         $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), [
             'status' => 'preparing',
-        ])->assertStatus(409);
+        ])->assertRedirect(route('restaurant-orders.kitchen', $restaurant->slug));
+        $this->assertSame('preparing', $line->fresh()->status);
     }
 
-    public function test_zero_total_order_does_not_start_a_zero_amount_upi_payment(): void
+    public function test_zero_total_order_can_request_its_bill_without_starting_a_zero_amount_upi_payment(): void
     {
         [$restaurant, $menu, $table, $dish] = $this->restaurantWithOrdering('free-upi');
         $restaurant->forceFill(['upi_vpa' => 'harbor@okaxis'])->save();
@@ -161,7 +185,15 @@ class RestaurantUpiCheckoutTest extends TestCase
         $this->assertSame(0, $order->grand_total_minor);
         $this->assertSame('at_restaurant', $order->payment_method);
         $this->assertSame('not_required', $order->payment_status);
-        $this->get('/o/'.$requestToken)->assertOk()->assertSee('Your order is with the team');
+        $order->lines()->update(['status' => 'served']);
+        $order->forceFill(['status' => 'served'])->save();
+        $this->get('/o/'.$requestToken)->assertOk()->assertSee('Request bill');
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
+        $this->assertSame('not_required', $order->fresh()->payment_status);
+        $this->get('/o/'.$requestToken)->assertOk()
+            ->assertSee('No payment is due for this order.')
+            ->assertDontSee('payment-qr.svg', false);
+        $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'upi'])->assertStatus(409);
     }
 
     public function test_payment_review_is_restricted_to_the_restaurants_own_managers(): void
@@ -195,10 +227,132 @@ class RestaurantUpiCheckoutTest extends TestCase
 
         $order = RestaurantOrder::query()->sole();
         $this->assertSame('at_restaurant', $order->payment_method);
-        $this->assertSame('not_required', $order->payment_status);
+        $this->assertSame('unpaid', $order->payment_status);
         $this->assertNull($order->upi_vpa_snapshot);
         $this->assertNull($order->payment_due_at);
-        $this->get('/o/'.$requestToken)->assertOk()->assertSee('Your order is with the team');
+        $this->get('/o/'.$requestToken)->assertOk()->assertSee('Order sent to kitchen');
+    }
+
+    public function test_customer_can_request_bill_choose_upi_and_upload_private_evidence_for_waiter_review(): void
+    {
+        Storage::fake('local');
+        [$restaurant, $menu, $table, $dish, $owner] = $this->restaurantWithOrdering('bill-upi', withOwner: true, kitchenEnabled: true);
+        $restaurant->forceFill(['upi_vpa' => 'harbor@okaxis'])->save();
+        $waiter = User::factory()->create();
+        $restaurant->users()->attach($waiter, ['role' => RestaurantRole::Waiter->value]);
+        $requestToken = Str::random(64);
+
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
+            ->assertRedirect('/o/'.$requestToken);
+        $order = RestaurantOrder::query()->with('lines')->sole();
+        $line = $order->lines->sole();
+
+        $this->actingAs($owner, 'web')->get(route('restaurant-orders.kitchen', $restaurant->slug))
+            ->assertOk()->assertSee('Grilled fish')->assertSee('Start preparing');
+        foreach (['preparing', 'ready', 'served'] as $status) {
+            $this->post(route('restaurant-orders.lines.status', [$restaurant->slug, $order->id, $line->id]), ['status' => $status])
+                ->assertRedirect(route('restaurant-orders.kitchen', $restaurant->slug));
+        }
+
+        $this->get('/o/'.$requestToken)->assertOk()
+            ->assertSee('Request bill')
+            ->assertDontSee(route('guest-orders.payment-qr', $requestToken), false);
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
+        $firstBillRequest = $order->fresh()->bill_requested_at;
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
+        $this->assertTrue($order->fresh()->bill_requested_at->equalTo($firstBillRequest));
+        $this->assertSame('pending', $order->fresh()->payment_status);
+        $this->get('/o/'.$requestToken)->assertOk()->assertSee('Pay online with UPI')->assertDontSee('payment-qr.svg', false);
+
+        $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'upi'])->assertRedirect('/o/'.$requestToken);
+        $this->get('/o/'.$requestToken)->assertOk()->assertSee('Total ₹450.00');
+        $this->from('/o/'.$requestToken)->post(route('guest-orders.payment-evidence', $requestToken), [
+            'payment_evidence' => UploadedFile::fake()->createWithContent('payment.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'),
+        ])->assertSessionHasErrors('payment_evidence');
+        $this->post(route('guest-orders.payment-evidence', $requestToken), [
+            'payment_evidence' => UploadedFile::fake()->image('upi-proof.png', 900, 1200),
+            'payment_status' => 'paid',
+        ])->assertRedirect('/o/'.$requestToken);
+
+        $order = $order->fresh();
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertNotNull($order->payment_evidence_path);
+        $this->assertTrue(Storage::disk('local')->exists($order->payment_evidence_path));
+        $this->get(route('guest-orders.status', $requestToken))->assertOk()
+            ->assertJsonPath('data.order.payment_status', 'pending')
+            ->assertJsonMissingPath('data.order.payment_evidence_path');
+
+        $this->actingAs($waiter, 'web')->get(route('restaurant-orders.payments', $restaurant->slug))
+            ->assertOk()->assertSee('Review customer screenshot')->assertSee('not automatically verified');
+        $evidence = $this->get(route('restaurant-orders.payments.evidence', [$restaurant->slug, $order->id]))
+            ->assertOk()->assertHeader('Content-Disposition', 'attachment; filename=order-'.$order->id.'-payment-evidence.png');
+        $this->assertSame('image/png', Storage::disk('local')->mimeType($order->payment_evidence_path));
+        $this->post(route('restaurant-orders.payments.update', [$restaurant->slug, $order->id]), [
+            'payment_status' => 'paid',
+            'payment_method' => 'upi',
+            'payment_reference' => 'UPI991122',
+        ])->assertRedirect(route('restaurant-orders.payments', $restaurant->slug));
+        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertSame($waiter->id, $order->fresh()->payment_confirmed_by_user_id);
+    }
+
+    public function test_waiter_can_mark_direct_payment_paid_but_kitchen_cannot_manage_payments(): void
+    {
+        [$restaurant, $menu, $table, $dish] = $this->restaurantWithOrdering('waiter-payment', withOwner: true, kitchenEnabled: true);
+        $waiter = User::factory()->create();
+        $kitchen = User::factory()->create();
+        $restaurant->users()->attach($waiter, ['role' => RestaurantRole::Waiter->value]);
+        $restaurant->users()->attach($kitchen, ['role' => RestaurantRole::Kitchen->value]);
+        $requestToken = Str::random(64);
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
+            ->assertRedirect('/o/'.$requestToken);
+        $order = RestaurantOrder::query()->sole();
+        $order->lines()->update(['status' => 'served']);
+        $order->forceFill(['status' => 'served'])->save();
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
+        $this->get('/o/'.$requestToken)->assertOk()->assertSee('Pay the waiter at your table');
+
+        $this->actingAs($kitchen, 'web')->get(route('restaurant-orders.payments', $restaurant->slug))->assertForbidden();
+        $this->post(route('restaurant-orders.payments.update', [$restaurant->slug, $order->id]), [
+            'payment_status' => 'paid', 'payment_method' => 'cash',
+        ])->assertForbidden();
+        $this->actingAs($waiter, 'web')->post(route('restaurant-orders.payments.update', [$restaurant->slug, $order->id]), [
+            'payment_status' => 'paid', 'payment_method' => 'cash',
+        ])->assertRedirect(route('restaurant-orders.payments', $restaurant->slug));
+
+        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertSame('cash', $order->fresh()->payment_method);
+        $this->assertSame($waiter->id, $order->fresh()->payment_confirmed_by_user_id);
+    }
+
+    public function test_switching_from_upi_to_waiter_payment_clears_stale_payment_evidence(): void
+    {
+        Storage::fake('local');
+        [$restaurant, $menu, $table, $dish] = $this->restaurantWithOrdering('switch-payment');
+        $restaurant->forceFill(['upi_vpa' => 'harbor@okaxis'])->save();
+        $requestToken = Str::random(64);
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
+            ->assertRedirect('/o/'.$requestToken);
+
+        $order = RestaurantOrder::query()->with('lines')->sole();
+        $order->lines()->update(['status' => 'served']);
+        $order->forceFill(['status' => 'served'])->save();
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
+        $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'upi'])->assertRedirect('/o/'.$requestToken);
+        $this->post(route('guest-orders.payment-evidence', $requestToken), [
+            'payment_evidence' => UploadedFile::fake()->image('upi-proof.png'),
+        ])->assertRedirect('/o/'.$requestToken);
+
+        $order->refresh();
+        $evidencePath = $order->payment_evidence_path;
+        $this->assertNotNull($evidencePath);
+        $this->assertTrue(Storage::disk('local')->exists($evidencePath));
+
+        $this->post(route('guest-orders.payment-method', $requestToken), ['payment_method' => 'at_restaurant'])
+            ->assertRedirect('/o/'.$requestToken);
+
+        $this->assertNull($order->fresh()->payment_evidence_path);
+        $this->assertFalse(Storage::disk('local')->exists($evidencePath));
     }
 
     /** @return array{Restaurant, Menu, RestaurantTable, MenuItem, ?User} */
@@ -211,6 +365,7 @@ class RestaurantUpiCheckoutTest extends TestCase
             'table_management' => true,
             'guest_ordering' => true,
             'kitchen_display' => $kitchenEnabled,
+            'customer_order_tracking' => true,
         ];
         $plan = RestaurantPlan::factory()->create(['features' => $features]);
         $restaurant = Restaurant::create(['name' => 'Harbor Restaurant', 'slug' => $slug, 'published_at' => now()]);

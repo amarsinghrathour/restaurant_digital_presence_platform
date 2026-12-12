@@ -129,6 +129,8 @@ h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06; }
 .guest-upi-payment-details dd { min-width: 0; margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .guest-upi-payment-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; width: 100%; }
 .guest-upi-payment-note { max-width: 42rem; font-size: .82rem; }
+.guest-payment-evidence-form { display: grid; gap: .75rem; max-width: 34rem; margin-top: 1.25rem; }
+.guest-payment-evidence-preview { display: block; max-width: min(100%, 22rem); max-height: 22rem; border: 1px solid var(--menu-border, #d8d4ca); border-radius: .75rem; object-fit: contain; background: #fff; }
 .guest-order-confirmation-lines h2, .guest-order-tracking h2 { font-size: 1.35rem; }
 .guest-order-confirmation-lines ul, .guest-order-tracking-lines { display: grid; gap: .65rem; margin: 1rem 0 0; padding: 0; list-style: none; }
 .guest-order-confirmation-lines li { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: .65rem; border-bottom: 1px solid color-mix(in srgb, var(--ink), transparent 90%); }

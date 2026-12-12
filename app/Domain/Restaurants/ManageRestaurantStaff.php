@@ -23,7 +23,7 @@ class ManageRestaurantStaff
         $actorRole = $actor->restaurantRole($restaurant);
         abort_unless($actorRole?->canManageStaff(), 403);
 
-        $staff = [RestaurantRole::MenuEditor, RestaurantRole::PricingManager, RestaurantRole::Kitchen, RestaurantRole::Viewer];
+        $staff = [RestaurantRole::MenuEditor, RestaurantRole::PricingManager, RestaurantRole::Kitchen, RestaurantRole::Waiter, RestaurantRole::Viewer];
 
         return $actorRole === RestaurantRole::Owner ? [RestaurantRole::Manager, ...$staff] : $staff;
     }

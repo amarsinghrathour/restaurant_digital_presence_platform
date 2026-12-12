@@ -33,6 +33,22 @@
             served: 'Mark served',
         }[nextStatus];
 
+        if (nextStatus === 'served' && kitchen.dataset.canServe !== '1') {
+            if (form) {
+                form.hidden = true;
+            }
+            if (completed) {
+                completed.textContent = 'Waiting for waiter';
+            } else {
+                const message = document.createElement('span');
+                message.className = 'kitchen-line-complete';
+                message.textContent = 'Waiting for waiter';
+                line.append(message);
+            }
+
+            return;
+        }
+
         if (!nextStatus || !form) {
             if (form) {
                 form.hidden = true;
@@ -97,7 +113,18 @@
             throw new Error('Invalid order status response.');
         }
 
+        const displayedOrderStatus = tracking.querySelector('[data-guest-order-status]')?.dataset.status;
+        if (data.order.status === 'served' && displayedOrderStatus !== 'served') {
+            window.location.reload();
+            return;
+        }
         setBadge(tracking.querySelector('[data-guest-order-status]'), data.order.status);
+        if (tracking.dataset.paymentStatus !== data.order.payment_status
+            || tracking.dataset.paymentMethod !== data.order.payment_method
+            || tracking.dataset.billRequested !== (data.order.bill_requested_at ? '1' : '0')) {
+            window.location.reload();
+            return;
+        }
         const lineElements = [...tracking.querySelectorAll('[data-tracked-line]')];
         const byLineId = new Map(data.lines.map((line) => [String(line.id), line]));
 

@@ -69,8 +69,14 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
         $order->forceFill(['status' => 'ready'])->save();
         $this->get(route('restaurant-orders.kitchen', $restaurant->slug))
             ->assertOk()
-            ->assertSee('name="status" value="served"', false)
-            ->assertSee('Mark served');
+            ->assertSee('data-can-serve="0"', false)
+            ->assertSee('Waiting for waiter')
+            ->assertDontSee('name="status" value="served"', false);
+
+        $waiter = $this->member($restaurant, RestaurantRole::Waiter);
+        $this->actingAs($waiter, 'web')->get(route('restaurant-orders.kitchen', $restaurant->slug))
+            ->assertOk()->assertSee('data-can-serve="1"', false)
+            ->assertSee('name="status" value="served"', false)->assertSee('Mark served');
 
         $restaurant->feature_preferences = array_merge($restaurant->feature_preferences, ['order_receipts' => false]);
         $restaurant->save();
@@ -116,12 +122,6 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertSee('data-line-id="'.$line->id.'"', false)
             ->assertSee('data-line-status data-status="ready"', false)
             ->assertSee('aria-current="step"', false)
-            ->assertSee('PDF receipt')
-            ->assertSee('PNG receipt')
-            ->assertSee('SVG receipt')
-            ->assertSee(route('guest-orders.receipt', $requestToken), false)
-            ->assertSee(route('guest-orders.receipt-format', [$requestToken, 'png']), false)
-            ->assertSee(route('guest-orders.receipt-format', [$requestToken, 'svg']), false)
             ->assertSee('Ready')
             ->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -139,7 +139,7 @@ class RestaurantOrderWorkflowPresentationTest extends TestCase
             ->assertDontSee('Follow your order')
             ->assertDontSee('data-guest-order-tracking', false)
             ->assertDontSee('data-receipt-action', false)
-            ->assertSee('Your order is with the team');
+            ->assertSee('Order sent to kitchen');
     }
 
     /** @return array{Restaurant, RestaurantTable} */

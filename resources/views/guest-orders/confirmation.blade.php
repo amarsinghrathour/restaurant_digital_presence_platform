@@ -4,43 +4,53 @@
 
 @section('content')
     <main class="menu-body guest-order-confirmation-body">
-        @if ($order->payment_method === 'upi' && $order->payment_status === 'pending')
-            <p class="menu-table-picker-eyebrow">Payment required</p>
-            <h1>Complete your UPI payment</h1>
-        @elseif ($order->payment_method === 'upi' && $order->payment_status === 'paid')
+        @if ($order->payment_status === 'paid')
             <p class="menu-table-picker-eyebrow">Payment confirmed</p>
-            <h1>Your order is with the team</h1>
-        @elseif ($order->payment_method === 'upi' && $order->payment_status === 'failed')
-            <p class="menu-table-picker-eyebrow">Payment needs attention</p>
-            <h1>Ask the restaurant to check your payment</h1>
+            <h1>Thank you. Payment is complete.</h1>
+        @elseif ($billRequested)
+            <p class="menu-table-picker-eyebrow">Bill requested</p>
+            <h1>Your bill is ready</h1>
         @else
-            <p class="menu-table-picker-eyebrow">Order received</p>
-            <h1>Your order is with the team</h1>
+            <p class="menu-table-picker-eyebrow">Order sent to kitchen</p>
+            <h1>Enjoy your meal</h1>
         @endif
         <p>Order <strong>{{ $order->order_number }}</strong> · {{ $order->table_name }}</p>
-        <p>@if ($order->payment_method === 'upi' && $order->payment_status === 'pending')Your order will be sent to the kitchen after restaurant staff confirm your payment. Refresh this page to check for updates.@else Placed with {{ $order->restaurant_name }}. Show this page to restaurant staff if you need help with your order.@endif</p>
+        <p>Your order is in the kitchen queue. Restaurant staff will update each item as it is prepared and served.</p>
 
-        @if ($order->payment_method === 'upi')
+        @if (! $billRequested)
+            <section class="guest-upi-payment" aria-labelledby="guest-bill-request-title">
+                <p class="menu-table-picker-eyebrow">Pay when you're ready</p>
+                <h2 id="guest-bill-request-title">Request your bill after dining</h2>
+                @if ($order->status === 'served')
+                    <p>All items are marked served. Request the bill to pay online or ask the waiter at your table.</p>
+                    <form method="post" action="{{ $requestBillUrl }}">
+                        @csrf
+                        <button class="menu-table-picker-button" type="submit">Request bill</button>
+                    </form>
+                @else
+                    <p>Your items are still being prepared or served. You can request the bill after all items are marked served.</p>
+                @endif
+            </section>
+        @elseif ($order->payment_status === 'paid')
             <section class="guest-upi-payment" aria-labelledby="guest-upi-payment-title">
-                @if ($order->payment_status === 'paid')
-                    <p class="menu-table-picker-eyebrow">Paid to {{ $order->restaurant_name }}</p>
-                    <h2 id="guest-upi-payment-title">Payment received</h2>
-                    <p>Your restaurant confirmed this UPI payment{{ $order->payment_confirmed_at ? ' at '.$order->payment_confirmed_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') : '' }}.</p>
-                    @if ($order->payment_reference)
-                        <p>UPI reference: <strong>{{ $order->payment_reference }}</strong></p>
-                    @endif
-                @elseif ($order->payment_status === 'failed')
-                    <p class="menu-table-picker-eyebrow">Order {{ $order->order_number }}</p>
-                    <h2 id="guest-upi-payment-title">Payment not confirmed</h2>
-                    <p>Please show your UPI app transaction to restaurant staff so they can check it.</p>
-                @elseif ($paymentWindowExpired)
-                    <p class="menu-table-picker-eyebrow">Order {{ $order->order_number }}</p>
-                    <h2 id="guest-upi-payment-title">Payment window ended</h2>
-                    <p>This order's QR is no longer available. If you already paid, show your UPI app transaction to restaurant staff for manual verification.</p>
-                @elseif ($paymentWindowOpen)
-                    <p class="menu-table-picker-eyebrow">Order {{ $order->order_number }} · Awaiting payment</p>
-                    <h2 id="guest-upi-payment-title">Scan to pay {{ $order->currency === 'INR' ? '₹' : $order->currency.' ' }}{{ number_format(($order->grand_total_minor ?? $order->total_minor) / 100, 2) }}</h2>
-                    <p>Scan with any compatible UPI app. The restaurant will confirm the payment before sending your order to the kitchen.</p>
+                <p class="menu-table-picker-eyebrow">Paid to {{ $order->restaurant_name }}</p>
+                <h2 id="guest-upi-payment-title">Payment received</h2>
+                <p>Your restaurant confirmed this payment{{ $order->payment_confirmed_at ? ' at '.$order->payment_confirmed_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') : '' }}.</p>
+                @if ($order->payment_reference)<p>Payment reference: <strong>{{ $order->payment_reference }}</strong></p>@endif
+            </section>
+        @elseif ($order->payment_status === 'not_required')
+            <section class="guest-upi-payment" aria-labelledby="guest-upi-payment-title">
+                <p class="menu-table-picker-eyebrow">Order total</p>
+                <h2 id="guest-upi-payment-title">{{ $order->currency === 'INR' ? '₹' : $order->currency.' ' }}{{ number_format(($order->grand_total_minor ?? $order->total_minor) / 100, 2) }}</h2>
+                <p>No payment is due for this order.</p>
+            </section>
+        @else
+            <section class="guest-upi-payment" aria-labelledby="guest-upi-payment-title">
+                <p class="menu-table-picker-eyebrow">Bill for order {{ \Illuminate\Support\Str::substr($order->order_number, 0, 8) }}</p>
+                <h2 id="guest-upi-payment-title">Total {{ $order->currency === 'INR' ? '₹' : $order->currency.' ' }}{{ number_format(($order->grand_total_minor ?? $order->total_minor) / 100, 2) }}</h2>
+                <p>Choose online UPI payment or pay the waiter directly. The restaurant confirms payment after checking it.</p>
+
+                @if ($order->payment_method === 'upi' && $paymentWindowOpen)
                     <img class="guest-upi-payment-qr" src="{{ $upiPaymentQrUrl }}" alt="UPI payment QR for order {{ $order->order_number }}" width="280" height="280">
                     <dl class="guest-upi-payment-details">
                         <div><dt>Restaurant</dt><dd>{{ $order->upi_payee_name_snapshot }}</dd></div>
@@ -52,7 +62,48 @@
                         <a class="menu-table-picker-button" href="{{ $upiPaymentUri }}">Open in a UPI app</a>
                         <a class="guest-order-receipt-action" href="{{ $upiPaymentQrUrl }}?download=1">Download payment QR (SVG)</a>
                     </div>
-                    <p class="guest-upi-payment-note">Payment is confirmed manually by the restaurant. A QR saved before the payment window ends may still be scannable afterward; check with staff before paying late.</p>
+                    @if ($order->payment_evidence_path)
+                        <p class="guest-upi-payment-note" role="status">Screenshot submitted {{ $order->payment_evidence_uploaded_at?->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') }}. Waiting for restaurant verification.</p>
+                    @else
+                        <form class="guest-payment-evidence-form" method="post" action="{{ $paymentEvidenceUrl }}" enctype="multipart/form-data">
+                            @csrf
+                            <label for="payment-evidence">Upload payment screenshot (optional)</label>
+                            <input id="payment-evidence" class="form-control" type="file" name="payment_evidence" accept="image/jpeg,image/png,image/webp" required>
+                            <img class="guest-payment-evidence-preview" data-payment-evidence-preview alt="Selected payment screenshot preview" hidden>
+                            <button class="guest-order-receipt-action" type="submit">Send screenshot to restaurant</button>
+                            <p class="guest-upi-payment-note">A screenshot is only evidence. It does not mark the order paid; restaurant staff will verify the payment.</p>
+                        </form>
+                    @endif
+                    <p class="guest-upi-payment-note">QR expires {{ $order->payment_due_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('g:i A') }}. A saved copy may still scan later; ask staff before paying after expiry.</p>
+                @elseif ($paymentWindowExpired || ($order->payment_method === 'upi' && $order->payment_status === 'failed'))
+                    <p class="guest-upi-payment-note">The UPI payment window ended or the payment needs checking. You can ask the waiter or request a fresh QR.</p>
+                @else
+                    <p class="guest-upi-payment-note">Pay the waiter at your table, or choose online UPI below.</p>
+                @endif
+
+                @if (($order->upi_vpa_snapshot && $order->payment_method !== 'upi') || $paymentWindowExpired || ($order->payment_status === 'failed' && $order->payment_method === 'upi'))
+                    <form method="post" action="{{ $paymentMethodUrl }}" class="mt-3">
+                        @csrf
+                        <input type="hidden" name="payment_method" value="upi">
+                        <button class="guest-order-receipt-action" type="submit">{{ $order->payment_method === 'upi' ? 'Create a fresh UPI QR' : 'Pay online with UPI' }}</button>
+                    </form>
+                @endif
+                @if ($order->payment_method === 'upi' && $order->payment_status !== 'paid')
+                    <form method="post" action="{{ $paymentMethodUrl }}" class="mt-2">
+                        @csrf
+                        <input type="hidden" name="payment_method" value="at_restaurant">
+                        <button class="guest-order-receipt-action" type="submit">Pay the waiter instead</button>
+                    </form>
+                @endif
+                @if ($order->payment_method === 'upi' && ! $paymentWindowOpen && ! $order->payment_evidence_path && in_array($order->payment_status, ['pending', 'failed'], true))
+                    <form class="guest-payment-evidence-form" method="post" action="{{ $paymentEvidenceUrl }}" enctype="multipart/form-data">
+                        @csrf
+                        <label for="payment-evidence">Upload payment screenshot (optional)</label>
+                        <input id="payment-evidence" class="form-control" type="file" name="payment_evidence" accept="image/jpeg,image/png,image/webp" required>
+                        <img class="guest-payment-evidence-preview" data-payment-evidence-preview alt="Selected payment screenshot preview" hidden>
+                        <button class="guest-order-receipt-action" type="submit">Send screenshot to restaurant</button>
+                        <p class="guest-upi-payment-note">A screenshot is evidence only. Staff must check your UPI activity before confirming payment.</p>
+                    </form>
                 @endif
             </section>
         @endif
@@ -72,7 +123,7 @@
         @endif
 
         @if ($customerTrackingEnabled)
-            <section class="guest-order-tracking" data-guest-order-tracking data-status-url="{{ $statusUrl }}" aria-labelledby="guest-order-tracking-title">
+            <section class="guest-order-tracking" data-guest-order-tracking data-status-url="{{ $statusUrl }}" data-payment-status="{{ $order->payment_status }}" data-payment-method="{{ $order->payment_method }}" data-bill-requested="{{ $billRequested ? '1' : '0' }}" aria-labelledby="guest-order-tracking-title">
                 <div class="guest-order-tracking-heading">
                     <div>
                         <p class="menu-table-picker-eyebrow">Live kitchen updates</p>
@@ -127,5 +178,14 @@
         } catch (error) {
             // Storage may be unavailable in private browsing; the order is already safely submitted.
         }
+    </script>
+    <script>
+        document.querySelector('#payment-evidence')?.addEventListener('change', (event) => {
+            const preview = document.querySelector('[data-payment-evidence-preview]');
+            const file = event.target.files?.[0];
+            if (!preview || !file) return;
+            preview.src = URL.createObjectURL(file);
+            preview.hidden = false;
+        });
     </script>
 @endsection

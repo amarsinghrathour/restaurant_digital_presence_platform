@@ -1,15 +1,15 @@
 @extends('layouts.admin')
 
-@section('page_title', 'UPI payments')
+@section('page_title', 'Bills and payments')
 @section('page_eyebrow', 'Guest ordering')
-@section('page_description', $restaurant->name.' · Verify payment in your UPI app before the order enters the kitchen queue.')
+@section('page_description', $restaurant->name.' · Review requested bills, payment evidence, and waiter-collected payments.')
 
 @section('content_body')
-    <x-admin.card title="Payment review" :description="$pendingCount.' awaiting payment confirmation · Review the credit in your UPI app before marking an order paid.'">
+    <x-admin.card title="Payment review" :description="$pendingCount.' bill requests awaiting payment · Review any submitted screenshot and verify the payment before marking it paid.'">
         @if ($orders->isEmpty())
             <div class="text-center py-4">
                 <h2 class="h5">No UPI orders yet</h2>
-                <p class="text-muted mb-0">Orders paid by UPI will appear here. Guest ordering and a restaurant UPI ID must be configured first.</p>
+                <p class="text-muted mb-0">Customer bill requests appear here after all items are marked served.</p>
             </div>
         @else
             <div class="d-grid gap-3">
@@ -33,7 +33,10 @@
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-md-6">
                                 <p class="mb-1"><strong>Total:</strong> {{ \App\Domain\Orders\RenderRestaurantOrderReceipt::formatAmount((int) ($order->grand_total_minor ?? $order->total_minor), $order->currency) }}</p>
-                                <p class="mb-1"><strong>UPI ID:</strong> {{ $order->upi_vpa_snapshot }}</p>
+                                <p class="mb-1"><strong>Payment option:</strong> {{ $order->payment_method === 'at_restaurant' ? 'Pay waiter' : str($order->payment_method)->headline() }}</p>
+                                @if ($order->upi_vpa_snapshot)
+                                    <p class="mb-1"><strong>Restaurant UPI ID:</strong> {{ $order->upi_vpa_snapshot }}</p>
+                                @endif
                                 @if ($order->payment_due_at)
                                     <p class="small text-muted mb-0">QR payment window ends {{ $order->payment_due_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('d M, g:i A') }}</p>
                                 @endif
@@ -47,6 +50,10 @@
                             </div>
                         </div>
 
+                        @if ($order->payment_evidence_path)
+                            <p class="mb-3"><a class="btn btn-sm btn-outline-primary" href="{{ route('restaurant-orders.payments.evidence', [$restaurant->slug, $order->id]) }}"><i class="bi bi-image" aria-hidden="true"></i> Review customer screenshot</a> <span class="small text-muted">Uploaded {{ $order->payment_evidence_uploaded_at?->timezone($restaurant->timezone ?? config('app.timezone'))->format('d M, g:i A') }} · not automatically verified</span></p>
+                        @endif
+
                         @if ($order->payment_status === 'paid')
                             <p class="small text-success mb-0">Confirmed {{ $order->payment_confirmed_at?->timezone($restaurant->timezone ?? config('app.timezone'))->format('d M, g:i A') }} by {{ $order->paymentConfirmedBy?->name ?? 'restaurant staff' }}@if ($order->payment_reference) · UPI reference {{ $order->payment_reference }}@endif</p>
                         @else
@@ -57,6 +64,14 @@
                                     <div>
                                         <label class="form-label small mb-1" for="upi-reference-{{ $order->id }}">UPI transaction reference (optional)</label>
                                         <input class="form-control form-control-sm" id="upi-reference-{{ $order->id }}" name="payment_reference" maxlength="100" autocomplete="off">
+                                    </div>
+                                    <div>
+                                        <label class="form-label small mb-1" for="payment-method-{{ $order->id }}">Payment received by</label>
+                                        <select class="form-select form-select-sm" id="payment-method-{{ $order->id }}" name="payment_method" required>
+                                            @foreach (['upi' => 'UPI', 'cash' => 'Cash', 'card' => 'Card', 'other' => 'Other'] as $method => $label)
+                                                <option value="{{ $method }}" @selected(($order->payment_method === 'at_restaurant' ? 'cash' : $order->payment_method) === $method)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
                                     </div>
                                     <button class="btn btn-success" type="submit">Confirm payment received</button>
                                 </form>

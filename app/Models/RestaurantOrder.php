@@ -19,7 +19,8 @@ class RestaurantOrder extends Model
         'restaurant_name', 'menu_name', 'table_name', 'currency', 'subtotal_minor', 'total_minor', 'placed_at',
         'tax_mode', 'tax_total_minor', 'grand_total_minor', 'receipt_fields_snapshot', 'invoice_profile_snapshot',
         'payment_method', 'payment_status', 'upi_vpa_snapshot', 'upi_payee_name_snapshot', 'payment_due_at',
-        'payment_confirmed_at', 'payment_confirmed_by_user_id', 'payment_reference',
+        'bill_requested_at', 'payment_confirmed_at', 'payment_confirmed_by_user_id', 'payment_reference',
+        'payment_evidence_path', 'payment_evidence_uploaded_at', 'payment_validity_minutes_snapshot',
     ];
 
     protected static function booted(): void
@@ -44,7 +45,10 @@ class RestaurantOrder extends Model
             'receipt_fields_snapshot' => 'array',
             'invoice_profile_snapshot' => 'array',
             'payment_due_at' => 'immutable_datetime',
+            'bill_requested_at' => 'immutable_datetime',
             'payment_confirmed_at' => 'immutable_datetime',
+            'payment_evidence_uploaded_at' => 'immutable_datetime',
+            'payment_validity_minutes_snapshot' => 'integer',
             'placed_at' => 'immutable_datetime',
             'status_updated_at' => 'immutable_datetime',
         ];

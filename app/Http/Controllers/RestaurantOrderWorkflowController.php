@@ -29,8 +29,9 @@ class RestaurantOrderWorkflowController extends Controller
         $orders = $this->openOrders($restaurant);
         $pollUrl = route('restaurant-orders.kitchen.poll', $restaurant->slug);
         $receiptsEnabled = $restaurant->serviceFeatureEnabled('order_receipts');
+        $canServeOrderItems = $request->user()->restaurantRole($restaurant)?->canServeOrderItems() ?? false;
 
-        return view('restaurant-orders.kitchen', compact('restaurant', 'orders', 'pollUrl', 'receiptsEnabled'));
+        return view('restaurant-orders.kitchen', compact('restaurant', 'orders', 'pollUrl', 'receiptsEnabled', 'canServeOrderItems'));
     }
 
     public function kitchenPoll(Request $request, string $slug): JsonResponse
@@ -92,7 +93,7 @@ class RestaurantOrderWorkflowController extends Controller
     /** @return Collection<int, RestaurantOrder> */
     private function openOrders(Restaurant $restaurant): Collection
     {
-        return $restaurant->orders()->whereIn('payment_status', ['not_required', 'paid'])->whereIn('status', [
+        return $restaurant->orders()->whereIn('status', [
             RestaurantOrderStatus::Submitted->value,
             RestaurantOrderStatus::Preparing->value,
             RestaurantOrderStatus::Ready->value,
@@ -117,6 +118,9 @@ class RestaurantOrderWorkflowController extends Controller
             'table_name' => $order->table_name,
             'placed_at' => $order->placed_at?->toIso8601String(),
             'updated_at' => $order->status_updated_at?->toIso8601String(),
+            'payment_status' => $order->payment_status,
+            'payment_method' => $order->payment_method,
+            'bill_requested_at' => $order->bill_requested_at?->toIso8601String(),
         ];
         if ($includeRestaurant) {
             $orderData['restaurant_name'] = $order->restaurant_name;

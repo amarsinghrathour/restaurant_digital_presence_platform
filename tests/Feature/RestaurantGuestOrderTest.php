@@ -63,11 +63,10 @@ class RestaurantGuestOrderTest extends TestCase
         $this->get('/o/'.$requestToken)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertHeader('Referrer-Policy', 'no-referrer')
-            ->assertSee('Order received')
-            ->assertSee('Placed with Harbor-order')
+            ->assertSee('Order sent to kitchen')
             ->assertSee('Grilled fish')->assertSee('Large')->assertDontSee('Renamed dish')
             ->assertDontSee('New Harbor Name')
-            ->assertSee('Your order is with the team');
+            ->assertSee('Restaurant staff will update each item as it is prepared and served.');
         $this->get('/o/'.$requestToken.'/cancel')->assertNotFound();
     }
 
