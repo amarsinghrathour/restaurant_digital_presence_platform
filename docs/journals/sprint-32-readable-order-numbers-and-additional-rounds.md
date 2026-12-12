@@ -42,4 +42,4 @@
 ## Commits
 
 - Implementation: `f86b615` (`Add readable order references and order add-on rounds`).
-- Journal: to be filled after journal commit.
+- Journal entry first committed in `8c8c29a` and pushed with the implementation stage.
