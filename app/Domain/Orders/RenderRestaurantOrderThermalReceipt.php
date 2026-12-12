@@ -15,7 +15,8 @@ class RenderRestaurantOrderThermalReceipt
         $separatorCount = count(array_filter($lines, fn (string $line): bool => $line === '=='));
         $height = max(70, 18 + (count($lines) - 1) * 4.2 - $separatorCount * 1.2);
         $pdf = new FPDF('P', 'mm', [80, $height]);
-        $pdf->SetTitle($this->safeText('Receipt '.$order->order_number, 'Receipt'));
+        $orderReference = $order->display_number ?: $order->order_number;
+        $pdf->SetTitle($this->safeText('Receipt '.$orderReference, 'Receipt'));
         $pdf->SetAuthor($this->safeText($order->restaurant_name, 'Restaurant'));
         $pdf->SetCompression(false);
         $pdf->SetMargins(5, 5, 5);
@@ -123,6 +124,7 @@ class RenderRestaurantOrderThermalReceipt
     /** @return list<string> */
     private function textLines(RestaurantOrder $order, int $lineWidth): array
     {
+        $orderReference = $order->display_number ?: $order->order_number;
         $lines = ['**'.$this->safeText($order->restaurant_name, 'Restaurant'), '**ORDER / TAX RECEIPT', '=='];
         $profile = is_array($order->invoice_profile_snapshot ?? null) ? array_change_key_case($order->invoice_profile_snapshot, CASE_LOWER) : [];
         foreach (['legal_name', 'gstin', 'supplier_address', 'state_code', 'business_phone'] as $key) {
@@ -135,8 +137,8 @@ class RenderRestaurantOrderThermalReceipt
                 array_push($lines, ...$this->wrap($prefix.$this->safeText((string) $profile[$key], ''), $lineWidth));
             }
         }
-        if (filled($order->order_number)) {
-            $lines[] = 'Order: '.$this->safeText((string) $order->order_number, 'Order');
+        if (filled($orderReference)) {
+            $lines[] = 'Order: '.$this->safeText((string) $orderReference, 'Order');
         }
         if (filled($order->menu_name)) {
             $lines[] = 'Menu: '.$this->safeText((string) $order->menu_name, 'Menu');

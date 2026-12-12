@@ -23,7 +23,7 @@
                         <header class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
                             <div>
                                 <p class="small text-muted mb-1">{{ $order->table_name }} · {{ $order->placed_at->timezone($restaurant->timezone ?? config('app.timezone'))->format('d M, g:i A') }}</p>
-                                <h2 class="h5 mb-0">Order #{{ \Illuminate\Support\Str::substr($order->order_number, 0, 8) }}</h2>
+                                <h2 class="h5 mb-0">Order {{ $order->display_number ?: $order->order_number }}</h2>
                             </div>
                             <span class="badge {{ $order->payment_status === 'paid' ? 'text-bg-success' : ($order->payment_status === 'failed' ? 'text-bg-danger' : 'text-bg-warning') }}">
                                 {{ $paymentWindowExpired ? 'Payment window ended' : str($order->payment_status)->replace('_', ' ')->title() }}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Orders\AppendGuestRestaurantOrderItems;
 use App\Domain\Orders\BuildUpiPaymentQr;
 use App\Domain\Orders\PlaceGuestRestaurantOrder;
 use App\Domain\Restaurants\PublicRestaurantSite;
@@ -16,6 +17,7 @@ class GuestRestaurantOrderController extends Controller
 {
     public function __construct(
         private readonly PlaceGuestRestaurantOrder $placeOrder,
+        private readonly AppendGuestRestaurantOrderItems $appendOrderItems,
         private readonly BuildUpiPaymentQr $buildUpiPaymentQr,
         private readonly PublicRestaurantSite $site,
         private readonly RestaurantDomainPublicRouter $domains,
@@ -46,6 +48,12 @@ class GuestRestaurantOrderController extends Controller
         $order = $orderQuery->with(['restaurant', 'lines', 'taxes'])->firstOrFail();
         $restaurant = $order->restaurant;
         $restaurant->name = $order->restaurant_name;
+        $orderReference = $order->display_number ?: $order->order_number;
+        $orderMenu = $restaurant->menus()->whereKey($order->menu_id)->first();
+        $menuRouteName = $orderMenu !== null && ! $orderMenu->is_default ? 'menu.alternate' : 'menu.show';
+        $menuRouteParameters = $menuRouteName === 'menu.alternate'
+            ? [$restaurant->slug, $orderMenu->slug]
+            : [$restaurant->slug];
         $routeName = $this->domains->isPlatformHost($request->getHost())
             ? 'guest-orders.confirmation'
             : 'restaurant-domain-public.order-confirmation';
@@ -73,7 +81,7 @@ class GuestRestaurantOrderController extends Controller
                 (string) $order->upi_vpa_snapshot,
                 (string) $order->upi_payee_name_snapshot,
                 (int) ($order->grand_total_minor ?? $order->total_minor),
-                $order->order_number,
+                $orderReference,
             )
             : null;
 
@@ -81,15 +89,22 @@ class GuestRestaurantOrderController extends Controller
             $restaurant,
             'menu',
             $canonical,
-            'Order '.$order->order_number.' · '.$restaurant->name,
+            'Order '.$orderReference.' · '.$restaurant->name,
             'Your order has been sent to '.$restaurant->name.'.',
         ) + [
             'order' => $order,
             'tableKey' => $order->table->public_key,
             'menuId' => $order->menu_id,
-            'menuUrl' => $this->site->publicUrl('menu.show', [$restaurant->slug]).'?'.http_build_query([
+            'menuUrl' => $this->site->publicUrl($menuRouteName, $menuRouteParameters).'?'.http_build_query([
                 'table_key' => $order->table->public_key,
             ], '', '&', PHP_QUERY_RFC3986),
+            'addMoreItemsUrl' => $this->site->publicUrl($menuRouteName, $menuRouteParameters).'?'.http_build_query([
+                'table_key' => $order->table->public_key,
+                'order_token' => $requestToken,
+            ], '', '&', PHP_QUERY_RFC3986),
+            'canAppendItems' => $restaurant->serviceFeatureEnabled('guest_ordering')
+                && $order->bill_requested_at === null
+                && $order->payment_status !== 'paid',
             'orderStorageKey' => 'tableleaf-order-'.$restaurant->slug.'-'.$order->table->public_key.'-'.$order->menu_id,
             'customerTrackingEnabled' => $customerTrackingEnabled,
             'billRequested' => $order->bill_requested_at !== null,
@@ -151,9 +166,9 @@ class GuestRestaurantOrderController extends Controller
             (string) $order->upi_vpa_snapshot,
             (string) $order->upi_payee_name_snapshot,
             (int) ($order->grand_total_minor ?? $order->total_minor),
-            $order->order_number,
+            $order->display_number ?: $order->order_number,
         );
-        $filename = 'tableleaf-order-'.preg_replace('/[^A-Za-z0-9-]/', '', $order->order_number).'-upi.svg';
+        $filename = 'tableleaf-order-'.preg_replace('/[^A-Za-z0-9-]/', '', $order->display_number ?: $order->order_number).'-upi.svg';
 
         return response($qr['svg'], 200, [
             'Content-Type' => 'image/svg+xml; charset=UTF-8',
@@ -163,6 +178,37 @@ class GuestRestaurantOrderController extends Controller
             'X-Robots-Tag' => 'noindex, nofollow',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    public function appendItems(Request $request, string $requestToken): RedirectResponse
+    {
+        $validated = $request->validate([
+            'menu_id' => ['required', 'integer', 'min:1'],
+            'table_key' => ['required', 'string', 'regex:/\A[0-9A-HJKMNP-TV-Z]{26}\z/i'],
+            'submission_token' => ['required', 'string', 'regex:/\A[A-Za-z0-9]{64}\z/'],
+            'items' => ['required', 'array', 'min:1', 'max:50'],
+            'items.*' => ['required', 'array:public_id,quantity,variant_id'],
+            'items.*.public_id' => ['required', 'string', 'regex:/\A[0-9A-HJKMNP-TV-Z]{26}\z/i'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10'],
+            'items.*.variant_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+        ]);
+        $validated['menu_id'] = (int) $validated['menu_id'];
+        foreach ($validated['items'] as $index => $item) {
+            $validated['items'][$index]['quantity'] = (int) $item['quantity'];
+            if (isset($item['variant_id'])) {
+                $validated['items'][$index]['variant_id'] = (int) $item['variant_id'];
+            }
+        }
+
+        $order = $this->publicOrder($request, $requestToken);
+        ($this->appendOrderItems)($order->restaurant, $order, $validated);
+        $routeName = $this->domains->isPlatformHost($request->getHost())
+            ? 'guest-orders.confirmation'
+            : 'restaurant-domain-public.order-confirmation';
+
+        return redirect(route($routeName, ['requestToken' => $requestToken], absolute: false))
+            ->header('Cache-Control', 'no-store')
+            ->with('status', 'Additional items were sent to the kitchen.');
     }
 
     /** @return array{menu_id: int, table_key: string, request_token: string, items: list<array{public_id: string, quantity: int, variant_id?: int|null}>} */
@@ -199,5 +245,16 @@ class GuestRestaurantOrderController extends Controller
         $location = route($routeName, ['requestToken' => $request->input('request_token')], absolute: false);
 
         return redirect($location)->header('Cache-Control', 'no-store');
+    }
+
+    private function publicOrder(Request $request, string $requestToken): RestaurantOrder
+    {
+        $query = RestaurantOrder::query()->where('request_token_hash', hash('sha256', $requestToken));
+        if (! $this->domains->isPlatformHost($request->getHost())) {
+            $restaurant = $this->domains->restaurantForRequest($request);
+            $query->where('restaurant_id', $restaurant->id);
+        }
+
+        return $query->firstOrFail();
     }
 }

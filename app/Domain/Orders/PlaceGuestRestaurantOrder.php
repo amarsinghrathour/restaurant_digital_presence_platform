@@ -136,11 +136,13 @@ class PlaceGuestRestaurantOrder
                     : [];
 
                 $upiVpa = $currentRestaurant->currency === 'INR' ? trim((string) $currentRestaurant->upi_vpa) : '';
+                $placedAt = now();
 
                 $order = $currentRestaurant->orders()->create([
                     'restaurant_table_id' => $table->id,
                     'menu_id' => $menu->id,
                     'order_number' => (string) Str::ulid(),
+                    'display_number' => app(AllocateRestaurantOrderDisplayNumber::class)($currentRestaurant, $placedAt),
                     'request_token_hash' => $requestTokenHash,
                     'status' => 'submitted',
                     'restaurant_name' => $currentRestaurant->name,
@@ -160,7 +162,7 @@ class PlaceGuestRestaurantOrder
                     'grand_total_minor' => $taxCalculation['grand_total_minor'],
                     'receipt_fields_snapshot' => $receiptFields,
                     'invoice_profile_snapshot' => $receiptsEnabled ? ($currentRestaurant->receipt_profile ?? []) : [],
-                    'placed_at' => now(),
+                    'placed_at' => $placedAt,
                 ]);
                 $order->lines()->createMany($lines);
                 $order->taxes()->createMany(array_map(

@@ -113,7 +113,7 @@ class RestaurantOrderWorkflowController extends Controller
     {
         $orderData = [
             'id' => $order->id,
-            'number' => $order->order_number,
+            'number' => $order->display_number ?: $order->order_number,
             'status' => $order->status,
             'table_name' => $order->table_name,
             'placed_at' => $order->placed_at?->toIso8601String(),

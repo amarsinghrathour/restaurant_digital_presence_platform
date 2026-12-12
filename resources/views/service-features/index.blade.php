@@ -56,7 +56,7 @@
                 @if ($upiSettingsAvailable)
                     <div class="border-top mt-4 pt-4">
                         <h2 class="h5">UPI checkout</h2>
-                        <p class="form-text">Add your UPI ID to show a unique payment QR after a guest places an order. Orders stay out of the kitchen until your team confirms payment.</p>
+                        <p class="form-text">Add your UPI ID to offer an order-specific payment QR after a guest requests the bill. New orders go straight to the kitchen; staff confirm UPI payments after checking them.</p>
                         @if ($restaurant->currency !== 'INR')
                             <div class="alert alert-warning" role="status">UPI checkout requires your restaurant currency to be INR. Clear any saved UPI ID before changing payment currency.</div>
                         @endif
@@ -64,7 +64,7 @@
                             <div>
                                 <label class="form-label" for="upi-vpa">Restaurant UPI ID</label>
                                 <input class="form-control" id="upi-vpa" name="upi_vpa" type="text" value="{{ old('upi_vpa', $restaurant->upi_vpa) }}" maxlength="255" placeholder="restaurant@bank" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="upi-vpa-help">
-                                <div id="upi-vpa-help" class="form-text">Leave blank to keep guest ordering available without UPI prepayment. Example: restaurant@okaxis.</div>
+                                <div id="upi-vpa-help" class="form-text">Leave blank to disable online UPI. Guests can still order and pay your staff at the restaurant. Example: restaurant@okaxis.</div>
                                 @error('upi_vpa')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                             </div>
                             <div>

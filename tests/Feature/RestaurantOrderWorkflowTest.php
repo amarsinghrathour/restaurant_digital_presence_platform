@@ -154,7 +154,7 @@ class RestaurantOrderWorkflowTest extends TestCase
         $this->get('/o/'.$token.'/status')->assertOk()
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertHeader('Cache-Control', 'no-store, private')
-            ->assertJsonPath('data.order.number', $order->order_number)
+            ->assertJsonPath('data.order.number', $order->display_number)
             ->assertJsonPath('data.lines.0.name', $line->item_name)
             ->assertJsonPath('data.lines.0.status', 'submitted')
             ->assertJsonMissingPath('data.lines.0.unit_price_minor');

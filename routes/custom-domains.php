@@ -31,6 +31,9 @@ Route::middleware('throttle:120,1,custom-domain-site:')->controller(CustomRestau
             ->middleware('throttle:10,1,guest-order:')->name('orders');
         Route::get('/order/{requestToken}', [GuestRestaurantOrderController::class, 'confirmation'])
             ->where('requestToken', '[A-Za-z0-9]{64}')->name('order-confirmation');
+        Route::post('/order/{requestToken}/items', [GuestRestaurantOrderController::class, 'appendItems'])
+            ->where('requestToken', '[A-Za-z0-9]{64}')
+            ->middleware('throttle:10,1,guest-order-add-items:')->name('order-append-items');
         Route::get('/order/{requestToken}/payment-qr.svg', [GuestRestaurantOrderController::class, 'paymentQr'])
             ->where('requestToken', '[A-Za-z0-9]{64}')
             ->middleware('throttle:30,1,guest-order-payment-qr:')->name('order-payment-qr');

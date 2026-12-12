@@ -6,6 +6,7 @@ use App\Domain\Orders\BuildUpiPaymentQr;
 use App\Domain\Restaurants\RestaurantRole;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\MenuItemVariant;
 use App\Models\Restaurant;
 use App\Models\RestaurantOrder;
 use App\Models\RestaurantPlan;
@@ -55,6 +56,7 @@ class RestaurantUpiCheckoutTest extends TestCase
         $order = RestaurantOrder::query()->with('lines')->sole();
         $this->assertSame('at_restaurant', $order->payment_method);
         $this->assertSame('unpaid', $order->payment_status);
+        $this->assertMatchesRegularExpression('/\AHR-\d{2}-\d{2}-000001\z/', $order->display_number);
         $this->assertSame('harbor@okaxis', $order->upi_vpa_snapshot);
         $this->assertSame($restaurant->name, $order->upi_payee_name_snapshot);
         $this->assertSame(45000, $order->grand_total_minor);
@@ -64,6 +66,8 @@ class RestaurantUpiCheckoutTest extends TestCase
         $restaurant->forceFill(['upi_vpa' => 'changed@okaxis', 'name' => 'Changed Restaurant'])->save();
         $this->get('/o/'.$requestToken)->assertOk()
             ->assertSee('Order sent to kitchen')
+            ->assertSee($order->display_number)
+            ->assertDontSee($order->order_number)
             ->assertSee('Your order is in the kitchen queue')
             ->assertDontSee(route('guest-orders.payment-qr', $requestToken), false)
             ->assertDontSee('changed@okaxis');
@@ -92,7 +96,7 @@ class RestaurantUpiCheckoutTest extends TestCase
 
         $this->get(route('guest-orders.payment-qr', $requestToken).'?download=1')
             ->assertOk()
-            ->assertHeader('Content-Disposition', 'attachment; filename="tableleaf-order-'.$order->order_number.'-upi.svg"');
+            ->assertHeader('Content-Disposition', 'attachment; filename="tableleaf-order-'.$order->display_number.'-upi.svg"');
     }
 
     public function test_qr_is_hidden_after_expiry_and_order_can_still_be_confirmed_by_staff(): void
@@ -355,17 +359,173 @@ class RestaurantUpiCheckoutTest extends TestCase
         $this->assertFalse(Storage::disk('local')->exists($evidencePath));
     }
 
+    public function test_customer_can_add_items_to_the_same_order_until_bill_is_requested(): void
+    {
+        [$restaurant, $menu, $table, $dish, $owner] = $this->restaurantWithOrdering('add-order-items', withOwner: true, kitchenEnabled: true);
+        $requestToken = Str::random(64);
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
+            ->assertRedirect('/o/'.$requestToken);
+
+        $order = RestaurantOrder::query()->with('lines')->sole();
+        $firstLine = $order->lines->sole();
+        $originalDisplayNumber = $order->display_number;
+        foreach (['preparing', 'ready', 'served'] as $status) {
+            $this->actingAs($owner, 'web')->post(route('restaurant-orders.lines.status', [
+                $restaurant->slug,
+                $order->id,
+                $firstLine->id,
+            ]), ['status' => $status])->assertRedirect(route('restaurant-orders.kitchen', $restaurant->slug));
+        }
+
+        $this->get('/o/'.$requestToken)->assertOk()
+            ->assertSee('Add more items')
+            ->assertSee($originalDisplayNumber)
+            ->assertDontSee($order->order_number);
+
+        $addition = [
+            'menu_id' => $menu->id,
+            'table_key' => $table->public_key,
+            'submission_token' => Str::random(64),
+            'items' => [[
+                'public_id' => $dish->public_id,
+                'quantity' => 2,
+            ]],
+        ];
+        $this->post(route('guest-orders.append-items', $requestToken), $addition)
+            ->assertRedirect('/o/'.$requestToken);
+
+        $order->refresh();
+        $lines = $order->lines()->orderBy('id')->get();
+        $this->assertCount(2, $lines);
+        $this->assertSame('served', $lines[0]->status);
+        $this->assertSame('submitted', $lines[1]->status);
+        $this->assertSame('submitted', $order->status);
+        $this->assertSame(135000, $order->subtotal_minor);
+        $this->assertSame($originalDisplayNumber, $order->display_number);
+        $this->assertSame('unpaid', $order->payment_status);
+
+        $this->post(route('guest-orders.append-items', $requestToken), $addition)
+            ->assertRedirect('/o/'.$requestToken);
+        $this->assertSame(2, $order->lines()->count(), 'A retry with the same submission token must not duplicate items.');
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertStatus(409);
+        $this->get(route('guest-orders.status', $requestToken))->assertOk()
+            ->assertJsonCount(2, 'data.lines')
+            ->assertJsonPath('data.order.number', $originalDisplayNumber);
+        $this->actingAs($owner, 'web')->get(route('restaurant-orders.kitchen', $restaurant->slug))
+            ->assertOk()->assertSee($originalDisplayNumber)->assertSee('Grilled fish');
+
+        foreach (['preparing', 'ready', 'served'] as $status) {
+            $this->actingAs($owner, 'web')->post(route('restaurant-orders.lines.status', [
+                $restaurant->slug,
+                $order->id,
+                $lines[1]->id,
+            ]), ['status' => $status])->assertRedirect(route('restaurant-orders.kitchen', $restaurant->slug));
+        }
+        $this->post(route('guest-orders.request-bill', $requestToken))->assertRedirect('/o/'.$requestToken);
+        $this->get('/o/'.$requestToken)->assertOk()->assertDontSee('Add more items');
+        $this->post(route('guest-orders.append-items', $requestToken), [
+            ...$addition,
+            'submission_token' => Str::random(64),
+        ])->assertStatus(409);
+    }
+
+    public function test_appended_items_recalculate_with_the_order_tax_snapshot(): void
+    {
+        [$restaurant, $menu, $table, $dish] = $this->restaurantWithOrdering('append-tax-snapshot', receiptsEnabled: true);
+        $restaurant->taxes()->create([
+            'key' => 'service-tax',
+            'label' => 'Service tax',
+            'rate_basis_points' => 500,
+            'active' => true,
+            'position' => 0,
+        ]);
+        $requestToken = Str::random(64);
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
+            ->assertRedirect('/o/'.$requestToken);
+        $order = RestaurantOrder::query()->sole();
+        $restaurant->taxes()->where('key', 'service-tax')->update([
+            'label' => 'Changed tax',
+            'rate_basis_points' => 1000,
+        ]);
+
+        $this->post(route('guest-orders.append-items', $requestToken), [
+            'menu_id' => $menu->id,
+            'table_key' => $table->public_key,
+            'submission_token' => Str::random(64),
+            'items' => [['public_id' => $dish->public_id, 'quantity' => 1]],
+        ])->assertRedirect('/o/'.$requestToken);
+
+        $order->refresh();
+        $this->assertSame(90000, $order->subtotal_minor);
+        $this->assertSame(90000, $order->grand_total_minor);
+        $this->assertSame(4286, $order->tax_total_minor);
+        $this->assertDatabaseHas('restaurant_order_taxes', [
+            'restaurant_id' => $restaurant->id,
+            'restaurant_order_id' => $order->id,
+            'key' => 'service-tax',
+            'label' => 'Service tax',
+            'rate_basis_points' => 500,
+            'taxable_minor' => 85714,
+            'amount_minor' => 4286,
+        ]);
+    }
+
+    public function test_customer_can_append_two_variants_of_the_same_dish_while_an_item_is_preparing(): void
+    {
+        [$restaurant, $menu, $table, $dish, $owner] = $this->restaurantWithOrdering('append-variants', withOwner: true, kitchenEnabled: true);
+        $requestToken = Str::random(64);
+        $this->post(route('guest-orders.store', $restaurant->slug), $this->orderInput($menu, $table, $dish, $requestToken))
+            ->assertRedirect('/o/'.$requestToken);
+
+        $order = RestaurantOrder::query()->with('lines')->sole();
+        $firstLine = $order->lines->sole();
+        $this->actingAs($owner, 'web')->post(route('restaurant-orders.lines.status', [
+            $restaurant->slug,
+            $order->id,
+            $firstLine->id,
+        ]), ['status' => 'preparing'])->assertRedirect(route('restaurant-orders.kitchen', $restaurant->slug));
+
+        $small = MenuItemVariant::factory()->forItem($dish)->create(['name' => 'Small', 'price_minor' => 12000]);
+        $large = MenuItemVariant::factory()->forItem($dish)->create(['name' => 'Large', 'price_minor' => 18000]);
+        $this->get('/o/'.$requestToken)->assertOk()->assertSee('Add more items');
+        $this->post(route('guest-orders.append-items', $requestToken), [
+            'menu_id' => $menu->id,
+            'table_key' => $table->public_key,
+            'submission_token' => Str::random(64),
+            'items' => [
+                ['public_id' => $dish->public_id, 'quantity' => 1, 'variant_id' => $small->id],
+                ['public_id' => $dish->public_id, 'quantity' => 1, 'variant_id' => $large->id],
+            ],
+        ])->assertRedirect('/o/'.$requestToken);
+
+        $order->refresh();
+        $lines = $order->lines()->orderBy('id')->get();
+        $this->assertCount(3, $lines);
+        $this->assertSame(['preparing', 'submitted', 'submitted'], $lines->pluck('status')->all());
+        $this->assertSame(['Small', 'Large'], $lines->slice(1)->pluck('variant_name')->all());
+        $this->assertSame(75000, $order->subtotal_minor);
+        $this->assertSame('preparing', $order->status);
+
+        $this->get(route('guest-orders.status', $requestToken))->assertOk()
+            ->assertJsonCount(3, 'data.lines')
+            ->assertJsonPath('data.lines.0.status', 'preparing')
+            ->assertJsonPath('data.lines.1.status', 'submitted')
+            ->assertJsonPath('data.lines.2.status', 'submitted');
+    }
+
     /** @return array{Restaurant, Menu, RestaurantTable, MenuItem, ?User} */
     private function restaurantWithOrdering(
         string $slug = 'harbor-upi',
         bool $withOwner = false,
         bool $kitchenEnabled = false,
+        bool $receiptsEnabled = false,
     ): array {
         $features = [
             'table_management' => true,
             'guest_ordering' => true,
             'kitchen_display' => $kitchenEnabled,
             'customer_order_tracking' => true,
+            'order_receipts' => $receiptsEnabled,
         ];
         $plan = RestaurantPlan::factory()->create(['features' => $features]);
         $restaurant = Restaurant::create(['name' => 'Harbor Restaurant', 'slug' => $slug, 'published_at' => now()]);

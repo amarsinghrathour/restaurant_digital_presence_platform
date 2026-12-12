@@ -31,7 +31,8 @@ class RenderRestaurantOrderReceipt
                 return $this->PageBreakTrigger;
             }
         };
-        $pdf->SetTitle($this->pdfText('Order receipt '.$order->order_number, 'Order receipt'));
+        $orderReference = $order->display_number ?: $order->order_number;
+        $pdf->SetTitle($this->pdfText('Order receipt '.$orderReference, 'Order receipt'));
         $pdf->SetAuthor($this->pdfText($order->restaurant_name, 'Restaurant'));
         $pdf->SetCompression(false);
         $pdf->AliasNbPages();
@@ -56,7 +57,7 @@ class RenderRestaurantOrderReceipt
         $pdf->SetFont('Arial', 'B', 13);
         $pdf->Cell(0, 7, 'Order receipt', 0, 1);
         $pdf->SetFont('Arial', '', 9);
-        $pdf->Cell(95, 6, 'Order: '.$this->pdfText($order->order_number, 'Order'), 0, 0);
+        $pdf->Cell(95, 6, 'Order: '.$this->pdfText($orderReference, 'Order'), 0, 0);
         $placedAt = $order->placed_at?->setTimezone(config('app.timezone', 'UTC'))->format('d M Y, h:i A T');
         $pdf->Cell(0, 6, 'Placed: '.$placedAt, 0, 1);
         $pdf->Cell(95, 6, 'Table: '.$this->pdfText($order->table_name, 'Table'), 0, 0);

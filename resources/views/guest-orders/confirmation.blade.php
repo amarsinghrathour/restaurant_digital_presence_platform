@@ -14,9 +14,12 @@
             <p class="menu-table-picker-eyebrow">Order sent to kitchen</p>
             <h1>Enjoy your meal</h1>
         @endif
-        <p>Order <strong>{{ $order->order_number }}</strong> · {{ $order->table_name }}</p>
+        <p>Order <strong>{{ $order->display_number ?: $order->order_number }}</strong> · {{ $order->table_name }}</p>
         <p>Your order is in the kitchen queue. Restaurant staff will update each item as it is prepared and served.</p>
 
+        @if ($canAppendItems)
+            <a class="menu-table-picker-button guest-order-add-more" href="{{ $addMoreItemsUrl }}">Add more items</a>
+        @endif
         @if (! $billRequested)
             <section class="guest-upi-payment" aria-labelledby="guest-bill-request-title">
                 <p class="menu-table-picker-eyebrow">Pay when you're ready</p>
@@ -46,12 +49,12 @@
             </section>
         @else
             <section class="guest-upi-payment" aria-labelledby="guest-upi-payment-title">
-                <p class="menu-table-picker-eyebrow">Bill for order {{ \Illuminate\Support\Str::substr($order->order_number, 0, 8) }}</p>
+                <p class="menu-table-picker-eyebrow">Bill for order {{ $order->display_number ?: $order->order_number }}</p>
                 <h2 id="guest-upi-payment-title">Total {{ $order->currency === 'INR' ? '₹' : $order->currency.' ' }}{{ number_format(($order->grand_total_minor ?? $order->total_minor) / 100, 2) }}</h2>
                 <p>Choose online UPI payment or pay the waiter directly. The restaurant confirms payment after checking it.</p>
 
                 @if ($order->payment_method === 'upi' && $paymentWindowOpen)
-                    <img class="guest-upi-payment-qr" src="{{ $upiPaymentQrUrl }}" alt="UPI payment QR for order {{ $order->order_number }}" width="280" height="280">
+                    <img class="guest-upi-payment-qr" src="{{ $upiPaymentQrUrl }}" alt="UPI payment QR for order {{ $order->display_number ?: $order->order_number }}" width="280" height="280">
                     <dl class="guest-upi-payment-details">
                         <div><dt>Restaurant</dt><dd>{{ $order->upi_payee_name_snapshot }}</dd></div>
                         <div><dt>UPI ID</dt><dd>{{ $order->upi_vpa_snapshot }}</dd></div>
@@ -110,13 +113,13 @@
 
         @if ($receiptsEnabled && $receiptUrl)
             <div class="guest-order-receipt-actions" data-receipt-action>
-                <a class="guest-order-receipt-action" href="{{ $receiptUrl }}" aria-label="Download PDF receipt for order {{ $order->order_number }}">
+                <a class="guest-order-receipt-action" href="{{ $receiptUrl }}" aria-label="Download PDF receipt for order {{ $order->display_number ?: $order->order_number }}">
                     <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span>PDF</span>
                 </a>
-                <a class="guest-order-receipt-action" href="{{ $receiptFormatUrls['png'] }}" aria-label="Download PNG receipt for order {{ $order->order_number }}">
+                <a class="guest-order-receipt-action" href="{{ $receiptFormatUrls['png'] }}" aria-label="Download PNG receipt for order {{ $order->display_number ?: $order->order_number }}">
                     <i class="bi bi-file-earmark-image" aria-hidden="true"></i><span>PNG image</span>
                 </a>
-                <a class="guest-order-receipt-action" href="{{ $receiptFormatUrls['svg'] }}" aria-label="Download SVG receipt for order {{ $order->order_number }}">
+                <a class="guest-order-receipt-action" href="{{ $receiptFormatUrls['svg'] }}" aria-label="Download SVG receipt for order {{ $order->display_number ?: $order->order_number }}">
                     <i class="bi bi-file-earmark-image" aria-hidden="true"></i><span>SVG image</span>
                 </a>
             </div>

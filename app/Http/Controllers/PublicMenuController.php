@@ -10,6 +10,7 @@ use App\Models\Menu;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\Restaurant;
+use App\Models\RestaurantOrder;
 use App\Models\RestaurantSiteImage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -147,6 +148,19 @@ class PublicMenuController extends Controller
         $tableKey = $table?->public_key;
         $tableLabel = $table?->name ?? '';
         $guestOrderingEnabled = $restaurant->serviceFeatureEnabled('guest_ordering');
+        $appendOrderTokenInput = $request->query('order_token');
+        $appendOrderToken = null;
+        if (is_string($appendOrderTokenInput) && $appendOrderTokenInput !== '') {
+            abort_unless(preg_match('/\A[A-Za-z0-9]{64}\z/', $appendOrderTokenInput) === 1, 404);
+            $appendOrder = RestaurantOrder::query()
+                ->where('restaurant_id', $restaurant->id)
+                ->where('request_token_hash', hash('sha256', $appendOrderTokenInput))
+                ->firstOrFail();
+            abort_unless($table !== null && $appendOrder->restaurant_table_id === $table->id, 404);
+            abort_unless($appendOrder->bill_requested_at === null && $appendOrder->payment_status !== 'paid', 409, 'This order is closed to additional items.');
+            abort_unless($guestOrderingEnabled, 404);
+            $appendOrderToken = $appendOrderTokenInput;
+        }
         $activeTables = $guestOrderingEnabled
             ? $restaurant->tables()->where('active', true)->orderBy('position')->orderBy('id')->get()
             : new Collection;
@@ -165,7 +179,9 @@ class PublicMenuController extends Controller
         }
 
         $canPlaceGuestOrder = $guestOrderingEnabled && $table !== null && $menuAvailable && $previewTheme === null;
-        $requestToken = $canPlaceGuestOrder ? Str::random(64) : null;
+        $isAppendingOrder = $canPlaceGuestOrder && $appendOrderToken !== null;
+        $requestToken = $canPlaceGuestOrder && ! $isAppendingOrder ? Str::random(64) : null;
+        $submissionToken = $isAppendingOrder ? Str::random(64) : null;
 
         $categoryIds = $categories->modelKeys();
         $dishIds = $categories->flatMap->placedItems->pluck('id')->unique()->values()->all();
@@ -206,6 +222,9 @@ class PublicMenuController extends Controller
             'guestOrderingEnabled' => $guestOrderingEnabled,
             'canPlaceGuestOrder' => $canPlaceGuestOrder,
             'requestToken' => $requestToken,
+            'appendOrderToken' => $appendOrderToken,
+            'isAppendingOrder' => $isAppendingOrder,
+            'submissionToken' => $submissionToken,
             'activeTables' => $activeTables,
             'requiresTableSelection' => $requiresTableSelection,
             'foodTypes' => self::FOOD_TYPES,

@@ -16,6 +16,11 @@ Route::get('/o/{requestToken}', [GuestRestaurantOrderController::class, 'confirm
     ->where('requestToken', '[A-Za-z0-9]{64}')
     ->name('guest-orders.confirmation');
 
+Route::post('/o/{requestToken}/items', [GuestRestaurantOrderController::class, 'appendItems'])
+    ->where('requestToken', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:10,1,guest-order-add-items:')
+    ->name('guest-orders.append-items');
+
 Route::get('/o/{requestToken}/payment-qr.svg', [GuestRestaurantOrderController::class, 'paymentQr'])
     ->where('requestToken', '[A-Za-z0-9]{64}')
     ->middleware('throttle:30,1,guest-order-payment-qr:')

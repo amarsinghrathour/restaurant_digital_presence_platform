@@ -168,8 +168,8 @@
  @unless ($isPreview)
     <aside class="menu-order-panel" aria-labelledby="menu-order-title">
         <div class="menu-order-panel-heading"><span aria-hidden="true">✳</span><p>Your table</p></div>
-        <h2 id="menu-order-title">My Order <span data-order-count>0</span></h2>
-        <p class="menu-order-panel-help">{{ $canPlaceGuestOrder ? 'Review your choices before sending them to the kitchen.' : 'Save your favourites as you browse. Show your list to your waiter when you’re ready.' }}</p>
+        <h2 id="menu-order-title">{{ $isAppendingOrder ? 'Add to order' : 'My Order' }} <span data-order-count>0</span></h2>
+        <p class="menu-order-panel-help">{{ $isAppendingOrder ? 'Send another round to the kitchen for this table.' : ($canPlaceGuestOrder ? 'Review your choices before sending them to the kitchen.' : 'Save your favourites as you browse. Show your list to your waiter when you’re ready.') }}</p>
         <button class="menu-order-show-button" type="button" data-order-open>{{ $canPlaceGuestOrder ? 'Review your order' : 'Show to my waiter' }}</button>
         <p class="order-reminder-empty" data-order-empty>{{ $canPlaceGuestOrder ? 'No dishes added yet. Add dishes to build your order.' : 'No dishes added yet. Add a dish to start your reminder.' }}</p>
         <ul class="order-reminder-list" data-order-list></ul>
@@ -185,23 +185,27 @@
         <div class="order-reminder-heading">
             <div>
                 <p class="order-reminder-eyebrow">{{ $canPlaceGuestOrder ? 'Table service' : 'Your table reminder' }}</p>
-                <h2 id="order-reminder-title">{{ $canPlaceGuestOrder ? 'Review your order' : 'My Order' }}</h2>
+                <h2 id="order-reminder-title">{{ $isAppendingOrder ? 'Add to order' : ($canPlaceGuestOrder ? 'Review your order' : 'My Order') }}</h2>
             </div>
             <button class="order-reminder-close" type="button" data-order-close aria-label="Close order reminder">×</button>
         </div>
-        <p class="order-reminder-help">{{ $canPlaceGuestOrder ? 'Check the items and quantities below. The restaurant confirms current prices when you submit.' : 'Use this list to remember what you would like and show it to your waiter.' }}</p>
+        <p class="order-reminder-help">{{ $isAppendingOrder ? 'Choose more dishes for this table. Current prices will be confirmed when they reach the kitchen.' : ($canPlaceGuestOrder ? 'Check the items and quantities below. The restaurant confirms current prices when you submit.' : 'Use this list to remember what you would like and show it to your waiter.') }}</p>
         @if ($canPlaceGuestOrder)
-            <form class="guest-order-submit" method="post" action="{{ $publicUrl('guest-orders.store', [$restaurant->slug]) }}" data-guest-order-form data-order-error="{{ $errors->any() ? 'true' : 'false' }}" data-order-storage-key="tableleaf-order-{{ $restaurant->slug }}-{{ $tableKey }}-{{ $menu->id }}">
+            <form class="guest-order-submit" method="post" action="{{ $isAppendingOrder ? $publicUrl('guest-orders.append-items', ['requestToken' => $appendOrderToken]) : $publicUrl('guest-orders.store', [$restaurant->slug]) }}" data-guest-order-form data-order-error="{{ $errors->any() ? 'true' : 'false' }}" data-order-storage-key="tableleaf-order-{{ $restaurant->slug }}-{{ $tableKey }}-{{ $menu->id }}">
                 @csrf
                 <input type="hidden" name="table_key" value="{{ $tableKey }}">
                 <input type="hidden" name="menu_id" value="{{ $menu->id }}">
-                <input type="hidden" name="request_token" value="{{ old('request_token', $requestToken) }}">
+                @if ($isAppendingOrder)
+                    <input type="hidden" name="submission_token" value="{{ old('submission_token', $submissionToken) }}">
+                @else
+                    <input type="hidden" name="request_token" value="{{ old('request_token', $requestToken) }}">
+                @endif
                 <div data-order-inputs></div>
                 @foreach ($errors->all() as $error)
                     <p class="guest-order-error" role="alert">{{ $error }}</p>
                 @endforeach
                 <p class="guest-order-feedback" data-order-feedback role="status" hidden></p>
-                <button class="menu-order-show-button guest-order-submit-button" type="submit" data-order-submit disabled>Place order</button>
+                <button class="menu-order-show-button guest-order-submit-button" type="submit" data-order-submit disabled>{{ $isAppendingOrder ? 'Send additional items to kitchen' : 'Place order' }}</button>
             </form>
             <noscript><p class="guest-order-feedback">Turn on JavaScript to add dishes to your order.</p></noscript>
         @endif

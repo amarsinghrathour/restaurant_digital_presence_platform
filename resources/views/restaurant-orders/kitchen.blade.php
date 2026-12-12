@@ -20,7 +20,7 @@
                     <header class="kitchen-order-heading">
                         <div>
                             <p class="kitchen-order-eyebrow">{{ $order->table_name }}</p>
-                            <h2>Order <span>#{{ \Illuminate\Support\Str::substr($order->order_number, 0, 8) }}</span></h2>
+                            <h2>Order <span>{{ $order->display_number ?: $order->order_number }}</span></h2>
                         </div>
                         <span class="kitchen-status-badge" data-order-status data-status="{{ $order->status }}">{{ str($order->status)->replace('_', ' ')->title() }}</span>
                     </header>

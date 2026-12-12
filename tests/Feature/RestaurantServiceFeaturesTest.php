@@ -23,7 +23,10 @@ class RestaurantServiceFeaturesTest extends TestCase
 
         $this->actingAs($owner, 'web')->get(route('workspace.features.edit', $restaurant->slug))
             ->assertOk()->assertSee('Ordering features')->assertSee('Your plan\'s service features')
-            ->assertSee('Show orders in the kitchen workspace');
+            ->assertSee('Show orders in the kitchen workspace')
+            ->assertSee('after a guest requests the bill')
+            ->assertSee('New orders go straight to the kitchen')
+            ->assertSee('pay your staff at the restaurant');
 
         $this->put(route('workspace.features.update', $restaurant->slug), [
             'features' => [

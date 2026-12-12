@@ -47,7 +47,7 @@ class RestaurantOrderReceiptController extends Controller
 
     private function attachment(RestaurantOrder $order, string $format = 'pdf'): Response
     {
-        $filenameKey = preg_replace('/[^A-Za-z0-9-]/', '', $order->order_number) ?: (string) $order->id;
+        $filenameKey = preg_replace('/[^A-Za-z0-9-]/', '', $order->display_number ?: $order->order_number) ?: (string) $order->id;
         $content = match ($format) {
             'svg' => $this->renderThermalReceipt->svg($order),
             'png' => $this->renderThermalReceipt->png($order),

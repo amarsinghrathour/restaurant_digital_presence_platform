@@ -15,7 +15,7 @@ class RestaurantOrder extends Model
     use HasFactory;
 
     protected $fillable = [
-        'restaurant_id', 'restaurant_table_id', 'menu_id', 'order_number', 'request_token_hash', 'status',
+        'restaurant_id', 'restaurant_table_id', 'menu_id', 'order_number', 'display_number', 'request_token_hash', 'status',
         'restaurant_name', 'menu_name', 'table_name', 'currency', 'subtotal_minor', 'total_minor', 'placed_at',
         'tax_mode', 'tax_total_minor', 'grand_total_minor', 'receipt_fields_snapshot', 'invoice_profile_snapshot',
         'payment_method', 'payment_status', 'upi_vpa_snapshot', 'upi_payee_name_snapshot', 'payment_due_at',

@@ -114,6 +114,7 @@ class PublicRestaurantSite
             'menu.dish' => '/dish/'.($last()),
             'guest-orders.store' => '/orders',
             'guest-orders.confirmation', 'restaurant-domain-public.order-confirmation' => '/order/'.($last()),
+            'guest-orders.append-items', 'restaurant-domain-public.order-append-items' => '/order/'.($last()).'/items',
             'guest-orders.status', 'restaurant-domain-public.order-status' => '/order/'.($last()).'/status',
             'guest-orders.request-bill', 'restaurant-domain-public.order-request-bill' => '/order/'.($last()).'/bill',
             'guest-orders.payment-method', 'restaurant-domain-public.order-payment-method' => '/order/'.($last()).'/payment-method',
