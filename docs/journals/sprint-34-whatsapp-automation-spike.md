@@ -109,4 +109,6 @@ Measure delivery success and p50/p95 latency, guest opt-in rate, status-link use
 
 ## Commits
 
-- Pending integration.
+- Spike journal: `c82cd61` (`Document WhatsApp automation product spike`).
+- Remote: https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/c82cd61
+- Sprint index links to the spike commit.
