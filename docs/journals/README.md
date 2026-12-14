@@ -35,5 +35,6 @@ The [release roadmap](../roadmap.md) defines scope and release gates. Every spri
 | 27. SaaS landing page design alignment | Pushed | [Sprint 27](sprint-27-saas-landing-design.md) · [76bdd82](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/76bdd82) |
 | 28. Landing showcase image sizing | Pushed | [Sprint 28](sprint-28-landing-showcase-image-sizing.md) · [ddff037](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/ddff037) |
 | 29. Landing header actions | Pushed | [Sprint 29](sprint-29-landing-header-actions.md) · [53c3506](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/53c3506) · [dd742fd](https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/dd742fd) |
+| 34. WhatsApp restaurant automation product/architecture spike | Complete; implementation not started | [Sprint 34](sprint-34-whatsapp-automation-spike.md) |
 
 A handoff includes the feature entry points, changed schema or configuration, commands and results, and remaining work. A reviewer records the final disposition of each risk before release.
