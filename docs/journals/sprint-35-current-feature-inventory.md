@@ -43,4 +43,6 @@ All audit agents were read-only. No source code or data changed.
 
 ## Commit
 
-- Pending.
+- Feature inventory: `a73506f` (`Document current Tableleaf feature inventory`).
+- Remote: https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/a73506f
+- Journal index update: committed in the follow-up record.
