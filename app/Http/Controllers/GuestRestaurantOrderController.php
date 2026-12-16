@@ -12,6 +12,7 @@ use App\Models\RestaurantOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 
 class GuestRestaurantOrderController extends Controller
 {
@@ -211,19 +212,28 @@ class GuestRestaurantOrderController extends Controller
             ->with('status', 'Additional items were sent to the kitchen.');
     }
 
-    /** @return array{menu_id: int, table_key: string, request_token: string, items: list<array{public_id: string, quantity: int, variant_id?: int|null}>} */
+    /** @return array{menu_id: int, table_key: string, request_token: string, customer_phone_e164?: string|null, whatsapp_order_updates_opt_in?: bool, items: list<array{public_id: string, quantity: int, variant_id?: int|null}>} */
     private function validatedInput(Request $request): array
     {
         $validated = $request->validate([
             'menu_id' => ['required', 'integer', 'min:1'],
             'table_key' => ['required', 'string', 'regex:/\A[0-9A-HJKMNP-TV-Z]{26}\z/i'],
             'request_token' => ['required', 'string', 'regex:/\A[A-Za-z0-9]{64}\z/'],
+            'customer_phone_e164' => ['nullable', 'string', 'regex:/\A\+[1-9][0-9]{7,14}\z/'],
+            'whatsapp_order_updates_opt_in' => ['sometimes', 'accepted'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*' => ['required', 'array:public_id,quantity,variant_id'],
             'items.*.public_id' => ['required', 'string', 'regex:/\A[0-9A-HJKMNP-TV-Z]{26}\z/i'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10'],
             'items.*.variant_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
+
+        if (($validated['whatsapp_order_updates_opt_in'] ?? false) && blank($validated['customer_phone_e164'] ?? null)) {
+            throw ValidationException::withMessages([
+                'customer_phone_e164' => 'Enter a WhatsApp number to receive order updates.',
+            ]);
+        }
+        $validated['whatsapp_order_updates_opt_in'] = (bool) ($validated['whatsapp_order_updates_opt_in'] ?? false);
 
         $validated['menu_id'] = (int) $validated['menu_id'];
         foreach ($validated['items'] as $index => $item) {

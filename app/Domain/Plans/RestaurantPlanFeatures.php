@@ -13,6 +13,7 @@ class RestaurantPlanFeatures
         'kitchen_display' => 'Show orders in the kitchen workspace',
         'customer_order_tracking' => 'Show item preparation status to guests',
         'order_receipts' => 'Generate printable order receipts',
+        'whatsapp_automation' => 'WhatsApp order updates and guest assistance',
     ];
 
     /** @var array<string, list<string>> */

@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Domain\Restaurants\RestaurantRole;
+use App\Models\RestaurantOrder;
+use App\Models\RestaurantOrderLine;
 use App\Models\User;
+use App\Observers\RestaurantOrderWhatsAppObserver;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use JeroenNoten\LaravelAdminLte\Events\BuildingMenu;
@@ -22,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RestaurantOrder::observe(RestaurantOrderWhatsAppObserver::class);
+        RestaurantOrderLine::observe(RestaurantOrderWhatsAppObserver::class);
+
         Event::listen(BuildingMenu::class, function (BuildingMenu $event): void {
             if (request()->is('platform*')) {
                 $event->menu->add(
@@ -85,6 +92,12 @@ class AppServiceProvider extends ServiceProvider
                 }
                 if ($restaurant->serviceFeatureEnabled('table_management')) {
                     $menu[] = ['text' => 'Dining tables', 'route' => ['restaurant-tables.index', ['slug' => $slug]], 'icon' => 'bi bi-grid-3x3'];
+                }
+                if ($restaurant->planSnapshot()['features']['whatsapp_automation'] || $restaurant->whatsAppConnection()->exists()) {
+                    $menu[] = ['text' => 'WhatsApp automation', 'route' => ['whatsapp.settings.index', ['slug' => $slug]], 'icon' => 'bi bi-whatsapp'];
+                    if ($restaurant->whatsAppConnection()->exists() && in_array($role, [RestaurantRole::Owner, RestaurantRole::Manager, RestaurantRole::Waiter], true)) {
+                        $menu[] = ['text' => 'Waiter requests', 'route' => ['whatsapp.handoffs.index', ['slug' => $slug]], 'icon' => 'bi bi-bell'];
+                    }
                 }
             }
 

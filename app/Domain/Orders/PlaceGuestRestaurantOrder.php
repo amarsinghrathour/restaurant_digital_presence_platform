@@ -9,6 +9,7 @@ use App\Models\MenuItem;
 use App\Models\MenuItemVariant;
 use App\Models\Restaurant;
 use App\Models\RestaurantOrder;
+use App\Models\RestaurantWhatsAppConsent;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -176,6 +177,8 @@ class PlaceGuestRestaurantOrder
                     'restaurant_name' => $currentRestaurant->name,
                     'menu_name' => $menu->name,
                     'table_name' => $table->name,
+                    'customer_phone_e164' => $input['customer_phone_e164'] ?? null,
+                    'whatsapp_order_updates_opt_in' => (bool) ($input['whatsapp_order_updates_opt_in'] ?? false),
                     'currency' => $currentRestaurant->currency,
                     'payment_method' => 'at_restaurant',
                     'payment_status' => $taxCalculation['grand_total_minor'] > 0 ? 'unpaid' : 'not_required',
@@ -197,6 +200,19 @@ class PlaceGuestRestaurantOrder
                     fn (array $tax): array => ['restaurant_id' => $currentRestaurant->id, ...$tax],
                     $taxCalculation['taxes'],
                 ));
+
+                if ($order->whatsapp_order_updates_opt_in && filled($order->customer_phone_e164)) {
+                    RestaurantWhatsAppConsent::query()->create([
+                        'restaurant_id' => $currentRestaurant->id,
+                        'restaurant_order_id' => $order->id,
+                        'phone_number' => $order->customer_phone_e164,
+                        'purpose' => 'order_updates',
+                        'action' => 'granted',
+                        'notice_version' => 'wa-order-updates-v1',
+                        'source' => 'guest_checkout',
+                        'occurred_at' => now(),
+                    ]);
+                }
 
                 return $order;
             }, 3);

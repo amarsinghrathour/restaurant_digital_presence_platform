@@ -32,12 +32,13 @@ class RestaurantServiceFeatureController extends Controller
     {
         $restaurant = $this->manageableRestaurant($request, $slug);
         $data = $request->validate([
-            'features' => ['sometimes', 'array:table_management,guest_ordering,kitchen_display,customer_order_tracking,order_receipts'],
+            'features' => ['sometimes', 'array:table_management,guest_ordering,kitchen_display,customer_order_tracking,order_receipts,whatsapp_automation'],
             'features.table_management' => ['sometimes', 'boolean'],
             'features.guest_ordering' => ['sometimes', 'boolean'],
             'features.kitchen_display' => ['sometimes', 'boolean'],
             'features.customer_order_tracking' => ['sometimes', 'boolean'],
             'features.order_receipts' => ['sometimes', 'boolean'],
+            'features.whatsapp_automation' => ['sometimes', 'boolean'],
             'upi_vpa' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]{1,254}@[A-Za-z0-9][A-Za-z0-9.-]{1,63}\z/'],
             'upi_payment_validity_minutes' => ['sometimes', 'integer', 'between:1,120'],
         ]);

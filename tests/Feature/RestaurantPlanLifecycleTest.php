@@ -149,7 +149,7 @@ class RestaurantPlanLifecycleTest extends TestCase
         $this->artisan('plans:activate-scheduled')->assertSuccessful();
 
         $this->assertSame(array_fill_keys([
-            'table_management', 'guest_ordering', 'kitchen_display', 'customer_order_tracking', 'order_receipts',
+            'table_management', 'guest_ordering', 'kitchen_display', 'customer_order_tracking', 'order_receipts', 'whatsapp_automation',
         ], false), $restaurant->fresh()->planSnapshot()['features']);
     }
 }

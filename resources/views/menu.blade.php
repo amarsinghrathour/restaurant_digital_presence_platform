@@ -201,6 +201,16 @@
                     <input type="hidden" name="request_token" value="{{ old('request_token', $requestToken) }}">
                 @endif
                 <div data-order-inputs></div>
+                @unless ($isAppendingOrder)
+                    <div class="form-group mt-3">
+                        <label class="form-label" for="customer-phone-e164">WhatsApp number <span class="text-muted">(optional)</span></label>
+                        <input class="form-control" id="customer-phone-e164" name="customer_phone_e164" type="tel" inputmode="tel" autocomplete="tel" placeholder="+919876543210" value="{{ old('customer_phone_e164') }}" pattern="\+[1-9][0-9]{7,14}">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" id="whatsapp-order-updates-opt-in" name="whatsapp_order_updates_opt_in" type="checkbox" value="1" @checked(old('whatsapp_order_updates_opt_in'))>
+                            <label class="form-check-label" for="whatsapp-order-updates-opt-in">Send me order and preparation updates on WhatsApp from {{ $restaurant->name }}. I confirm this is my number and can opt out at any time.</label>
+                        </div>
+                    </div>
+                @endunless
                 @foreach ($errors->all() as $error)
                     <p class="guest-order-error" role="alert">{{ $error }}</p>
                 @endforeach

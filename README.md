@@ -63,6 +63,35 @@ MAIL_FROM_NAME="${APP_NAME}"
 
 Do not leave `MAIL_MAILER=log` in an environment where users must receive registration, invitation, or password-reset messages. Never commit mail credentials or paste them into chat or journals. After setting the values, run `php artisan config:cache`, then send a real registration or password-reset message to a mailbox you control and confirm delivery. Keep public registration disabled until that check succeeds.
 
+### WhatsApp Business integration (Meta Embedded Signup)
+
+WhatsApp automation is an optional restaurant plan feature. Each restaurant connects the WhatsApp Business account and number it owns from **Restaurant workspace → Account → WhatsApp automation**. The app uses Meta's Embedded Signup in the Facebook JavaScript SDK; Laravel exchanges the short-lived authorization code server-side and encrypts the resulting restaurant token in MySQL. Do not place tenant access tokens in `.env`, browser JavaScript, logs or support tickets.
+
+Before testing, complete these steps in Meta:
+
+1. Create a Meta developer app under Tableleaf's verified business portfolio and add the WhatsApp product.
+2. Complete Tech Provider verification for onboarding other businesses and request Advanced Access/App Review for `whatsapp_business_management` and `whatsapp_business_messaging`. App-role test users may work before review; external restaurants require the approved app configuration.
+3. Create an Embedded Signup configuration for WhatsApp Business Platform onboarding. Copy its configuration ID. Configure the Tableleaf HTTPS origin as an allowed domain and add the exact callback/redirect URLs required by the Meta configuration.
+4. Configure the WhatsApp webhook callback URL as `https://<tableleaf-host>/api/webhooks/meta/whatsapp`, subscribe the WhatsApp Business Account to `messages`, and set a random verify token. Meta signs POSTs using the app secret; the endpoint verifies `X-Hub-Signature-256`.
+5. Create and get approval for the utility message templates `tableleaf_order_accepted` and `tableleaf_item_ready` (or set the matching template names in config). Keep the language and parameter ordering compatible with the template payload.
+6. Add the settings below to the private local/Hostinger `.env`, then run `php artisan config:cache`. Never commit actual credentials.
+
+```dotenv
+WHATSAPP_ENABLED=true
+WHATSAPP_APP_ID=<Meta app ID>
+WHATSAPP_APP_SECRET=<Meta app secret>
+WHATSAPP_EMBEDDED_SIGNUP_CONFIG_ID=<Embedded Signup configuration ID>
+WHATSAPP_API_VERSION=v27.0
+WHATSAPP_WEBHOOK_VERIFY_TOKEN=<random webhook verification token>
+WHATSAPP_ORDER_ACCEPTED_TEMPLATE=tableleaf_order_accepted
+WHATSAPP_ITEM_READY_TEMPLATE=tableleaf_item_ready
+WHATSAPP_BILL_READY_TEMPLATE=tableleaf_bill_ready
+WHATSAPP_PAYMENT_CONFIRMED_TEMPLATE=tableleaf_payment_confirmed
+WHATSAPP_TEMPLATE_LOCALE=en
+```
+
+The guest opt-in is unchecked by default. Guests may still order without providing a number or opting in. Guests confirm the entered number is theirs; Tableleaf does not independently verify phone ownership. STOP requests suppress future queued updates; order, kitchen and payment state remain in Tableleaf. Connected guests can send `MENU`, `HOURS`, `STATUS <order number>`, or `WAITER <order number>`. Status and waiter requests require the sender's WhatsApp number and exact restaurant order number to match. Replies are deterministic and only sent within 24 hours of the guest's message. Waiter requests appear under Restaurant workspace → WhatsApp automation → Waiter requests. Unknown questions receive a fixed help menu; the bot does not invent menu, allergen or payment information. The connected restaurant's current plan must grant `whatsapp_automation`. Meta review, approved templates, a reachable public HTTPS webhook and real test business assets are required to exercise live onboarding and delivery. Check Meta's current requirements before rollout: [WhatsApp Business Platform overview](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/), [Tech Provider requirements](https://developers.facebook.com/docs/development/release/tech-providers/), and [WhatsApp Business Policy](https://whatsappbusiness.com/policy/).
+
 Owners and managers can invite staff from the restaurant workspace. Managers can assign menu editor, pricing manager, and viewer roles. Owners can also assign managers. Staff access is evaluated from the current membership on each request.
 
 ## Verify

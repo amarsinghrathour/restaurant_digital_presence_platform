@@ -105,12 +105,13 @@ class PlatformAdminController extends Controller
             'max_staff' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'max_qr_codes' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'max_custom_domains' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            'features' => ['sometimes', 'array:table_management,guest_ordering,kitchen_display,customer_order_tracking,order_receipts'],
+            'features' => ['sometimes', 'array:table_management,guest_ordering,kitchen_display,customer_order_tracking,order_receipts,whatsapp_automation'],
             'features.table_management' => ['sometimes', 'boolean'],
             'features.guest_ordering' => ['sometimes', 'boolean'],
             'features.kitchen_display' => ['sometimes', 'boolean'],
             'features.customer_order_tracking' => ['sometimes', 'boolean'],
             'features.order_receipts' => ['sometimes', 'boolean'],
+            'features.whatsapp_automation' => ['sometimes', 'boolean'],
             'active' => ['required', 'boolean'],
         ]);
         $features = RestaurantPlanFeatures::fromInput($data['features'] ?? []);

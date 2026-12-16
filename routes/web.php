@@ -38,6 +38,8 @@ require __DIR__.'/service-features.php';
 require __DIR__.'/restaurant-tables.php';
 require __DIR__.'/guest-orders.php';
 require __DIR__.'/restaurant-receipt-settings.php';
+require __DIR__.'/whatsapp.php';
+require __DIR__.'/whatsapp-handoffs.php';
 
 Route::get('/app', WorkspaceOverviewController::class)->middleware('auth:web')->name('workspace.overview');
 

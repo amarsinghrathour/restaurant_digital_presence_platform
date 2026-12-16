@@ -33,5 +33,6 @@ Schedule::call(fn () => DB::table('restaurant_invitations')
 
 Schedule::command('pricing:activate-scheduled')->everyMinute()->withoutOverlapping();
 Schedule::command('plans:activate-scheduled')->everyMinute()->withoutOverlapping();
+Schedule::command('whatsapp:dispatch-outbox --limit=50')->everyMinute()->withoutOverlapping();
 
 Schedule::command('qr:prune-scans')->hourly()->withoutOverlapping();

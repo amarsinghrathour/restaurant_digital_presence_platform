@@ -16,7 +16,7 @@ class RestaurantOrder extends Model
 
     protected $fillable = [
         'restaurant_id', 'restaurant_table_id', 'menu_id', 'order_number', 'display_number', 'request_token_hash', 'status',
-        'restaurant_name', 'menu_name', 'table_name', 'currency', 'subtotal_minor', 'total_minor', 'placed_at',
+        'restaurant_name', 'menu_name', 'table_name', 'customer_phone_e164', 'whatsapp_order_updates_opt_in', 'currency', 'subtotal_minor', 'total_minor', 'placed_at',
         'tax_mode', 'tax_total_minor', 'grand_total_minor', 'receipt_fields_snapshot', 'invoice_profile_snapshot',
         'payment_method', 'payment_status', 'upi_vpa_snapshot', 'upi_payee_name_snapshot', 'payment_due_at',
         'bill_requested_at', 'payment_confirmed_at', 'payment_confirmed_by_user_id', 'payment_reference',
@@ -38,6 +38,7 @@ class RestaurantOrder extends Model
     {
         return [
             'subtotal_minor' => 'integer',
+            'whatsapp_order_updates_opt_in' => 'boolean',
             'total_minor' => 'integer',
             'tax_total_minor' => 'integer',
             'grand_total_minor' => 'integer',

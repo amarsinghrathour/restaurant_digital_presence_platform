@@ -148,6 +148,26 @@ class Restaurant extends Model
         return $this->hasMany(RestaurantReceiptField::class)->orderBy('position')->orderBy('id');
     }
 
+    public function whatsAppConnection(): HasOne
+    {
+        return $this->hasOne(RestaurantWhatsAppConnection::class);
+    }
+
+    public function whatsAppConsents(): HasMany
+    {
+        return $this->hasMany(RestaurantWhatsAppConsent::class);
+    }
+
+    public function whatsAppMessages(): HasMany
+    {
+        return $this->hasMany(RestaurantWhatsAppMessage::class);
+    }
+
+    public function whatsAppHandoffs(): HasMany
+    {
+        return $this->hasMany(RestaurantWhatsAppHandoff::class);
+    }
+
     public function menus(): HasMany
     {
         return $this->hasMany(Menu::class);

@@ -48,6 +48,7 @@ class RestaurantPlanLimitsTest extends TestCase
             'kitchen_display' => false,
             'customer_order_tracking' => false,
             'order_receipts' => false,
+            'whatsapp_automation' => false,
         ], $restaurant->fresh()->planSnapshot()['features']);
     }
 
