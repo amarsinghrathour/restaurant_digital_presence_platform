@@ -47,4 +47,6 @@
 
 ## Commit
 
-- Pending principal integration commit.
+- Implementation: `16c8970` (`Implement WhatsApp restaurant bot automation`).
+- Remote: https://github.com/amarsinghrathour/restaurant_digital_presence_platform/commit/16c8970
+- Journal index follow-up: committed separately after this entry.
